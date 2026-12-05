@@ -218,13 +218,13 @@ class Cell{
    this.compute();this.fit();this.msg('');this.legend(null);
    if(src==='dex')this.timers.push(setInterval(()=>this.pollDex(tok),30000));
    else{this.ws();this.refreshExtra(tok);this.timers.push(setInterval(()=>this.refreshExtra(tok),30000))}
-   if(src==='mix'){this.refreshDexLine(tok);this.timers.push(setInterval(()=>this.refreshDexLine(tok),60000))}
+   if(src==='mix'){setTimeout(()=>this.refreshDexLine(tok),3000);this.timers.push(setInterval(()=>this.refreshDexLine(tok),60000))}
    this.refreshInfo(tok);this.timers.push(setInterval(()=>this.refreshInfo(tok),20000));
    if(this.idx===S.active)bookTarget();BOOK&&BOOK.setSymbols(cells.map(x=>x.cfg.sym))}
   catch(e){if(tok===this.tok){this.cs.setData([]);this.vs.setData([]);this.resetSub();for(const k in this.lines)this.ch.removeSeries(this.lines[k]);this.lines={};this.draw();
    this.msg(e.code==='dex_none'?'dex_none':'load_fail',{sym:src==='dex'?SRC.base(sym):symLabel(sym,mkt),err:e.message})}}}
  async resolveDex(){const c=this.cfg;if(c.dex&&c.dex.pairAddress)return c.dex;
-  const ps=SRC.matchPairs(await SRC.dexSearch(SRC.base(c.sym)),c.sym);if(!ps.length){const e=new Error('dex_none');e.code='dex_none';throw e}
+  const ps=SRC.matchPairs(await SRC.dexFind(c.sym),c.sym);if(!ps.length){const e=new Error('dex_none');e.code='dex_none';throw e}
   const p=ps[0];return{chainId:p.chainId,pairAddress:p.pairAddress,base:p.baseToken.symbol,quote:p.quoteToken.symbol,dexId:p.dexId}}
  vb=x=>({time:x.t,value:x.v+(this.xv.get(x.t)||0),color:x.c>=x.o?'rgba(8,153,129,.35)':'rgba(242,54,69,.35)'});
  ws(){const{sym,mkt}=this.cfg,bases=MK[mkt].ws,iv=TFM.bn(this.pl?this.pl.base:this.cfg.tf),url=bases[this.wsi%bases.length]+`${sym.toLowerCase()}@kline_${iv}`;
@@ -241,11 +241,11 @@ class Cell{
  async pollDex(tok){try{const bars=await SRC.geckoBars(this.pair,this.cfg.tf);if(tok!==this.tok||!bars.length)return;const last=this.b[this.b.length-1];
   for(const x of bars)if(!last||x.t>=last.t)this.apply(x)}catch(e){}}
  async refreshExtra(tok){try{const r=await SRC.extraVolume(this.cfg.mkt,this.cfg.sym,this.cfg.tf);if(tok!==this.tok)return;this.xv=r.map;this.xUsed=r.used;this.vs.setData(this.b.map(this.vb));this.legend(null)}catch(e){}}
- async refreshDexLine(tok){try{const st=this.info&&this.info.dex;const top=st?st.top:SRC.matchPairs(await SRC.dexSearch(SRC.base(this.cfg.sym)),this.cfg.sym)[0];if(!top)return;
+ async refreshDexLine(tok){try{const st=this.info&&this.info.dex;const top=st?st.top:SRC.matchPairs(await SRC.dexFind(this.cfg.sym),this.cfg.sym,this.b.length?this.b[this.b.length-1].c:undefined)[0];if(!top)return;
   const bars=await SRC.geckoBars({chainId:top.chainId,pairAddress:top.pairAddress},this.cfg.tf);if(tok!==this.tok)return;const m=new Map(bars.map(x=>[x.t,x.c]));this.dexLine=m;this.compute()}catch(e){}}
  async refreshInfo(tok){const c=this.cfg,src=this.src,inf={};
   try{if(src==='dex'){const ps=await SRC.dexSearch(this.pair.pairAddress);inf.pool=ps.find(p=>p.pairAddress===this.pair.pairAddress)||ps[0]||null}
-   else{inf.cex=await SRC.tickers(c.mkt,c.sym);if(src==='mix')inf.dex=await SRC.dexStats(c.sym)}}catch(e){}
+   else{inf.cex=await SRC.tickers(c.mkt,c.sym);if(src==='mix'){const ref=(inf.cex.Binance||inf.cex.Bybit||inf.cex.OKX||{}).p;inf.dex=await SRC.dexStats(c.sym,ref)}}}catch(e){}
   if(tok!==this.tok)return;this.info=inf;this.renderInfo()}
  renderInfo(){const inf=this.info,el=this.infoEl;if(!inf){el.textContent='';el.hidden=true;return}el.hidden=false;const p=[];
   if(inf.pool){const x=inf.pool;p.push(`<b>${esc(x.baseToken.symbol)}/${esc(x.quoteToken.symbol)}</b> ${esc(SRC.chainName(x.chainId))} · ${esc(x.dexId)}`,`$${pxS(+x.priceUsd)}`,`${esc(t('info_liq'))} ${usdS((x.liquidity||{}).usd||0)}`,`${esc(t('info_vol24'))} ${usdS((x.volume||{}).h24||0)}`)}

@@ -111,14 +111,28 @@
     const d = await j('https://api.dexscreener.com/latest/dex/search?q=' + encodeURIComponent(q));
     return (d.pairs || []).filter(p => CH[p.chainId] && p.priceUsd);
   }
-  function matchPairs(pairs, sym) {
+  const QUOTES = ['USDC', 'USDT', 'USDC.E', 'USDBC', 'DAI', 'FDUSD', 'USD1', 'WETH', 'ETH', 'SOL', 'WSOL', 'WBNB', 'BNB', 'WBTC', 'CBBTC'];
+  // шукаємо і сам тікер, і його «обгортки» (WBTC, cbBTC, WETH…), бо в DEX торгують саме ними
+  async function dexFind(sym) {
+    const b = base(sym).toUpperCase(), qs = [...new Set([b, b + ' USDC', ...(ALIAS[b] || []).filter(x => x !== b)])].slice(0, 4);
+    const rs = await Promise.allSettled(qs.map(dexSearch)), seen = new Map();
+    for (const r of rs) if (r.status === 'fulfilled') for (const p of r.value) seen.set(p.chainId + p.pairAddress, p);
+    return [...seen.values()];
+  }
+  // відсіюємо підробки з тим самим тікером: лише ліквідні пари до стейблів чи основних токенів, ціна поруч з еталоном
+  function matchPairs(pairs, sym, ref) {
     const b = base(sym).toUpperCase(), names = ALIAS[b] || [b];
-    return pairs.filter(p => names.includes(String(p.baseToken.symbol).toUpperCase()) && (p.liquidity && p.liquidity.usd > 20000))
-      .sort((a, c) => c.liquidity.usd - a.liquidity.usd);
+    let ps = pairs.filter(p => names.includes(String(p.baseToken.symbol).toUpperCase()) && QUOTES.includes(String(p.quoteToken.symbol).toUpperCase()) && String(p.quoteToken.symbol).toUpperCase() !== String(p.baseToken.symbol).toUpperCase() && p.liquidity && p.liquidity.usd > 50000);
+    if (!ref && ps.length) { // без ціни CEX беремо медіану, зважену на ліквідність
+      const s = ps.slice().sort((a, c) => a.priceUsd - c.priceUsd), tot = s.reduce((x, p) => x + p.liquidity.usd, 0);
+      let acc = 0; for (const p of s) { acc += p.liquidity.usd; if (acc >= tot / 2) { ref = +p.priceUsd; break; } }
+    }
+    if (ref) ps = ps.filter(p => Math.abs(+p.priceUsd - ref) / ref <= 0.05);
+    return ps.sort((a, c) => c.liquidity.usd - a.liquidity.usd);
   }
   // середньозважена за обсягом ціна DEX і сумарний обсяг за 24 год
-  async function dexStats(sym) {
-    const ps = matchPairs(await dexSearch(base(sym)), sym).slice(0, 25);
+  async function dexStats(sym, ref) {
+    const ps = matchPairs(await dexFind(sym), sym, ref).slice(0, 25);
     if (!ps.length) return null;
     let pv = 0, v = 0;
     for (const p of ps) { const vol = (p.volume && p.volume.h24) || 0; pv += +p.priceUsd * vol; v += vol; }
@@ -134,5 +148,5 @@
   }
   const chainName = id => ({ ethereum: 'Ethereum', solana: 'Solana', base: 'Base', arbitrum: 'Arbitrum', bsc: 'BSC' }[id] || id);
 
-  T.src = { binanceBars, bn, extraVolume, tickers, books, okxCtVal, dexSearch, matchPairs, dexStats, geckoBars, chainName, base, CH };
+  T.src = { binanceBars, bn, extraVolume, tickers, books, okxCtVal, dexSearch, dexFind, matchPairs, dexStats, geckoBars, chainName, base, CH };
 })();
