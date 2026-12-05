@@ -1,0 +1,138 @@
+/* TCKR — джерела даних: Binance (основне), Bybit і OKX (обсяг, ціни, стакан), DexScreener і GeckoTerminal (DEX) */
+(function () {
+  const T = (window.TCKR = window.TCKR || {});
+  const TF = T.tf;
+  async function j(u) {
+    const r = await fetch(u);
+    if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
+    return r.json();
+  }
+  const base = sym => String(sym).replace(/USDT$/, '');
+
+  /* ---------- Binance ---------- */
+  const BN = { spot: ['https://api.binance.com/api/v3', 'https://data-api.binance.vision/api/v3'], futures: ['https://fapi.binance.com/fapi/v1'] };
+  async function bn(mkt, path) {
+    let err;
+    for (const h of BN[mkt]) { try { return await j(h + path); } catch (e) { err = e; if (e.status === 400) break; } }
+    throw err;
+  }
+  // історія з кількох сторінок (для нестандартних таймфреймів потрібно більше базових свічок)
+  async function binanceBars(mkt, sym, interval, need) {
+    let out = [], end = null;
+    for (let p = 0; p < 6 && out.length < need; p++) {
+      const a = await bn(mkt, `/klines?symbol=${encodeURIComponent(sym)}&interval=${TF.bn(interval)}&limit=1000` + (end ? `&endTime=${end}` : ''));
+      if (!a.length) break;
+      out = a.map(k => ({ t: k[0] / 1000, o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5] })).concat(out);
+      if (a.length < 1000) break;
+      end = a[0][0] - 1;
+    }
+    return out;
+  }
+
+  /* ---------- Bybit ---------- */
+  const BY = { '1m': '1', '3m': '3', '5m': '5', '15m': '15', '30m': '30', '1h': '60', '2h': '120', '4h': '240', '6h': '360', '12h': '720', '1D': 'D', '1W': 'W', '1M': 'M' };
+  const BYS = { '1m': 60, '3m': 180, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '2h': 7200, '4h': 14400, '6h': 21600, '12h': 43200, '1D': 86400, '1W': 604800 };
+  const byCat = mkt => (mkt === 'futures' ? 'linear' : 'spot');
+  async function bybitVol(mkt, sym, tfStr) {
+    const pl = TF.plan(tfStr, BYS);
+    const d = await j(`https://api.bybit.com/v5/market/kline?category=${byCat(mkt)}&symbol=${encodeURIComponent(sym)}&interval=${BY[pl.base]}&limit=1000`);
+    if (d.retCode !== 0 || !d.result || !d.result.list) return null;
+    const bars = d.result.list.map(k => ({ t: +k[0] / 1000, o: 0, h: 0, l: 0, c: 0, v: +k[5] })).reverse();
+    return pl.k === 1 ? bars : TF.resample(bars, tfStr);
+  }
+
+  /* ---------- OKX ---------- */
+  const OK = { '1m': '1m', '3m': '3m', '5m': '5m', '15m': '15m', '30m': '30m', '1h': '1H', '2h': '2H', '4h': '4H', '6h': '6Hutc', '12h': '12Hutc', '1D': '1Dutc', '1W': '1Wutc', '1M': '1Mutc' };
+  const okInst = (sym, mkt) => `${base(sym)}-USDT${mkt === 'futures' ? '-SWAP' : ''}`;
+  async function okxVol(mkt, sym, tfStr) {
+    if (!/USDT$/.test(sym)) return null;
+    const pl = TF.plan(tfStr, BYS);
+    const d = await j(`https://www.okx.com/api/v5/market/candles?instId=${okInst(sym, mkt)}&bar=${OK[pl.base]}&limit=300`);
+    if (d.code !== '0') return null;
+    // спот: vol у базовій монеті (індекс 5); своп: базова монета в індексі 6
+    const bars = d.data.map(k => ({ t: +k[0] / 1000, o: 0, h: 0, l: 0, c: 0, v: +(mkt === 'futures' ? k[6] : k[5]) })).reverse();
+    return pl.k === 1 ? bars : TF.resample(bars, tfStr);
+  }
+  let okCt = null; // розмір контракту OKX для свопів
+  async function okxCtVal() {
+    if (okCt) return okCt;
+    try { const c = JSON.parse(localStorage.getItem('tckr_okct') || 'null'); if (c && Date.now() - c.ts < 864e5) return (okCt = c.m); } catch (e) {}
+    const d = await j('https://www.okx.com/api/v5/public/instruments?instType=SWAP');
+    const m = {};
+    for (const x of d.data || []) if (x.settleCcy === 'USDT') m[x.instId] = +x.ctVal;
+    try { localStorage.setItem('tckr_okct', JSON.stringify({ ts: Date.now(), m })); } catch (e) {}
+    return (okCt = m);
+  }
+
+  // додатковий обсяг з Bybit і OKX: Map(час свічки → обсяг у базовій монеті)
+  async function extraVolume(mkt, sym, tfStr) {
+    const m = new Map(), used = [];
+    const rs = await Promise.allSettled([bybitVol(mkt, sym, tfStr), okxVol(mkt, sym, tfStr)]);
+    rs.forEach((r, i) => {
+      if (r.status !== 'fulfilled' || !r.value || !r.value.length) return;
+      used.push(i ? 'OKX' : 'Bybit');
+      for (const b of r.value) m.set(b.t, (m.get(b.t) || 0) + b.v);
+    });
+    return { map: m, used };
+  }
+
+  // ціни й обсяг за 24 год на кожній біржі
+  async function tickers(mkt, sym) {
+    const fut = mkt === 'futures';
+    const [b, y, o] = await Promise.allSettled([
+      bn(mkt, `/ticker/24hr?symbol=${encodeURIComponent(sym)}`).then(x => ({ p: +x.lastPrice, v: +x.quoteVolume })),
+      j(`https://api.bybit.com/v5/market/tickers?category=${byCat(mkt)}&symbol=${encodeURIComponent(sym)}`).then(x => { const r = x.result.list[0]; return { p: +r.lastPrice, v: +r.turnover24h }; }),
+      j(`https://www.okx.com/api/v5/market/ticker?instId=${okInst(sym, mkt)}`).then(x => { const r = x.data[0]; return { p: +r.last, v: fut ? +r.volCcy24h * +r.last : +r.volCcy24h }; })
+    ]);
+    const ok = r => (r.status === 'fulfilled' && isFinite(r.value.p) && r.value.p > 0 ? r.value : null);
+    return { Binance: ok(b), Bybit: ok(y), OKX: ok(o) };
+  }
+
+  /* ---------- стакани ---------- */
+  async function books(mkt, sym) {
+    const fut = mkt === 'futures';
+    const ct = fut ? await okxCtVal().catch(() => ({})) : {};
+    const inst = okInst(sym, mkt);
+    const conv = (arr, k = 1) => arr.map(x => [+x[0], +x[1] * k]);
+    const [b, y, o] = await Promise.allSettled([
+      bn(mkt, `/depth?symbol=${encodeURIComponent(sym)}&limit=500`).then(x => ({ bids: conv(x.bids), asks: conv(x.asks) })),
+      j(`https://api.bybit.com/v5/market/orderbook?category=${byCat(mkt)}&symbol=${encodeURIComponent(sym)}&limit=${fut ? 500 : 200}`).then(x => ({ bids: conv(x.result.b), asks: conv(x.result.a) })),
+      j(`https://www.okx.com/api/v5/market/books?instId=${inst}&sz=400`).then(x => { const k = fut ? ct[inst] || 0 : 1; if (!k) throw 0; const d = x.data[0]; return { bids: conv(d.bids, k), asks: conv(d.asks, k) }; })
+    ]);
+    const out = {};
+    [['Binance', b], ['Bybit', y], ['OKX', o]].forEach(([n, r]) => { if (r.status === 'fulfilled' && r.value.bids.length) out[n] = r.value; });
+    return out;
+  }
+
+  /* ---------- DEX ---------- */
+  const CH = { ethereum: 'eth', solana: 'solana', base: 'base', arbitrum: 'arbitrum', bsc: 'bsc' };
+  const ALIAS = { BTC: ['BTC', 'WBTC', 'CBBTC', 'BTCB'], ETH: ['ETH', 'WETH'], BNB: ['BNB', 'WBNB'], SOL: ['SOL', 'WSOL'] };
+  async function dexSearch(q) {
+    const d = await j('https://api.dexscreener.com/latest/dex/search?q=' + encodeURIComponent(q));
+    return (d.pairs || []).filter(p => CH[p.chainId] && p.priceUsd);
+  }
+  function matchPairs(pairs, sym) {
+    const b = base(sym).toUpperCase(), names = ALIAS[b] || [b];
+    return pairs.filter(p => names.includes(String(p.baseToken.symbol).toUpperCase()) && (p.liquidity && p.liquidity.usd > 20000))
+      .sort((a, c) => c.liquidity.usd - a.liquidity.usd);
+  }
+  // середньозважена за обсягом ціна DEX і сумарний обсяг за 24 год
+  async function dexStats(sym) {
+    const ps = matchPairs(await dexSearch(base(sym)), sym).slice(0, 25);
+    if (!ps.length) return null;
+    let pv = 0, v = 0;
+    for (const p of ps) { const vol = (p.volume && p.volume.h24) || 0; pv += +p.priceUsd * vol; v += vol; }
+    return { price: v ? pv / v : +ps[0].priceUsd, vol: v, top: ps[0], n: ps.length };
+  }
+  const GK = { '1m': ['minute', 1], '5m': ['minute', 5], '15m': ['minute', 15], '1h': ['hour', 1], '4h': ['hour', 4], '12h': ['hour', 12], '1D': ['day', 1] };
+  const GKS = { '1m': 60, '5m': 300, '15m': 900, '1h': 3600, '4h': 14400, '12h': 43200, '1D': 86400 };
+  async function geckoBars(pair, tfStr) {
+    const pl = TF.plan(tfStr, GKS), [unit, agg] = GK[pl.base];
+    const d = await j(`https://api.geckoterminal.com/api/v2/networks/${CH[pair.chainId]}/pools/${pair.pairAddress}/ohlcv/${unit}?aggregate=${agg}&limit=1000&currency=usd`);
+    const bars = d.data.attributes.ohlcv_list.map(k => ({ t: +k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5] })).sort((a, b) => a.t - b.t);
+    return pl.k === 1 ? bars : TF.resample(bars, tfStr);
+  }
+  const chainName = id => ({ ethereum: 'Ethereum', solana: 'Solana', base: 'Base', arbitrum: 'Arbitrum', bsc: 'BSC' }[id] || id);
+
+  T.src = { binanceBars, bn, extraVolume, tickers, books, okxCtVal, dexSearch, matchPairs, dexStats, geckoBars, chainName, base, CH };
+})();

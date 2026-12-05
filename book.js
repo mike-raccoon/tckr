@@ -1,0 +1,184 @@
+/* TCKR — зведений стакан (Binance + Bybit + OKX) і стрічка ліквідацій у реальному часі */
+(function () {
+  const T = (window.TCKR = window.TCKR || {});
+  const EXC = { Binance: '#F0B90B', Bybit: '#7B61FF', OKX: '#71717A' };
+  let t = k => k, onWalls = () => {}, onLiq = () => {}, track = () => {};
+  const $ = q => document.querySelector(q);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const usd = v => (v >= 1e9 ? '$' + (v / 1e9).toFixed(2) + 'B' : v >= 1e6 ? '$' + (v / 1e6).toFixed(2) + 'M' : v >= 1e3 ? '$' + (v / 1e3).toFixed(1) + 'K' : '$' + v.toFixed(0));
+  const qty = v => (v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : v >= 1e3 ? (v / 1e3).toFixed(2) + 'K' : v >= 1 ? v.toFixed(2) : v.toPrecision(3));
+  const dec = s => Math.max(0, -Math.floor(Math.log10(s) + 1e-9));
+
+  /* ---------- стакан ---------- */
+  let target = null, timer = null, stepIdx = 2, steps = null, raw = null, walls = [], visible = false, busy = false;
+  function stepsFor(mid) { const p = Math.pow(10, Math.floor(Math.log10(mid))); return [p / 1e4, p / 2e3, p / 1e3, p / 200, p / 100]; }
+  function setTarget(tg) {
+    const key = tg ? tg.sym + '|' + tg.mkt + '|' + tg.src : '';
+    if (target && target.key === key) return;
+    target = tg ? { ...tg, key } : null;
+    raw = null; steps = null; stepIdx = 2; walls = []; onWalls();
+    restart();
+  }
+  function setVisible(v) { visible = v; restart(); }
+  function restart() {
+    clearInterval(timer); timer = null;
+    if (!target) return render();
+    if (target.src === 'dex') { walls = []; onWalls(); return render(); }
+    poll(); timer = setInterval(poll, 2000);
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) restart(); else { clearInterval(timer); timer = null; } });
+  async function poll() {
+    if (busy || document.hidden) return;
+    const tg = target; busy = true;
+    try { const r = await T.src.books(tg.mkt, tg.sym); if (tg !== target) return; raw = r; compute(); }
+    catch (e) { if (tg === target) { raw = {}; compute(); } }
+    finally { busy = false; }
+  }
+  let view = null;
+  function compute() {
+    const ex = Object.keys(raw || {});
+    if (!ex.length) { view = null; walls = []; onWalls(); return render(); }
+    let bb = 0, ba = Infinity;
+    for (const n of ex) { const r = raw[n]; if (r.bids[0]) bb = Math.max(bb, r.bids[0][0]); if (r.asks[0]) ba = Math.min(ba, r.asks[0][0]); }
+    const mid = (bb + ba) / 2;
+    if (!steps) steps = stepsFor(mid);
+    const step = steps[stepIdx];
+    const agg = side => {
+      const m = new Map();
+      for (const n of ex) for (const [p, q] of raw[n][side]) {
+        if (Math.abs(p - mid) / mid > 0.1) continue;
+        const k = side === 'bids' ? Math.floor(p / step + 1e-9) * step : Math.ceil(p / step - 1e-9) * step;
+        let o = m.get(k); if (!o) m.set(k, (o = { p: k, q: 0, ex: {} }));
+        o.q += q; o.ex[n] = (o.ex[n] || 0) + q;
+      }
+      return [...m.values()].sort((a, b) => (side === 'bids' ? b.p - a.p : a.p - b.p));
+    };
+    const bids = agg('bids'), asks = agg('asks');
+    let bu = 0, au = 0;
+    for (const l of bids) if ((mid - l.p) / mid <= 0.02) bu += l.p * l.q;
+    for (const l of asks) if ((l.p - mid) / mid <= 0.02) au += l.p * l.q;
+    // «стіни»: рівні в межах ±5%, що в 4+ рази більші за медіану і від $100K
+    const near = [...bids, ...asks].filter(l => Math.abs(l.p - mid) / mid <= 0.05).map(l => l.p * l.q).sort((a, b) => a - b);
+    const med = near.length ? near[Math.floor(near.length / 2)] : 0, thr = Math.max(med * 4, 1e5);
+    const pick = (arr, side) => arr.filter(l => Math.abs(l.p - mid) / mid <= 0.05 && l.p * l.q >= thr).sort((a, b) => b.p * b.q - a.p * a.q).slice(0, 3).map(l => ({ p: l.p, side, usd: l.p * l.q }));
+    walls = [...pick(bids, 'bid'), ...pick(asks, 'ask')];
+    view = { bids, asks, mid, step, ratio: bu + au ? bu / (bu + au) : 0.5, bu, au, ex };
+    onWalls(); render();
+  }
+  function render() {
+    const box = $('#bookBody'); if (!box) return;
+    if (!target) { box.innerHTML = ''; return; }
+    $('#bookSym').textContent = `${target.sym} · ${target.mkt === 'futures' ? 'PERP' : 'SPOT'}`;
+    if (target.src === 'dex') { box.innerHTML = `<p class="note">${esc(t('book_dex'))}</p>`; $('#bookStep').innerHTML = ''; return; }
+    if (!view) { box.innerHTML = `<p class="note">${esc(t(raw ? 'book_none' : 'book_loading'))}</p>`; return; }
+    const v = view, d = dec(v.step), N = 14;
+    const sel = $('#bookStep');
+    const opts = steps.map((s, i) => `<option value="${i}" ${i === stepIdx ? 'selected' : ''}>${s.toFixed(d > 8 ? 8 : dec(s))}</option>`).join('');
+    if (sel.dataset.k !== opts) { sel.innerHTML = opts; sel.dataset.k = opts; }
+    const asks = v.asks.slice(0, N).reverse(), bids = v.bids.slice(0, N);
+    const mx = Math.max(...asks.map(l => l.p * l.q), ...bids.map(l => l.p * l.q), 1);
+    const wset = new Set(walls.map(w => w.p));
+    const row = (l, side) => {
+      let x = 0;
+      const segs = Object.keys(EXC).filter(n => l.ex[n]).map(n => { const w = (l.ex[n] * l.p / mx) * 100; const s = `<i style="left:${x}%;width:${w}%;background:${EXC[n]}"></i>`; x += w; return s; }).join('');
+      return `<div class="br ${side}${wset.has(l.p) ? ' wall' : ''}"><span class="bars">${segs}</span><span>${l.p.toFixed(d)}</span><span>${qty(l.q)}</span><span>${usd(l.p * l.q)}</span></div>`;
+    };
+    const pct = Math.round(v.ratio * 100);
+    box.innerHTML =
+      `<div class="ratio" title="${esc(t('book_ratio_t'))}"><span class="b" style="width:${pct}%">${esc(t('book_bids'))} ${pct}%</span><span class="a">${100 - pct}% ${esc(t('book_asks'))}</span></div>` +
+      `<div class="bh"><span>${esc(t('book_price'))}</span><span>${esc(t('book_size'))}</span><span>${esc(t('book_total'))}</span></div>` +
+      asks.map(l => row(l, 'ask')).join('') +
+      `<div class="mid">${v.mid.toFixed(d + 1)}</div>` +
+      bids.map(l => row(l, 'bid')).join('') +
+      `<div class="lg">${v.ex.map(n => `<span><i style="background:${EXC[n]}"></i>${n}</span>`).join('')}</div>` +
+      (walls.length ? `<p class="note">${esc(t('book_walls'))}: ${walls.map(w => `${w.side === 'bid' ? '▲' : '▼'} ${w.p.toFixed(d)} (${usd(w.usd)})`).join(', ')}</p>` : '');
+  }
+  function bindUI() {
+    const sel = $('#bookStep');
+    if (sel) sel.onchange = () => { stepIdx = +sel.value; if (raw) compute(); };
+  }
+
+  /* ---------- ліквідації ---------- */
+  const LQ = [];
+  let minUsd = 10000, scope = 'all', bySyms = new Set(['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'XRPUSDT', 'DOGEUSDT', 'BNBUSDT']), bySock = null, lqDirty = false;
+  function push(e) {
+    if (!(e.usd > 0) || !e.sym) return;
+    LQ.push(e); if (LQ.length > 5000) LQ.splice(0, LQ.length - 5000);
+    lqDirty = true; onLiq(e.sym);
+  }
+  function sock(name, urls, onOpen, onMsg, ping) {
+    let i = 0, ws = null, pt = null, tries = 0;
+    const go = () => {
+      ws = new WebSocket(urls[i % urls.length]);
+      let got = false;
+      const dead = setTimeout(() => { if (!got) { i++; try { ws.close(); } catch (e) {} } }, 15000);
+      ws.onopen = () => { tries = 0; onOpen && onOpen(ws); if (ping) pt = setInterval(() => { try { ws.send(ping); } catch (e) {} }, 20000); };
+      ws.onmessage = ev => { got = true; clearTimeout(dead); try { onMsg(ev.data, ws); } catch (e) {} };
+      ws.onclose = () => { clearTimeout(dead); clearInterval(pt); tries++; setTimeout(go, Math.min(30000, 1000 * 2 ** tries)); };
+    };
+    go();
+    return { get ws() { return ws; } };
+  }
+  function startLiq() {
+    sock('binance', ['wss://fstream.binance.com/market/ws/!forceOrder@arr', 'wss://fstream.binance.com/ws/!forceOrder@arr'], null, d => {
+      const m = JSON.parse(d), o = m.o; if (!o) return;
+      const p = +o.ap || +o.p, q = +o.z || +o.q;
+      push({ ex: 'Binance', sym: o.s, side: o.S === 'SELL' ? 'long' : 'short', usd: p * q, p, ts: +o.T || Date.now() });
+    });
+    bySock = sock('bybit', ['wss://stream.bybit.com/v5/public/linear'], ws => {
+      ws.send(JSON.stringify({ op: 'subscribe', args: [...bySyms].map(s => 'allLiquidation.' + s) }));
+    }, d => {
+      const m = JSON.parse(d); if (!m.topic || !m.topic.startsWith('allLiquidation')) return;
+      for (const x of m.data || []) push({ ex: 'Bybit', sym: x.s, side: x.S === 'Buy' ? 'long' : 'short', usd: +x.v * +x.p, p: +x.p, ts: +x.T || Date.now() });
+    }, JSON.stringify({ op: 'ping' }));
+    T.src.okxCtVal().catch(() => ({})).then(ct => {
+      sock('okx', ['wss://ws.okx.com/ws/v5/public', 'wss://wsaws.okx.com/ws/v5/public'], ws => {
+        ws.send(JSON.stringify({ op: 'subscribe', args: [{ channel: 'liquidation-orders', instType: 'SWAP' }] }));
+      }, d => {
+        if (d === 'pong') return;
+        const m = JSON.parse(d);
+        for (const x of m.data || []) {
+          if (!/-USDT-SWAP$/.test(x.instId)) continue;
+          const k = (ct || {})[x.instId]; if (!k) continue;
+          for (const z of x.details || []) {
+            const p = +z.bkPx, side = z.posSide === 'long' || (z.posSide === 'net' && z.side === 'sell') ? 'long' : 'short';
+            push({ ex: 'OKX', sym: x.instId.replace('-USDT-SWAP', '') + 'USDT', side, usd: +z.sz * k * p, p, ts: +z.ts || Date.now() });
+          }
+        }
+      }, 'ping');
+    });
+    setInterval(() => { if (lqDirty) { lqDirty = false; renderLiq(); } }, 400);
+  }
+  // Bybit віддає ліквідації лише за підпискою на конкретні монети
+  function setSymbols(list) {
+    let add = [];
+    for (const s of list) if (/USDT$/.test(s) && !bySyms.has(s)) { bySyms.add(s); add.push(s); }
+    const ws = bySock && bySock.ws;
+    if (add.length && ws && ws.readyState === 1) ws.send(JSON.stringify({ op: 'subscribe', args: add.map(s => 'allLiquidation.' + s) }));
+  }
+  function renderLiq() {
+    const box = $('#liqBody'); if (!box) return;
+    const cur = target && target.sym;
+    const list = LQ.filter(e => e.usd >= minUsd && (scope === 'all' || e.sym === cur));
+    let L = 0, S = 0;
+    for (const e of list) e.side === 'long' ? (L += e.usd) : (S += e.usd);
+    $('#liqSum').innerHTML = `<span class="lg-l">${esc(t('liq_longs'))} ${usd(L)}</span> · <span class="lg-s">${esc(t('liq_shorts'))} ${usd(S)}</span>`;
+    const rows = list.slice(-80).reverse();
+    box.innerHTML = rows.length ? rows.map(e => {
+      const tm = new Date(e.ts).toTimeString().slice(0, 8);
+      return `<div class="lr ${e.side}"><span>${tm}</span><span>${esc(e.ex)}</span><span>${esc(e.sym.replace(/USDT$/, ''))}</span><span class="sd">${esc(t(e.side === 'long' ? 'liq_long_s' : 'liq_short_s'))}</span><span>${usd(e.usd)}</span><span>${e.p < 1 ? e.p.toPrecision(4) : e.p.toFixed(e.p >= 100 ? 1 : 3)}</span></div>`;
+    }).join('') : `<p class="note">${esc(t('liq_wait'))}</p>`;
+  }
+  function bindLiq() {
+    const m = $('#liqMin'), s = $('#liqScope');
+    if (m) m.onchange = () => { minUsd = +m.value; renderLiq(); track('liq_filter', { min_usd: minUsd }); };
+    if (s) s.onchange = () => { scope = s.value; renderLiq(); };
+  }
+  const liqFor = sym => LQ.filter(e => e.sym === sym);
+
+  T.book = {
+    init(o) { t = o.t || t; onWalls = o.onWalls || onWalls; onLiq = o.onLiq || onLiq; track = o.track || track; bindUI(); bindLiq(); startLiq(); renderLiq(); },
+    setTarget, setVisible, setSymbols, liqFor, rerender() { render(); renderLiq(); },
+    get walls() { return walls; }, get target() { return target; }, EXC
+  };
+})();
