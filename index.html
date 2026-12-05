@@ -2,6 +2,13 @@
 <html lang="uk">
 <head>
 <meta charset="utf-8">
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-PNNKZ2H4');</script>
+<!-- End Google Tag Manager -->
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Мій термінал</title>
 <style>
@@ -45,6 +52,10 @@ header b{color:var(--ink);margin-right:8px;letter-spacing:.02em}
 </style>
 </head>
 <body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PNNKZ2H4"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
 <div id="app">
 <header>
   <b>Термінал</b>
@@ -70,10 +81,13 @@ header b{color:var(--ink);margin-right:8px;letter-spacing:.02em}
 </div>
 <datalist id="syms"></datalist>
 <div id="toast"></div>
+<script src="analytics.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
 <script>
 {
 const LC=window.LightweightCharts;
+const track=(e,p)=>{try{window.trackEvent&&window.trackEvent(e,p)}catch(_){}};
+const TOOLN={h:'level',trend:'trend',fib:'fibonacci',frvp:'range_profile'},ALN={price:'price',rsiA:'rsi_above',rsiB:'rsi_below'};
 const TF={'1m':60,'5m':300,'15m':900,'1h':3600,'4h':14400,'1d':86400,'1w':604800};
 const SYMS=['BTCUSDT','ETHUSDT','SOLUSDT','XRPUSDT','LTCUSDT','BNBUSDT','DOGEUSDT','EURUSDT'];
 const OSC=[['rsi','RSI'],['macd','MACD'],['stoch','Stoch RSI'],['atr','ATR'],['obv','OBV'],['none','Без панелі']];
@@ -156,7 +170,7 @@ class Cell{
   el.innerHTML=`<div class="ch"><input class="sym" list="syms" spellcheck="false" aria-label="Тікер"><div class="tfs">${Object.keys(TF).map(t=>`<button data-tf="${t}">${t}</button>`).join('')}</div><select class="osc" aria-label="Нижня панель">${OSC.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select><span class="leg"></span></div><div class="main"><canvas class="ov"></canvas><div class="msg"></div></div><div class="sub"></div>`;
   this.main=el.querySelector('.main');this.cv=el.querySelector('.ov');this.subEl=el.querySelector('.sub');this.leg=el.querySelector('.leg');this.msgEl=el.querySelector('.msg');
   const si=el.querySelector('.sym');si.value=this.cfg.sym;
-  si.addEventListener('change',()=>{const v=si.value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(!v)return;si.value=v;this.cfg.sym=v;save();this.load()});
+  si.addEventListener('change',()=>{const v=si.value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(!v)return;si.value=v;if(v!==this.cfg.sym)track('select_symbol',{symbol:v,market_type:'spot'});this.cfg.sym=v;save();this.load()});
   si.addEventListener('keydown',e=>{if(e.key==='Enter')si.blur()});
   el.querySelectorAll('.tfs button').forEach(bt=>bt.onclick=()=>{this.cfg.tf=bt.dataset.tf;save();this.load()});
   const os=el.querySelector('.osc');os.value=this.cfg.osc;os.onchange=()=>{this.cfg.osc=os.value;save();this.resetSub();this.compute()};
@@ -302,8 +316,8 @@ const HINT={cursor:'Клікни на лінію чи рівень, щоб ви�
 function setTool(t){S.tool=t;save();if(t!=='cursor')SEL=null;cells.forEach(c=>{c.pending=null;c.draw()});document.querySelectorAll('#tools button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('#hint').textContent=HINT[t]||''}
 function done(){if(S.tool!=='erase')setTool('cursor')}
 const redraw=sym=>cells.forEach(c=>(!sym||c.cfg.sym===sym)&&c.draw());
-document.querySelectorAll('#lay button').forEach(b=>b.onclick=()=>{S.layout=+b.dataset.l;save();layout()});
-document.querySelectorAll('#tools button').forEach(b=>b.onclick=()=>setTool(b.dataset.t));
+document.querySelectorAll('#lay button').forEach(b=>b.onclick=()=>{const l=+b.dataset.l;if(l!==S.layout)track('change_layout',{layout:l});S.layout=l;save();layout()});
+document.querySelectorAll('#tools button').forEach(b=>b.onclick=()=>{const t=b.dataset.t;if(TOOLN[t])track('use_drawing_tool',{tool_name:TOOLN[t]});setTool(t)});
 document.addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||''))return;
  if(e.key==='Escape'){setTool('cursor');select(null)}
  else if((e.key==='Delete'||e.key==='Backspace')&&SEL){e.preventDefault();delItem(SEL)}});
@@ -320,7 +334,7 @@ let actx=null;document.addEventListener('pointerdown',()=>{if(!actx)try{actx=new
 function beep(){try{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;g.gain.setValueAtTime(.2,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+.6);o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+.6)}catch(e){}}
 function toast(t){const d=document.createElement('div');d.textContent=t;$('#toast').append(d);setTimeout(()=>d.remove(),8000)}
 const KN={price:'ціна перетнула',rsiA:'RSI вище',rsiB:'RSI нижче'};
-function addAlert(sym,kind,v,tf){if(!sym||!isFinite(v))return;S.alerts.push({id:Date.now()+Math.random(),sym,kind,v,tf,fired:false});save();renderAlerts();redraw(sym)}
+function addAlert(sym,kind,v,tf){if(!sym||!isFinite(v))return;S.alerts.push({id:Date.now()+Math.random(),sym,kind,v,tf,fired:false});track('create_alert',{symbol:sym,alert_type:ALN[kind]||kind});save();renderAlerts();redraw(sym)}
 function checkAlerts(c,prev,price){for(const a of S.alerts){if(a.fired||a.sym!==c.cfg.sym)continue;let hit=false;
   if(a.kind==='price')hit=(prev<a.v&&price>=a.v)||(prev>a.v&&price<=a.v);
   else{if(a.tf!==c.cfg.tf||c.lastRsi==null)continue;hit=a.kind==='rsiA'?c.lastRsi>=a.v:c.lastRsi<=a.v}
