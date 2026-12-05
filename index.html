@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Мій термінал</title>
+<style>
+:root{--bg:#ffffff;--panel:#f6f7f9;--line:#e1e4ea;--ink:#1d2430;--mute:#6b7482;--acc:#f0b90b;--up:#089981;--dn:#f23645;--ctl:#ffffff;--ctlh:#c4cad4;--veil:rgba(255,255,255,.85);color-scheme:light}
+:root[data-theme=dark]{--bg:#0e1117;--panel:#151a23;--line:#252c38;--ink:#d6dbe4;--mute:#7d8796;--ctl:#1c222d;--ctlh:#3a4352;--veil:rgba(14,17,23,.8);color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:13px/1.4 Inter,system-ui,-apple-system,sans-serif;overflow:hidden}
+button,select,input{font:inherit;color:var(--ink);background:var(--ctl);border:1px solid var(--line);border-radius:6px;padding:4px 8px;height:28px}
+button{cursor:pointer}button:hover{border-color:var(--ctlh)}button.on{background:var(--acc);color:#111;border-color:var(--acc)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+#app{display:grid;grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(0,1fr) auto;height:100vh}
+header{grid-column:1/3;display:flex;gap:6px;align-items:center;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+header b{color:var(--ink);margin-right:8px;letter-spacing:.02em}
+.grp{display:flex;gap:3px;padding-right:8px;margin-right:4px;border-right:1px solid var(--line)}
+#grid{display:grid;gap:4px;padding:4px;min-height:0}
+#grid.l1{grid-template:minmax(0,1fr)/minmax(0,1fr)}#grid.l2{grid-template:minmax(0,1fr)/repeat(2,minmax(0,1fr))}#grid.l4{grid-template:repeat(2,minmax(0,1fr))/repeat(2,minmax(0,1fr))}
+.cell{display:grid;grid-template-rows:auto minmax(0,1fr) 26%;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--bg)}
+.cell.nosub{grid-template-rows:auto minmax(0,1fr) 0}
+.ch{display:flex;gap:4px;align-items:center;padding:4px 6px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.ch .sym{width:110px;font-weight:600;text-transform:uppercase}
+.tfs{display:flex;gap:2px}.tfs button{padding:2px 6px;height:24px;font-size:12px}
+.leg{color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-left:4px}
+.leg i{font-style:normal;color:var(--ink)}
+.main,.sub{position:relative;min-height:0}
+.sub{border-top:1px solid var(--line)}
+.ov{position:absolute;left:0;top:0;pointer-events:none;z-index:3}
+.msg{position:absolute;inset:0;display:none;place-items:center;z-index:4;color:var(--mute);background:var(--veil);padding:20px;text-align:center}
+#side{width:290px;background:var(--panel);border-left:1px solid var(--line);overflow:auto;padding:10px 12px}
+#side.hide{display:none}
+#side h3{font-size:12px;color:var(--mute);font-weight:600;margin:14px 0 6px;text-transform:none}
+.row{display:flex;align-items:center;gap:6px;padding:3px 0;flex-wrap:wrap}
+.row label{display:flex;gap:6px;align-items:center;flex:1 1 140px;cursor:pointer}
+.row input[type=number]{width:58px}.row input[type=text]{width:96px}
+.row input[type=checkbox]{width:16px;height:16px;accent-color:var(--acc)}
+.al{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:5px 6px;border:1px solid var(--line);border-radius:6px;margin:4px 0}
+.al.f{opacity:.5}.al button{height:24px;padding:0 7px}
+.note{color:var(--mute);font-size:12px}
+#toast{position:fixed;right:16px;bottom:16px;display:grid;gap:6px;z-index:9}
+#toast div{background:var(--acc);color:#111;padding:10px 14px;border-radius:8px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <b>Термінал</b>
+  <div class="grp" id="lay"><button data-l="1" title="Один графік">1</button><button data-l="2" title="Два графіки">2</button><button data-l="4" title="Сітка 2×2">4</button></div>
+  <div class="grp" id="tools">
+    <button data-t="cursor">Курсор</button><button data-t="h">Рівень</button><button data-t="trend">Тренд</button><button data-t="fib">Фібо</button><button data-t="frvp">Профіль діапазону</button><button data-t="alert">Алерт</button><button data-t="erase">Гумка</button>
+  </div>
+  <button id="sideBtn">Панель</button><button id="themeBtn"></button>
+  <span class="note" id="hint"></span>
+</header>
+<div id="grid"></div>
+<aside id="side">
+  <div id="ind"></div>
+  <h3>Алерти</h3>
+  <div class="row"><input id="aSym" list="syms" value="BTCUSDT" style="width:100px;text-transform:uppercase">
+    <select id="aKind"><option value="price">Ціна перетинає</option><option value="rsiA">RSI вище</option><option value="rsiB">RSI нижче</option></select></div>
+  <div class="row"><input id="aVal" type="number" step="any" placeholder="Значення" style="width:110px"><select id="aTf"></select><button id="aAdd">Додати</button></div>
+  <div class="row"><button id="aPerm">Дозволити сповіщення</button><button id="aRe">Відновити всі</button></div>
+  <div id="aList"></div>
+  <p class="note">Алерти перевіряються, поки сторінка відкрита і символ є на одному з графіків. RSI-алерт рахується на вибраному таймфреймі.</p>
+  <h3>Журнал</h3><div id="log" class="note">Поки порожньо</div>
+</aside>
+</div>
+<datalist id="syms"></datalist>
+<div id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
+<script>
+{
+const LC=window.LightweightCharts;
+const TF={'1m':60,'5m':300,'15m':900,'1h':3600,'4h':14400,'1d':86400,'1w':604800};
+const SYMS=['BTCUSDT','ETHUSDT','SOLUSDT','XRPUSDT','LTCUSDT','BNBUSDT','DOGEUSDT','EURUSDT'];
+const OSC=[['rsi','RSI'],['macd','MACD'],['stoch','Stoch RSI'],['atr','ATR'],['obv','OBV'],['none','Без панелі']];
+const EC=['#f0b90b','#42a5f5','#ab47bc','#ff7043'];
+const SPEC=[
+ ['Тренд'],['ema','EMA',[['p','Періоди','21,50','text']]],['ma','MA',[['p','Період',200]]],['st','Supertrend',[['p','ATR',10],['m','Множник',3]]],['ichi','Ichimoku',[]],
+ ['Волатильність'],['bb','Bollinger',[['p','Період',20],['m','σ',2]]],['kc','Keltner',[['p','Період',20],['m','ATR ×',2]]],
+ ['Обʼєм'],['vol','Обʼєм',[]],['vwap','VWAP (денний)',[]],['vp','Профіль видимого діапазону',[['n','Рядів',48]]],
+ ['Ліквідність'],['fvg','Імбаланси (FVG)',[]],['liq','Ліквідації (оцінка)',[['l','Плечі','10,25,50,100','text']]]];
+const DEF={theme:'light',layout:1,tool:'cursor',side:true,
+ cells:[{sym:'BTCUSDT',tf:'1h',osc:'rsi'},{sym:'ETHUSDT',tf:'1h',osc:'macd'},{sym:'EURUSDT',tf:'4h',osc:'rsi'},{sym:'SOLUSDT',tf:'15m',osc:'stoch'}],
+ ind:{ema:{on:true,p:'21,50'},ma:{on:true,p:200},st:{on:false,p:10,m:3},ichi:{on:false},bb:{on:false,p:20,m:2},kc:{on:false,p:20,m:2},vol:{on:true},vwap:{on:true},vp:{on:true,n:48},fvg:{on:true},liq:{on:true,l:'10,25,50,100'}},
+ draw:{},alerts:[]};
+let S=null;try{S=JSON.parse(localStorage.getItem('myterm1'))}catch(e){}
+S=Object.assign(structuredClone(DEF),S||{});
+for(const k in DEF.ind)S.ind[k]=Object.assign({},DEF.ind[k],(S.ind||{})[k]);
+const save=()=>{try{localStorage.setItem('myterm1',JSON.stringify(S))}catch(e){}};
+const $=q=>document.querySelector(q);
+const N=null;
+
+/* ---------- математика ---------- */
+const first=a=>{let i=0;while(i<a.length&&a[i]==null)i++;return i};
+function sma(a,n){const o=Array(a.length).fill(N),f=first(a);let s=0;for(let i=f;i<a.length;i++){s+=a[i];if(i-f>=n)s-=a[i-n];if(i-f>=n-1)o[i]=s/n}return o}
+function xma(a,n,k){const o=Array(a.length).fill(N),f=first(a);let e=null;for(let i=f+n-1;i<a.length;i++){if(e==null){let s=0;for(let j=i-n+1;j<=i;j++)s+=a[j];e=s/n}else e=a[i]*k+e*(1-k);o[i]=e}return o}
+const ema=(a,n)=>xma(a,n,2/(n+1)),rma=(a,n)=>xma(a,n,1/n);
+function stdev(a,n,m){return m.map((x,i)=>{if(x==null)return N;let s=0;for(let j=i-n+1;j<=i;j++)s+=(a[j]-x)**2;return Math.sqrt(s/n)})}
+const tr=b=>b.map((x,i)=>i?Math.max(x.h-x.l,Math.abs(x.h-b[i-1].c),Math.abs(x.l-b[i-1].c)):x.h-x.l);
+const atr=(b,n)=>rma(tr(b),n);
+function rsi(c,n){const g=c.map((v,i)=>i?Math.max(v-c[i-1],0):N),l=c.map((v,i)=>i?Math.max(c[i-1]-v,0):N),ag=rma(g,n),al=rma(l,n);return ag.map((x,i)=>x==null?N:al[i]===0?100:100-100/(1+x/al[i]))}
+function macd(c){const a=ema(c,12),b=ema(c,26),m=a.map((x,i)=>x==null||b[i]==null?N:x-b[i]),s=ema(m,9);return{m,s,h:m.map((x,i)=>x==null||s[i]==null?N:x-s[i])}}
+function stochRsi(c){const r=rsi(c,14),k=Array(c.length).fill(N);for(let i=0;i<c.length;i++){if(i<13||r[i-13]==null)continue;let lo=1e18,hi=-1e18;for(let j=i-13;j<=i;j++){lo=Math.min(lo,r[j]);hi=Math.max(hi,r[j])}k[i]=hi===lo?50:(r[i]-lo)/(hi-lo)*100}const K=sma(k,3);return{K,D:sma(K,3)}}
+function hl(b,i,n){let h=-Infinity,l=Infinity;for(let j=Math.max(0,i-n+1);j<=i;j++){h=Math.max(h,b[j].h);l=Math.min(l,b[j].l)}return[h,l]}
+function ichi(b){const n=b.length,t=Array(n).fill(N),k=Array(n).fill(N),a=Array(n).fill(N),s=Array(n).fill(N);
+ for(let i=0;i<n;i++){if(i>=8){const[h,l]=hl(b,i,9);t[i]=(h+l)/2}if(i>=25){const[h,l]=hl(b,i,26);k[i]=(h+l)/2}}
+ for(let i=26;i<n;i++){const j=i-26;if(k[j]!=null)a[i]=(t[j]+k[j])/2;if(j>=51){const[h,l]=hl(b,j,52);s[i]=(h+l)/2}}return{t,k,a,s}}
+function supertrend(b,n,m){const a=atr(b,n),up=Array(b.length).fill(N),dn=Array(b.length).fill(N);let fu=null,fl=null,dir=1;
+ for(let i=0;i<b.length;i++){if(a[i]==null)continue;const mid=(b[i].h+b[i].l)/2;let u=mid+m*a[i],l=mid-m*a[i];const pu=fu,pl=fl;
+  if(pu!=null){l=(l>pl||b[i-1].c<pl)?l:pl;u=(u<pu||b[i-1].c>pu)?u:pu;if(dir===1&&b[i].c<pl)dir=-1;else if(dir===-1&&b[i].c>pu)dir=1}
+  fu=u;fl=l;if(dir===1)up[i]=l;else dn[i]=u}return{up,dn}}
+function vwap(b){let d=-1,pv=0,v=0;return b.map(x=>{const day=Math.floor(x.t/86400);if(day!==d){d=day;pv=0;v=0}pv+=(x.h+x.l+x.c)/3*x.v;v+=x.v;return v?pv/v:N})}
+function obv(b){let o=0;return b.map((x,i)=>{if(i){if(x.c>b[i-1].c)o+=x.v;else if(x.c<b[i-1].c)o-=x.v}return o})}
+function fvgs(b,a){const out=[];for(let i=Math.max(2,b.length-400);i<b.length;i++){const min=(a[i]||0)*.15;
+  if(b[i].l-b[i-2].h>min)out.push({i:i-1,top:b[i].l,bot:b[i-2].h,bull:true});
+  else if(b[i-2].l-b[i].h>min)out.push({i:i-1,top:b[i-2].l,bot:b[i].h,bull:false})}
+ for(const g of out){g.e=null;for(let j=g.i+2;j<b.length;j++)if(g.bull?b[j].l<=g.bot:b[j].h>=g.top){g.e=j;break}}return out}
+/* Оцінка рівнів ліквідацій: кожна свічка "відкриває" лонги й шорти з різними плечима,
+   рівень живе, доки ціна його не зачепила. Вага = обʼєм свічки × вага плеча. */
+function liqMap(b,levs){const lv=[],W={5:.5,10:1,20:.9,25:.9,50:.7,75:.55,100:.5,125:.4};
+ for(let i=Math.max(0,b.length-500);i<b.length;i++){const x=b[i];
+  for(const L of levs){const w=x.v*(W[L]||.6);lv.push({i,p:x.c*(1+1/L),w,s:true});lv.push({i,p:x.c*(1-1/L),w,s:false})}}
+ for(const z of lv){z.e=null;for(let j=z.i+1;j<b.length;j++)if(z.s?b[j].h>=z.p:b[j].l<=z.p){z.e=j;break}}
+ const ws=lv.map(z=>z.w).sort((a,c)=>a-c);return{lv,max:ws[Math.floor(ws.length*.97)]||1}}
+function profile(b,i0,i1,bins){let lo=Infinity,hi=-Infinity;for(let i=i0;i<=i1;i++){lo=Math.min(lo,b[i].l);hi=Math.max(hi,b[i].h)}
+ const st=(hi-lo)/bins||1,v=Array(bins).fill(0),up=Array(bins).fill(0);
+ for(let i=i0;i<=i1;i++){const x=b[i],a=Math.min(bins-1,Math.floor((x.l-lo)/st)),z=Math.min(bins-1,Math.floor((x.h-lo)/st)),per=x.v/(z-a+1);
+  for(let k=a;k<=z;k++){v[k]+=per;if(x.c>=x.o)up[k]+=per}}
+ let poc=0;v.forEach((x,k)=>{if(x>v[poc])poc=k});const tot=v.reduce((s,x)=>s+x,0);let a=poc,z=poc,acc=v[poc];
+ while(acc<tot*.7&&(a>0||z<bins-1)){const d=a>0?v[a-1]:-1,u=z<bins-1?v[z+1]:-1;if(u>=d){z++;acc+=u}else{a--;acc+=d}}
+ return{lo,st,v,up,poc,va:[a,z],max:v[poc]||1}}
+const ser=(t,a)=>t.map((time,i)=>a[i]==null||!isFinite(a[i])?{time}:{time,value:a[i]});
+const prec=p=>p>=10?2:p>=1?4:p>=.01?5:7;
+
+/* ---------- дані Binance ---------- */
+async function klines(sym,tf){let err;for(const h of['https://api.binance.com','https://data-api.binance.vision']){
+  try{const r=await fetch(`${h}/api/v3/klines?symbol=${encodeURIComponent(sym)}&interval=${tf}&limit=1000`);
+   if(!r.ok){err=new Error(r.status===400?'тікер не знайдено на Binance':'HTTP '+r.status);continue}
+   return(await r.json()).map(k=>({t:k[0]/1000,o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5]}))}catch(e){err=e}}throw err}
+
+const TH={light:{bg:'#ffffff',txt:'#5d6673',grid:'#f0f2f5',bd:'#e1e4ea',ma:'#1d2430',lvl:'#c4cad4'},dark:{bg:'#0e1117',txt:'#8b95a5',grid:'#181e28',bd:'#252c38',ma:'#e6e6e6',lvl:'#3a4352'}};
+const th=()=>TH[S.theme]||TH.light;
+const look=()=>{const c=th();return{layout:{background:{type:'solid',color:c.bg},textColor:c.txt},grid:{vertLines:{color:c.grid},horzLines:{color:c.grid}},rightPriceScale:{borderColor:c.bd},timeScale:{borderColor:c.bd}}};
+const base=()=>{const o=look();o.autoSize=true;o.layout.fontSize=11;o.layout.fontFamily='Inter,system-ui,sans-serif';o.rightPriceScale.minimumWidth=78;
+ Object.assign(o.timeScale,{timeVisible:true,secondsVisible:false,rightOffset:10});o.crosshair={mode:0};o.localization={locale:'uk-UA'};return o};
+const LO={lineWidth:1,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false};
+
+/* ---------- графік ---------- */
+class Cell{
+ constructor(idx){this.idx=idx;this.cfg=S.cells[idx];this.b=[];this.lines={};this.subs={};this.pr=2;
+  const el=this.el=document.createElement('div');el.className='cell';
+  el.innerHTML=`<div class="ch"><input class="sym" list="syms" spellcheck="false" aria-label="Тікер"><div class="tfs">${Object.keys(TF).map(t=>`<button data-tf="${t}">${t}</button>`).join('')}</div><select class="osc" aria-label="Нижня панель">${OSC.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select><span class="leg"></span></div><div class="main"><canvas class="ov"></canvas><div class="msg"></div></div><div class="sub"></div>`;
+  this.main=el.querySelector('.main');this.cv=el.querySelector('.ov');this.subEl=el.querySelector('.sub');this.leg=el.querySelector('.leg');this.msgEl=el.querySelector('.msg');
+  const si=el.querySelector('.sym');si.value=this.cfg.sym;
+  si.addEventListener('change',()=>{const v=si.value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(!v)return;si.value=v;this.cfg.sym=v;save();this.load()});
+  si.addEventListener('keydown',e=>{if(e.key==='Enter')si.blur()});
+  el.querySelectorAll('.tfs button').forEach(bt=>bt.onclick=()=>{this.cfg.tf=bt.dataset.tf;save();this.load()});
+  const os=el.querySelector('.osc');os.value=this.cfg.osc;os.onchange=()=>{this.cfg.osc=os.value;save();this.resetSub();this.compute()};
+  this.ch=LC.createChart(this.main,base());
+  this.cs=this.ch.addCandlestickSeries({upColor:'#26a69a',downColor:'#ef5350',borderVisible:false,wickUpColor:'#26a69a',wickDownColor:'#ef5350'});
+  this.vs=this.ch.addHistogramSeries({priceScaleId:'vol',priceFormat:{type:'volume'},lastValueVisible:false,priceLineVisible:false});
+  this.ch.priceScale('vol').applyOptions({scaleMargins:{top:.84,bottom:0}});
+  this.sc=LC.createChart(this.subEl,base());
+  let lock=false;
+  const sync=(a,b)=>a.timeScale().subscribeVisibleLogicalRangeChange(r=>{if(lock||!r)return;lock=true;b.timeScale().setVisibleLogicalRange(r);lock=false});
+  sync(this.ch,this.sc);sync(this.sc,this.ch);
+  this.ch.timeScale().subscribeVisibleLogicalRangeChange(()=>this.draw());
+  this.ch.subscribeCrosshairMove(p=>{this.hover=p.point||null;this.legend(p.time?p.seriesData.get(this.cs):null);if(this.pending)this.draw()});
+  this.main.addEventListener('click',e=>{const r=this.main.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;if(x<r.width-this.ch.priceScale('right').width())this.click({x,y})});
+  this.ro=new ResizeObserver(()=>this.draw());this.ro.observe(this.main);
+  this.load();
+ }
+ msg(t){this.msgEl.textContent=t;this.msgEl.style.display=t?'grid':'none'}
+ async load(){this.stop();const{sym,tf}=this.cfg;this.el.querySelectorAll('.tfs button').forEach(x=>x.classList.toggle('on',x.dataset.tf===tf));
+  this.b=[];this.pending=null;this.msg('Завантаження '+sym+'…');const tok=this.tok={};
+  try{const b=await klines(sym,tf);if(tok!==this.tok)return;if(!b.length)throw new Error('немає даних');this.b=b;
+   this.pr=prec(b[b.length-1].c);this.cs.applyOptions({priceFormat:{type:'price',precision:this.pr,minMove:10**-this.pr}});
+   this.cs.setData(b.map(x=>({time:x.t,open:x.o,high:x.h,low:x.l,close:x.c})));this.vs.setData(b.map(this.vb));
+   this.compute();const n=b.length;this.ch.timeScale().setVisibleLogicalRange({from:n-160,to:n+10});this.msg('');this.legend(null);this.ws()}
+  catch(e){if(tok===this.tok)this.msg('Не вдалося завантажити '+sym+': '+e.message)}}
+ vb=x=>({time:x.t,value:x.v,color:x.c>=x.o?'rgba(38,166,154,.35)':'rgba(239,83,80,.35)'});
+ ws(){const{sym,tf}=this.cfg;const s=new WebSocket(`wss://stream.binance.com:9443/ws/${sym.toLowerCase()}@kline_${tf}`);this.sock=s;
+  s.onmessage=e=>{const k=JSON.parse(e.data).k;if(!k)return;const x={t:k.t/1000,o:+k.o,h:+k.h,l:+k.l,c:+k.c,v:+k.v},b=this.b,last=b[b.length-1];
+   if(!last||x.t<last.t)return;const prev=last.c;if(x.t===last.t)b[b.length-1]=x;else b.push(x);
+   this.cs.update({time:x.t,open:x.o,high:x.h,low:x.l,close:x.c});this.vs.update(this.vb(x));checkAlerts(this,prev,x.c);
+   if(!this.pend)this.pend=setTimeout(()=>{this.pend=0;this.compute()},900)};
+  s.onclose=()=>{if(this.sock===s)this.retry=setTimeout(()=>this.ws(),3000)}}
+ stop(){clearTimeout(this.retry);clearTimeout(this.pend);this.pend=0;if(this.sock){const s=this.sock;this.sock=null;s.close()}}
+ retheme(){const o=look();this.ch.applyOptions(o);this.sc.applyOptions(o);for(const k in this.lines)this.ch.removeSeries(this.lines[k]);this.lines={};this.resetSub();this.compute()}
+ destroy(){this.stop();this.tok={};this.ro.disconnect();this.ch.remove();this.sc.remove();this.el.remove()}
+ resetSub(){for(const k in this.subs)this.sc.removeSeries(this.subs[k]);this.subs={}}
+ compute(){const b=this.b;if(!b.length)return;const t=b.map(x=>x.t),c=b.map(x=>x.c),I=S.ind,used=new Set();
+  const L=(key,arr,opt)=>{used.add(key);let s=this.lines[key];if(!s)s=this.lines[key]=this.ch.addLineSeries({...LO,...opt});s.setData(ser(t,arr))};
+  if(I.ema.on)String(I.ema.p).split(',').map(Number).filter(x=>x>0).slice(0,4).forEach((p,k)=>L('ema'+k,ema(c,p),{color:EC[k],title:''}));
+  if(I.ma.on)L('ma',sma(c,+I.ma.p||200),{color:th().ma,lineWidth:2});
+  if(I.st.on){const s=supertrend(b,+I.st.p||10,+I.st.m||3);L('stu',s.up,{color:'#26a69a',lineWidth:2});L('std',s.dn,{color:'#ef5350',lineWidth:2})}
+  this.cloud=null;if(I.ichi.on){const s=ichi(b);L('it',s.t,{color:'#42a5f5'});L('ik',s.k,{color:'#ef5350'});L('ia',s.a,{color:'rgba(38,166,154,.7)'});L('ib',s.s,{color:'rgba(239,83,80,.7)'});this.cloud=s}
+  const band=(key,mid,dev,col)=>{L(key+'m',mid,{color:col,lineStyle:2});L(key+'u',mid.map((x,i)=>x==null||dev[i]==null?N:x+dev[i]),{color:col});L(key+'l',mid.map((x,i)=>x==null||dev[i]==null?N:x-dev[i]),{color:col})};
+  if(I.bb.on){const p=+I.bb.p||20,m=sma(c,p),d=stdev(c,p,m);band('bb',m,d.map(x=>x==null?N:x*(+I.bb.m||2)),'rgba(66,165,245,.8)')}
+  if(I.kc.on){const p=+I.kc.p||20,a=atr(b,10);band('kc',ema(c,p),a.map(x=>x==null?N:x*(+I.kc.m||2)),'rgba(171,71,188,.8)')}
+  if(I.vwap.on&&TF[this.cfg.tf]<86400)L('vwap',vwap(b),{color:'#ff9800',lineWidth:2});
+  for(const k in this.lines)if(!used.has(k)){this.ch.removeSeries(this.lines[k]);delete this.lines[k]}
+  this.vs.applyOptions({visible:!!I.vol.on});
+  const a14=atr(b,14);this.fvg=I.fvg.on?fvgs(b,a14):null;
+  const levs=String(I.liq.l).split(',').map(Number).filter(x=>x>1&&x<=200);this.liq=I.liq.on&&levs.length?liqMap(b,levs):null;
+  const r=rsi(c,14);this.lastRsi=r[r.length-1];
+  this.subChart(t,c,b,r);this.draw();this.legend(null)}
+ subChart(t,c,b,r){const o=this.cfg.osc;this.el.classList.toggle('nosub',o==='none');this.ch.timeScale().applyOptions({visible:o==='none'});
+  if(o==='none'){this.resetSub();return}
+  const SL=(key,data,opt,lv,hist)=>{let s=this.subs[key];if(!s){s=this.subs[key]=hist?this.sc.addHistogramSeries({...LO,...opt}):this.sc.addLineSeries({...LO,lastValueVisible:true,...opt});
+   (lv||[]).forEach(p=>s.createPriceLine({price:p,color:th().lvl,lineStyle:2,lineWidth:1,axisLabelVisible:false}))}s.setData(data)};
+  if(o==='rsi')SL('rsi',ser(t,r),{color:'#ab47bc'},[70,50,30]);
+  if(o==='macd'){const m=macd(c);SL('h',t.map((time,i)=>m.h[i]==null?{time}:{time,value:m.h[i],color:m.h[i]>=0?'rgba(38,166,154,.6)':'rgba(239,83,80,.6)'}),{},[0],true);SL('m',ser(t,m.m),{color:'#42a5f5'});SL('s',ser(t,m.s),{color:'#ff9800'})}
+  if(o==='stoch'){const s=stochRsi(c);SL('k',ser(t,s.K),{color:'#42a5f5'},[80,20]);SL('d',ser(t,s.D),{color:'#ff9800'})}
+  if(o==='atr')SL('atr',ser(t,atr(b,14)),{color:'#ef5350'});
+  if(o==='obv')SL('obv',ser(t,obv(b)),{color:'#26a69a',priceFormat:{type:'volume'}})}
+ legend(d){const b=this.b;if(!b.length){this.leg.textContent='';return}
+  const x=d&&d.open!=null?{o:d.open,h:d.high,l:d.low,c:d.close}:b[b.length-1],f=v=>v.toFixed(this.pr),ch=(x.c-x.o)/x.o*100;
+  this.leg.innerHTML=`В <i>${f(x.o)}</i> М <i>${f(x.h)}</i> Мн <i>${f(x.l)}</i> З <i style="color:${ch>=0?'var(--up)':'var(--dn)'}">${f(x.c)} (${ch>=0?'+':''}${ch.toFixed(2)}%)</i>`}
+ /* координати */
+ idxOf(t){const b=this.b,n=b.length,s=TF[this.cfg.tf];if(t>=b[n-1].t)return n-1+(t-b[n-1].t)/s;if(t<=b[0].t)return(t-b[0].t)/s;
+  let lo=0,hi=n-1;while(hi-lo>1){const m=(lo+hi)>>1;if(b[m].t<=t)lo=m;else hi=m}return lo+(t-b[lo].t)/(b[hi].t-b[lo].t)}
+ timeOf(i){const b=this.b,n=b.length,s=TF[this.cfg.tf];if(i>=n-1)return b[n-1].t+(i-n+1)*s;if(i<=0)return b[0].t+i*s;const f=Math.floor(i);return b[f].t+(i-f)*(b[f+1].t-b[f].t)}
+ X(i){return this.ch.timeScale().logicalToCoordinate(i)}
+ Y(p){return this.cs.priceToCoordinate(p)}
+ pt(p){return{t:this.timeOf(this.ch.timeScale().coordinateToLogical(p.x)),p:this.cs.coordinateToPrice(p.y)}}
+ click(p){const tool=S.tool;if(tool==='cursor'||!this.b.length)return;const P=this.pt(p);if(P.p==null)return;const sym=this.cfg.sym,D=(S.draw[sym]||=[]);
+  if(tool==='h'){D.push({type:'h',p:P.p});done()}
+  else if(tool==='alert'){addAlert(sym,'price',+P.p.toFixed(this.pr),this.cfg.tf);done()}
+  else if(tool==='erase')this.erase(p);
+  else if(!this.pending)this.pending={type:tool,a:P};
+  else{D.push({...this.pending,b:P});this.pending=null;done()}
+  save();redraw(sym)}
+ erase(p){const sym=this.cfg.sym,D=S.draw[sym]||[];let best=null,bd=10;
+  const seg=(x1,y1,x2,y2)=>{const dx=x2-x1,dy=y2-y1,l=dx*dx+dy*dy||1,u=Math.max(0,Math.min(1,((p.x-x1)*dx+(p.y-y1)*dy)/l));return Math.hypot(p.x-x1-u*dx,p.y-y1-u*dy)};
+  D.forEach((d,k)=>{let dist=99;if(d.type==='h')dist=Math.abs(this.Y(d.p)-p.y);else{const x1=this.X(this.idxOf(d.a.t)),x2=this.X(this.idxOf(d.b.t)),y1=this.Y(d.a.p),y2=this.Y(d.b.p);
+    if(d.type==='trend')dist=seg(x1,y1,x2,y2);else if(p.x>=Math.min(x1,x2)-5&&(d.type==='fib'||p.x<=Math.max(x1,x2)+5))dist=d.type==='fib'&&(p.y<Math.min(y1,y2)-5||p.y>Math.max(y1,y2)+5)?99:0}
+   if(dist<bd){bd=dist;best=['d',k]}});
+  S.alerts.forEach((a,k)=>{if(a.sym===sym&&a.kind==='price'&&!a.fired){const d=Math.abs(this.Y(a.v)-p.y);if(d<bd){bd=d;best=['a',k]}}});
+  if(!best)return;if(best[0]==='d')D.splice(best[1],1);else{S.alerts.splice(best[1],1);renderAlerts()}}
+ /* малювання на полотні */
+ draw(){const cv=this.cv,w=this.main.clientWidth,h=this.main.clientHeight,dpr=window.devicePixelRatio||1;
+  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);cv.style.width=w+'px';cv.style.height=h+'px'}
+  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);const b=this.b,n=b.length,r=this.ch.timeScale().getVisibleLogicalRange();if(!n||!r)return;
+  const W=w-this.ch.priceScale('right').width(),H=h-(this.cfg.osc==='none'?this.ch.timeScale().height():0),X=i=>this.X(i)??-1e4,Y=p=>this.Y(p),f=v=>v.toFixed(this.pr);
+  g.save();g.beginPath();g.rect(0,0,W,H);g.clip();g.font='11px Inter,system-ui,sans-serif';
+  if(this.liq){const CW=4,RH=3,cols=Math.ceil(W/CW),rows=Math.ceil(H/RH),gs=[new Float32Array(rows*(cols+1)),new Float32Array(rows*(cols+1))],side=[new Float32Array(rows),new Float32Array(rows)];
+   for(const z of this.liq.lv){if(z.e!=null&&z.e<r.from)continue;const y=Y(z.p);if(y==null||y<0||y>=H)continue;const c1=Math.max(0,Math.floor(X(z.i)/CW)),c2=z.e==null?cols:Math.min(cols,Math.floor(X(z.e)/CW));if(c2<=c1)continue;
+    const row=Math.floor(y/RH),G=gs[z.s?0:1];G[row*(cols+1)+c1]+=z.w;G[row*(cols+1)+c2]-=z.w;if(z.e==null)side[z.s?0:1][row]+=z.w}
+   for(const G of gs)for(let rr=0;rr<rows;rr++){let a=0;for(let c=0;c<=cols;c++){a+=G[rr*(cols+1)+c];G[rr*(cols+1)+c]=a}}
+   const vals=[];for(const G of gs)for(let i=0;i<G.length;i+=7)if(G[i]>0)vals.push(G[i]);vals.sort((a,c)=>a-c);const mx=vals[Math.floor(vals.length*.985)]||1;
+   gs.forEach((G,s)=>{const col=s?'38,166,154':'239,83,80';for(let rr=0;rr<rows;rr++)for(let c=0;c<cols;c++){const q=G[rr*(cols+1)+c]/mx;if(q<.22)continue;g.fillStyle=`rgba(${col},${Math.min(.75,q**1.6*.75).toFixed(3)})`;g.fillRect(c*CW,rr*RH,CW,RH)}});
+   const sm=Math.max(...side[0],...side[1])||1;for(let rr=0;rr<rows;rr++){const a=side[0][rr],c=side[1][rr],v=a+c;if(!v)continue;const len=v/sm*64;g.fillStyle=a>c?'rgba(239,83,80,.85)':'rgba(38,166,154,.85)';g.fillRect(W-len,rr*RH,len,RH-.5)}}
+  if(this.cloud){const{a,s}=this.cloud;for(let i=Math.max(1,Math.floor(r.from));i<=Math.min(n-1,Math.ceil(r.to));i++){if(a[i]==null||s[i]==null||a[i-1]==null||s[i-1]==null)continue;
+    g.fillStyle=a[i]>=s[i]?'rgba(38,166,154,.13)':'rgba(239,83,80,.13)';g.beginPath();g.moveTo(X(i-1),Y(a[i-1]));g.lineTo(X(i),Y(a[i]));g.lineTo(X(i),Y(s[i]));g.lineTo(X(i-1),Y(s[i-1]));g.fill()}}
+  if(this.fvg)for(const z of this.fvg){if(z.e!=null&&z.e<r.from)continue;const x1=X(z.i),x2=z.e==null?W:X(z.e),y1=Y(z.top),y2=Y(z.bot);if(y1==null||y2==null)continue;
+   const open=z.e==null;g.fillStyle=z.bull?`rgba(38,166,154,${open?.22:.09})`:`rgba(239,83,80,${open?.22:.09})`;g.fillRect(x1,y1,x2-x1,y2-y1);
+   if(open){g.strokeStyle=z.bull?'rgba(38,166,154,.6)':'rgba(239,83,80,.6)';g.strokeRect(x1+.5,y1+.5,x2-x1,y2-y1)}}
+  const prof=(P,x0,len,dir,x2)=>{for(let k=0;k<P.v.length;k++){const ya=Y(P.lo+(k+1)*P.st),yb=Y(P.lo+k*P.st);if(ya==null||yb==null)continue;const hh=Math.max(1,yb-ya-1),L=P.v[k]/P.max*len,U=P.up[k]/P.max*len,va=k>=P.va[0]&&k<=P.va[1];
+    g.fillStyle=`rgba(38,166,154,${va?.5:.22})`;g.fillRect(dir<0?x0-U:x0,ya,U,hh);g.fillStyle=`rgba(239,83,80,${va?.5:.22})`;g.fillRect(dir<0?x0-L:x0+U,ya,L-U,hh)}
+   const yp=Y(P.lo+(P.poc+.5)*P.st);if(yp!=null){g.strokeStyle='#f0b90b';g.setLineDash([4,3]);g.beginPath();g.moveTo(x2??(dir<0?0:x0),yp);g.lineTo(dir<0?x0:x0+len*1.6,yp);g.stroke();g.setLineDash([])}};
+  if(S.ind.vp.on){const i0=Math.max(0,Math.floor(r.from)),i1=Math.min(n-1,Math.ceil(r.to));if(i1>i0)prof(profile(b,i0,i1,Math.max(10,Math.min(150,+S.ind.vp.n||48))),W-(this.liq?72:0),W*.2,-1)}
+  const items=[...(S.draw[this.cfg.sym]||[])];if(this.pending&&this.hover)items.push({...this.pending,b:this.pt(this.hover),pv:1});
+  const label=(txt,x,y,col)=>{const tw=g.measureText(txt).width+8;g.fillStyle=col;g.fillRect(x-tw,y-8,tw,16);g.fillStyle='#111';g.fillText(txt,x-tw+4,y+4)};
+  for(const d of items){g.globalAlpha=d.pv?.7:1;g.lineWidth=1.5;
+   if(d.type==='h'){const y=Y(d.p);if(y==null)continue;g.strokeStyle='#42a5f5';g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke();label(f(d.p),W-4,y,'#42a5f5');continue}
+   if(d.b.p==null)continue;const ia=this.idxOf(d.a.t),ib=this.idxOf(d.b.t),x1=X(ia),x2=X(ib),y1=Y(d.a.p),y2=Y(d.b.p);if(y1==null||y2==null)continue;
+   if(d.type==='trend'){g.strokeStyle='#f0b90b';g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke()}
+   if(d.type==='fib'){const F=[[0,'#9e9e9e'],[.236,'#ef5350'],[.382,'#ff9800'],[.5,'#4caf50'],[.618,'#26a69a'],[.786,'#42a5f5'],[1,'#9e9e9e']],xs=Math.min(x1,x2);
+    F.forEach(([lv,col],k)=>{const p=d.b.p+(d.a.p-d.b.p)*lv,y=Y(p);if(y==null)return;if(k){const yp=Y(d.b.p+(d.a.p-d.b.p)*F[k-1][0]);g.fillStyle=col;g.globalAlpha=.07;g.fillRect(xs,yp,W-xs,y-yp);g.globalAlpha=d.pv?.7:1}
+     g.strokeStyle=col;g.beginPath();g.moveTo(xs,y);g.lineTo(W,y);g.stroke();g.fillStyle=col;g.fillText(`${lv} (${f(p)})`,xs+4,y-3)})}
+   if(d.type==='frvp'){const a=Math.max(0,Math.round(Math.min(ia,ib))),z=Math.min(n-1,Math.round(Math.max(ia,ib)));if(z-a<2)continue;
+    const P=profile(b,a,z,40),xa=X(a),xb=X(z),yt=Y(P.lo+40*P.st),yb=Y(P.lo);g.strokeStyle='rgba(66,165,245,.6)';g.setLineDash([3,3]);g.strokeRect(xa,yt,xb-xa,yb-yt);g.setLineDash([]);
+    prof(P,xa,(xb-xa)*.4,1);g.fillStyle='#42a5f5';g.fillText('POC '+f(P.lo+(P.poc+.5)*P.st),xa+4,yt-4)}}
+  g.globalAlpha=1;
+  for(const a of S.alerts){if(a.sym!==this.cfg.sym||a.kind!=='price'||a.fired)continue;const y=Y(a.v);if(y==null)continue;g.strokeStyle='#ff9800';g.setLineDash([6,4]);g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke();g.setLineDash([]);label('Алерт '+f(a.v),W-4,y,'#ff9800')}
+  g.restore()}
+}
+
+/* ---------- макет і інструменти ---------- */
+let cells=[];
+function layout(){const n=S.layout;$('#grid').className='l'+n;while(cells.length>n)cells.pop().destroy();while(cells.length<n){const c=new Cell(cells.length);cells.push(c);$('#grid').append(c.el)}
+ document.querySelectorAll('#lay button').forEach(b=>b.classList.toggle('on',+b.dataset.l===n))}
+const HINT={cursor:'',h:'Клікни на графіку, щоб поставити рівень',trend:'Два кліки: початок і кінець лінії',fib:'Два кліки: від екстремуму до екстремуму',frvp:'Два кліки: початок і кінець діапазону',alert:'Клікни на ціні, де спрацює алерт',erase:'Клікни на лінію, рівень або алерт, щоб видалити'};
+function setTool(t){S.tool=t;save();cells.forEach(c=>{c.pending=null;c.draw()});document.querySelectorAll('#tools button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('#hint').textContent=HINT[t]||''}
+function done(){if(S.tool!=='erase')setTool('cursor')}
+const redraw=sym=>cells.forEach(c=>(!sym||c.cfg.sym===sym)&&c.draw());
+document.querySelectorAll('#lay button').forEach(b=>b.onclick=()=>{S.layout=+b.dataset.l;save();layout()});
+document.querySelectorAll('#tools button').forEach(b=>b.onclick=()=>setTool(b.dataset.t));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')setTool('cursor')});
+$('#sideBtn').onclick=()=>{S.side=!S.side;save();$('#side').classList.toggle('hide',!S.side)};
+$('#syms').innerHTML=SYMS.map(s=>`<option value="${s}">`).join('');
+
+/* ---------- панель індикаторів ---------- */
+$('#ind').innerHTML=SPEC.map(s=>s.length===1?`<h3>${s[0]}</h3>`:`<div class="row"><label><input type="checkbox" data-k="${s[0]}" ${S.ind[s[0]].on?'checked':''}>${s[1]}</label>${s[2].map(([f,lab,,ty])=>`<input type="${ty||'number'}" data-k="${s[0]}" data-f="${f}" title="${lab}" aria-label="${s[1]}: ${lab}">`).join('')}</div>`).join('');
+document.querySelectorAll('#ind input').forEach(inp=>{const k=inp.dataset.k,f=inp.dataset.f;if(f)inp.value=S.ind[k][f];
+ inp.addEventListener('change',()=>{if(f)S.ind[k][f]=inp.type==='number'?+inp.value:inp.value;else S.ind[k].on=inp.checked;save();cells.forEach(c=>c.compute())})});
+
+/* ---------- алерти ---------- */
+let actx=null;document.addEventListener('pointerdown',()=>{if(!actx)try{actx=new AudioContext()}catch(e){}},{once:true});
+function beep(){try{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;g.gain.setValueAtTime(.2,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+.6);o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+.6)}catch(e){}}
+function toast(t){const d=document.createElement('div');d.textContent=t;$('#toast').append(d);setTimeout(()=>d.remove(),8000)}
+const KN={price:'ціна перетнула',rsiA:'RSI вище',rsiB:'RSI нижче'};
+function addAlert(sym,kind,v,tf){if(!sym||!isFinite(v))return;S.alerts.push({id:Date.now()+Math.random(),sym,kind,v,tf,fired:false});save();renderAlerts();redraw(sym)}
+function checkAlerts(c,prev,price){for(const a of S.alerts){if(a.fired||a.sym!==c.cfg.sym)continue;let hit=false;
+  if(a.kind==='price')hit=(prev<a.v&&price>=a.v)||(prev>a.v&&price<=a.v);
+  else{if(a.tf!==c.cfg.tf||c.lastRsi==null)continue;hit=a.kind==='rsiA'?c.lastRsi>=a.v:c.lastRsi<=a.v}
+  if(hit){a.fired=true;save();const msg=`${a.sym}: ${KN[a.kind]} ${a.v}${a.kind!=='price'?' ('+a.tf+')':''}, ціна ${price.toFixed(c.pr)}`;toast(msg);beep();
+   try{if(window.Notification&&Notification.permission==='granted')new Notification('Алерт',{body:msg})}catch(e){}
+   const lg=$('#log');if(lg.dataset.e!=='1'){lg.textContent='';lg.dataset.e='1'}const d=document.createElement('div');d.textContent=new Date().toLocaleTimeString('uk-UA')+' · '+msg;lg.prepend(d);renderAlerts();redraw(a.sym)}}}
+function renderAlerts(){const box=$('#aList');box.innerHTML=S.alerts.length?'':'<p class="note">Алертів немає. Додай тут або інструментом «Алерт» на графіку.</p>';
+ for(const a of S.alerts){const d=document.createElement('div');d.className='al'+(a.fired?' f':'');const sp=document.createElement('span');
+  sp.textContent=`${a.sym} · ${KN[a.kind]} ${a.v}${a.kind!=='price'?' · '+a.tf:''}${a.fired?' · спрацював':''}`;const x=document.createElement('button');x.textContent='×';x.setAttribute('aria-label','Видалити алерт');
+  x.onclick=()=>{S.alerts=S.alerts.filter(z=>z!==a);save();renderAlerts();redraw(a.sym)};d.append(sp,x);box.append(d)}}
+$('#aTf').innerHTML=Object.keys(TF).map(t=>`<option ${t==='1h'?'selected':''}>${t}</option>`).join('');
+$('#aAdd').onclick=()=>{addAlert($('#aSym').value.trim().toUpperCase(),$('#aKind').value,parseFloat($('#aVal').value),$('#aTf').value);$('#aVal').value=''};
+$('#aRe').onclick=()=>{S.alerts.forEach(a=>a.fired=false);save();renderAlerts();redraw()};
+$('#aPerm').onclick=async()=>{try{const p=await Notification.requestPermission();toast(p==='granted'?'Сповіщення увімкнено':'Браузер не дозволив сповіщення, будуть звук і банер')}catch(e){toast('Сповіщення недоступні, будуть звук і банер')}};
+
+$('#side').classList.toggle('hide',!S.side);
+function applyTheme(){document.documentElement.dataset.theme=S.theme;$('#themeBtn').textContent=S.theme==='dark'?'Світла тема':'Темна тема'}
+applyTheme();$('#themeBtn').onclick=()=>{S.theme=S.theme==='dark'?'light':'dark';save();applyTheme();cells.forEach(c=>c.retheme())};
+if(!LC){document.body.innerHTML='<p style="padding:20px">Не завантажилась бібліотека графіків. Перевір інтернет і онови сторінку.</p>'}
+else{layout();setTool('cursor');renderAlerts()}
+}
+</script>
+</body>
+</html>
