@@ -169,7 +169,7 @@ class Cell{
   const sync=(a,b)=>a.timeScale().subscribeVisibleLogicalRangeChange(r=>{if(lock||!r)return;lock=true;b.timeScale().setVisibleLogicalRange(r);lock=false});
   sync(this.ch,this.sc);sync(this.sc,this.ch);
   this.ch.timeScale().subscribeVisibleLogicalRangeChange(()=>this.draw());
-  this.ch.subscribeCrosshairMove(p=>{this.hover=p.point||null;this.legend(p.time?p.seriesData.get(this.cs):null);if(this.pending)this.draw()});
+  this.ch.subscribeCrosshairMove(p=>{this.hover=p.point||null;if(S.tool==='cursor'&&this.b.length){const c=p.point&&(this.hit(p.point)||(this.badge&&Math.hypot(p.point.x-this.badge.x,p.point.y-this.badge.y)<13))?'pointer':'';if(c!==this.cur){this.cur=c;this.main.querySelectorAll('canvas').forEach(x=>x.style.cursor=c)}}this.legend(p.time?p.seriesData.get(this.cs):null);if(this.pending)this.draw()});
   this.main.addEventListener('click',e=>{const r=this.main.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;if(x<r.width-this.ch.priceScale('right').width())this.click({x,y})});
   this.ro=new ResizeObserver(()=>this.draw());this.ro.observe(this.main);
   this.load();
@@ -228,20 +228,22 @@ class Cell{
  X(i){return this.ch.timeScale().logicalToCoordinate(i)}
  Y(p){return this.cs.priceToCoordinate(p)}
  pt(p){return{t:this.timeOf(this.ch.timeScale().coordinateToLogical(p.x)),p:this.cs.coordinateToPrice(p.y)}}
- click(p){const tool=S.tool;if(tool==='cursor'||!this.b.length)return;const P=this.pt(p);if(P.p==null)return;const sym=this.cfg.sym,D=(S.draw[sym]||=[]);
+ click(p){const tool=S.tool;if(!this.b.length)return;
+  if(tool==='cursor'){if(this.badge&&Math.hypot(p.x-this.badge.x,p.y-this.badge.y)<13){delItem(SEL);return}const h=this.hit(p);select(h?{...h,sym:this.cfg.sym}:null);return}
+  const P=this.pt(p);if(P.p==null)return;const sym=this.cfg.sym,D=(S.draw[sym]||=[]);
   if(tool==='h'){D.push({type:'h',p:P.p});done()}
   else if(tool==='alert'){addAlert(sym,'price',+P.p.toFixed(this.pr),this.cfg.tf);done()}
-  else if(tool==='erase')this.erase(p);
+  else if(tool==='erase'){const h=this.hit(p);if(h)delItem({...h,sym});return}
   else if(!this.pending)this.pending={type:tool,a:P};
   else{D.push({...this.pending,b:P});this.pending=null;done()}
   save();redraw(sym)}
- erase(p){const sym=this.cfg.sym,D=S.draw[sym]||[];let best=null,bd=10;
+ hit(p){const sym=this.cfg.sym,D=S.draw[sym]||[];let best=null,bd=9;
   const seg=(x1,y1,x2,y2)=>{const dx=x2-x1,dy=y2-y1,l=dx*dx+dy*dy||1,u=Math.max(0,Math.min(1,((p.x-x1)*dx+(p.y-y1)*dy)/l));return Math.hypot(p.x-x1-u*dx,p.y-y1-u*dy)};
   D.forEach((d,k)=>{let dist=99;if(d.type==='h')dist=Math.abs(this.Y(d.p)-p.y);else{const x1=this.X(this.idxOf(d.a.t)),x2=this.X(this.idxOf(d.b.t)),y1=this.Y(d.a.p),y2=this.Y(d.b.p);
     if(d.type==='trend')dist=seg(x1,y1,x2,y2);else if(p.x>=Math.min(x1,x2)-5&&(d.type==='fib'||p.x<=Math.max(x1,x2)+5))dist=d.type==='fib'&&(p.y<Math.min(y1,y2)-5||p.y>Math.max(y1,y2)+5)?99:0}
-   if(dist<bd){bd=dist;best=['d',k]}});
-  S.alerts.forEach((a,k)=>{if(a.sym===sym&&a.kind==='price'&&!a.fired){const d=Math.abs(this.Y(a.v)-p.y);if(d<bd){bd=d;best=['a',k]}}});
-  if(!best)return;if(best[0]==='d')D.splice(best[1],1);else{S.alerts.splice(best[1],1);renderAlerts()}}
+   if(dist<bd){bd=dist;best={kind:'d',obj:d}}});
+  S.alerts.forEach(a=>{if(a.sym===sym&&a.kind==='price'&&!a.fired){const d=Math.abs(this.Y(a.v)-p.y);if(d<bd){bd=d;best={kind:'a',obj:a}}}});
+  return best}
  /* малювання на полотні */
  draw(){const cv=this.cv,w=this.main.clientWidth,h=this.main.clientHeight,dpr=window.devicePixelRatio||1;
   if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);cv.style.width=w+'px';cv.style.height=h+'px'}
@@ -278,20 +280,33 @@ class Cell{
     prof(P,xa,(xb-xa)*.4,1);g.fillStyle='#42a5f5';g.fillText('POC '+f(P.lo+(P.poc+.5)*P.st),xa+4,yt-4)}}
   g.globalAlpha=1;
   for(const a of S.alerts){if(a.sym!==this.cfg.sym||a.kind!=='price'||a.fired)continue;const y=Y(a.v);if(y==null)continue;g.strokeStyle='#ff9800';g.setLineDash([6,4]);g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke();g.setLineDash([]);label('Алерт '+f(a.v),W-4,y,'#ff9800')}
+  this.badge=null;
+  if(SEL&&SEL.sym===this.cfg.sym){const o=SEL.obj,hd=(x,y)=>{g.fillStyle='#fff';g.strokeStyle='#2962ff';g.lineWidth=2;g.fillRect(x-4,y-4,8,8);g.strokeRect(x-4,y-4,8,8)};let bx=null,by=null;
+   g.lineWidth=3;g.strokeStyle='rgba(41,98,255,.45)';
+   if(SEL.kind==='a'||o.type==='h'){const v=SEL.kind==='a'?o.v:o.p,y=Y(v);if(y!=null){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke();bx=W-g.measureText((SEL.kind==='a'?'Алерт ':'')+f(v)).width-26;by=y;hd(W/2,y)}}
+   else if(o.b){const x1=X(this.idxOf(o.a.t)),x2=X(this.idxOf(o.b.t)),y1=Y(o.a.p),y2=Y(o.b.p);if(y1!=null&&y2!=null){
+    if(o.type==='trend'){g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();bx=(x1+x2)/2;by=(y1+y2)/2-16}
+    else{g.strokeRect(Math.min(x1,x2),Math.min(y1,y2),Math.abs(x2-x1),Math.abs(y2-y1));bx=Math.min(x1,x2)+12;by=Math.min(y1,y2)-14}
+    hd(x1,y1);hd(x2,y2)}}
+   if(bx!=null){bx=Math.max(12,Math.min(W-12,bx));by=Math.max(12,Math.min(H-12,by));g.fillStyle='#f23645';g.beginPath();g.arc(bx,by,10,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.moveTo(bx-4,by-4);g.lineTo(bx+4,by+4);g.moveTo(bx+4,by-4);g.lineTo(bx-4,by+4);g.stroke();this.badge={x:bx,y:by}}}
   g.restore()}
 }
 
 /* ---------- макет і інструменти ---------- */
-let cells=[];
+let cells=[],SEL=null;
+function select(s){SEL=s;$('#hint').textContent=s?'Виділено. Delete або червоний × — видалити, Esc — зняти виділення':HINT[S.tool]||'';redraw()}
+function delItem(s){if(!s)return;if(s.kind==='d'){const D=S.draw[s.sym]||[],i=D.indexOf(s.obj);if(i>=0)D.splice(i,1)}else{S.alerts=S.alerts.filter(a=>a!==s.obj);renderAlerts()}save();select(null)}
 function layout(){const n=S.layout;$('#grid').className='l'+n;while(cells.length>n)cells.pop().destroy();while(cells.length<n){const c=new Cell(cells.length);cells.push(c);$('#grid').append(c.el)}
  document.querySelectorAll('#lay button').forEach(b=>b.classList.toggle('on',+b.dataset.l===n))}
-const HINT={cursor:'',h:'Клікни на графіку, щоб поставити рівень',trend:'Два кліки: початок і кінець лінії',fib:'Два кліки: від екстремуму до екстремуму',frvp:'Два кліки: початок і кінець діапазону',alert:'Клікни на ціні, де спрацює алерт',erase:'Клікни на лінію, рівень або алерт, щоб видалити'};
-function setTool(t){S.tool=t;save();cells.forEach(c=>{c.pending=null;c.draw()});document.querySelectorAll('#tools button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('#hint').textContent=HINT[t]||''}
+const HINT={cursor:'Клікни на лінію чи рівень, щоб виділити й видалити',h:'Клікни на графіку, щоб поставити рівень',trend:'Два кліки: початок і кінець лінії',fib:'Два кліки: від екстремуму до екстремуму',frvp:'Два кліки: початок і кінець діапазону',alert:'Клікни на ціні, де спрацює алерт',erase:'Клікни на лінію, рівень або алерт, щоб видалити'};
+function setTool(t){S.tool=t;save();if(t!=='cursor')SEL=null;cells.forEach(c=>{c.pending=null;c.draw()});document.querySelectorAll('#tools button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('#hint').textContent=HINT[t]||''}
 function done(){if(S.tool!=='erase')setTool('cursor')}
 const redraw=sym=>cells.forEach(c=>(!sym||c.cfg.sym===sym)&&c.draw());
 document.querySelectorAll('#lay button').forEach(b=>b.onclick=()=>{S.layout=+b.dataset.l;save();layout()});
 document.querySelectorAll('#tools button').forEach(b=>b.onclick=()=>setTool(b.dataset.t));
-document.addEventListener('keydown',e=>{if(e.key==='Escape')setTool('cursor')});
+document.addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||''))return;
+ if(e.key==='Escape'){setTool('cursor');select(null)}
+ else if((e.key==='Delete'||e.key==='Backspace')&&SEL){e.preventDefault();delItem(SEL)}});
 $('#sideBtn').onclick=()=>{S.side=!S.side;save();$('#side').classList.toggle('hide',!S.side)};
 $('#syms').innerHTML=SYMS.map(s=>`<option value="${s}">`).join('');
 
@@ -315,7 +330,7 @@ function checkAlerts(c,prev,price){for(const a of S.alerts){if(a.fired||a.sym!==
 function renderAlerts(){const box=$('#aList');box.innerHTML=S.alerts.length?'':'<p class="note">Алертів немає. Додай тут або інструментом «Алерт» на графіку.</p>';
  for(const a of S.alerts){const d=document.createElement('div');d.className='al'+(a.fired?' f':'');const sp=document.createElement('span');
   sp.textContent=`${a.sym} · ${KN[a.kind]} ${a.v}${a.kind!=='price'?' · '+a.tf:''}${a.fired?' · спрацював':''}`;const x=document.createElement('button');x.textContent='×';x.setAttribute('aria-label','Видалити алерт');
-  x.onclick=()=>{S.alerts=S.alerts.filter(z=>z!==a);save();renderAlerts();redraw(a.sym)};d.append(sp,x);box.append(d)}}
+  x.onclick=()=>{if(SEL&&SEL.obj===a)SEL=null;S.alerts=S.alerts.filter(z=>z!==a);save();renderAlerts();redraw(a.sym)};d.append(sp,x);box.append(d)}}
 $('#aTf').innerHTML=Object.keys(TF).map(t=>`<option ${t==='1h'?'selected':''}>${t}</option>`).join('');
 $('#aAdd').onclick=()=>{addAlert($('#aSym').value.trim().toUpperCase(),$('#aKind').value,parseFloat($('#aVal').value),$('#aTf').value);$('#aVal').value=''};
 $('#aRe').onclick=()=>{S.alerts.forEach(a=>a.fired=false);save();renderAlerts();redraw()};
