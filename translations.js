@@ -1,6 +1,18 @@
 /* TCKR i18n: англійська — основна, українська — повний переклад. Використання: t('key', {var}) */
 window.I18N = {
   en: {
+    tab_watch: `Watchlist`,
+    wl_symbol: `Symbol`,
+    wl_last: `Last`,
+    wl_chg: `Chg`,
+    wl_chgp: `Chg%`,
+    wl_add: `Add symbol`,
+    wl_rm: `Remove from watchlist`,
+    wl_empty: `Your watchlist is empty. Tap + to add a coin.`,
+    wl_title: `Add to watchlist`,
+    ind_walls: `Order walls`,
+    walls_on: `Show order walls on the chart`,
+    al_count: `{n} active alerts`,
     src_aria: `Data source`,
     src_cex: `CEX`,
     src_dex: `DEX`,
@@ -113,6 +125,18 @@ window.I18N = {
     side_aria: 'Indicators and alerts', charts_aria: 'Charts'
   },
   uk: {
+    tab_watch: `Watchlist`,
+    wl_symbol: `Монета`,
+    wl_last: `Ціна`,
+    wl_chg: `Зміна`,
+    wl_chgp: `Зміна %`,
+    wl_add: `Додати монету`,
+    wl_rm: `Прибрати зі списку`,
+    wl_empty: `Список порожній. Натисни +, щоб додати монету.`,
+    wl_title: `Додати в Watchlist`,
+    ind_walls: `Стіни ордерів`,
+    walls_on: `Показувати стіни ордерів на графіку`,
+    al_count: `Активних алертів: {n}`,
     src_aria: `Джерело даних`,
     src_cex: `CEX`,
     src_dex: `DEX`,

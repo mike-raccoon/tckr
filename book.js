@@ -2,7 +2,7 @@
 (function () {
   const T = (window.TCKR = window.TCKR || {});
   const EXC = { Binance: '#F0B90B', Bybit: '#7B61FF', OKX: '#71717A' };
-  let t = k => k, onWalls = () => {}, onLiq = () => {}, track = () => {};
+  let t = k => k, onWalls = () => {}, onLiq = () => {}, onStep = () => {}, track = () => {};
   const $ = q => document.querySelector(q);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const usd = v => (v >= 1e9 ? '$' + (v / 1e9).toFixed(2) + 'B' : v >= 1e6 ? '$' + (v / 1e6).toFixed(2) + 'M' : v >= 1e3 ? '$' + (v / 1e3).toFixed(1) + 'K' : '$' + v.toFixed(0));
@@ -16,7 +16,7 @@
     const key = tg ? tg.sym + '|' + tg.mkt + '|' + tg.src : '';
     if (target && target.key === key) return;
     target = tg ? { ...tg, key } : null;
-    raw = null; steps = null; stepIdx = 2; walls = []; onWalls();
+    raw = null; steps = null; walls = []; onWalls();
     restart();
   }
   function setVisible(v) { visible = v; restart(); }
@@ -41,7 +41,7 @@
     let bb = 0, ba = Infinity;
     for (const n of ex) { const r = raw[n]; if (r.bids[0]) bb = Math.max(bb, r.bids[0][0]); if (r.asks[0]) ba = Math.min(ba, r.asks[0][0]); }
     const mid = (bb + ba) / 2;
-    if (!steps) steps = stepsFor(mid);
+    if (!steps) { steps = stepsFor(mid); onStep(); }
     const step = steps[stepIdx];
     const agg = side => {
       const m = new Map();
@@ -93,9 +93,11 @@
       `<div class="lg">${v.ex.map(n => `<span><i style="background:${EXC[n]}"></i>${n}</span>`).join('')}</div>` +
       (walls.length ? `<p class="note">${esc(t('book_walls'))}: ${walls.map(w => `${w.side === 'bid' ? '▲' : '▼'} ${w.p.toFixed(d)} (${usd(w.usd)})`).join(', ')}</p>` : '');
   }
+  function setStep(i) { i = Math.max(0, Math.min(4, +i || 0)); if (i === stepIdx) return; stepIdx = i; if (raw) compute(); }
+  const stepLabels = () => (steps || [null, null, null, null, null]).map((s, i) => (s ? s.toFixed(dec(s)) : ['×1', '×5', '×10', '×50', '×100'][i]));
   function bindUI() {
     const sel = $('#bookStep');
-    if (sel) sel.onchange = () => { stepIdx = +sel.value; if (raw) compute(); };
+    if (sel) sel.onchange = () => { setStep(+sel.value); onStep(); };
   }
 
   /* ---------- ліквідації ---------- */
@@ -177,7 +179,8 @@
   const liqFor = sym => LQ.filter(e => e.sym === sym);
 
   T.book = {
-    init(o) { t = o.t || t; onWalls = o.onWalls || onWalls; onLiq = o.onLiq || onLiq; track = o.track || track; bindUI(); bindLiq(); startLiq(); renderLiq(); },
+    init(o) { t = o.t || t; onWalls = o.onWalls || onWalls; onLiq = o.onLiq || onLiq; onStep = o.onStep || onStep; track = o.track || track; if (o.step != null) stepIdx = Math.max(0, Math.min(4, +o.step)); bindUI(); bindLiq(); startLiq(); renderLiq(); },
+    setStep, stepLabels, get step() { return stepIdx; },
     setTarget, setVisible, setSymbols, liqFor, rerender() { render(); renderLiq(); },
     get walls() { return walls; }, get target() { return target; }, EXC
   };
