@@ -80,6 +80,7 @@
   function ava(el, u) { el.textContent = ''; if (u.avatar) { const i = new Image(); i.src = u.avatar; i.alt = ''; i.referrerPolicy = 'no-referrer'; i.onerror = () => { el.textContent = initials(u); }; el.appendChild(i); } else el.textContent = initials(u); }
   function renderBtn() {
     const b = $('#acctBtn');
+    if (TK.onAcct) setTimeout(() => TK.onAcct(USER));
     if (!USER) { b.className = 'login pri'; b.innerHTML = `<span>${esc(t('auth_login'))}</span>`; b.title = t('auth_login'); b.setAttribute('aria-label', t('auth_login')); b.removeAttribute('aria-haspopup'); return; }
     b.className = 'user'; b.setAttribute('aria-haspopup', 'menu'); b.innerHTML = '<span class="ava"></span><svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg>';
     ava(b.querySelector('.ava'), USER); b.title = USER.email; b.setAttribute('aria-label', t('acct_menu') + ': ' + USER.email);
@@ -120,6 +121,7 @@
     setTimeout(() => { if (!err) $('#mlEmail').focus(); }, 30);
     AN.ev('auth_prompt', { reason: AUTH_REASON });
   }
+  TK.acct = { get user() { return USER; }, openAuth, openSettings: () => openSettings(), logout: () => logout(), ava, admin: () => { location.href = IS_DEV ? '/admin/' : 'https://admin.' + host.replace(/^www\./, '') + '/'; } };
   TK.requireLogin = reason => { if (USER) return true; openAuth(reason); return false; };
   $('#gBtn').onclick = () => {
     AN.ev('auth_google_start', {}); AN.flush(true);
@@ -155,8 +157,8 @@
 
   /* ---------- блокування дій для гостей ---------- */
   // Гість бачить і рухає графік; будь-яка дія (символ, ТФ, інструменти, панель, алерти, гарячі клавіші) просить увійти.
-  const GATED = '#chSlot, #tools, #sideTabs, #side .pane, #alertsPop, #dtb, #dtbPop, #tgMenu, .cell .cap, .cell .rt';
-  const FREE = '#acct, #authDlg, .side-ft, #cookie, dialog.doc, #langSw, #themeBtn, #sideBtn, .scl';
+  const GATED = '#mSym, #chSlot, #tools, #sideTabs, #side .pane, #alertsPop, #dtb, #dtbPop, #tgMenu, .cell .cap, .cell .rt';
+  const FREE = '#acct, #mbar [data-mk], #mAcctSheet, #mBg, #authDlg, .side-ft, #cookie, dialog.doc, #langSw, #themeBtn, #sideBtn, .scl';
   function gate(e) {
     if (USER || !READY || !SERVER) return;
     const el = e.target.closest && e.target.closest(GATED);

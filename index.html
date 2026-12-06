@@ -19,7 +19,7 @@ try{if(localStorage.getItem('tckr_consent')==='granted'){gtag('consent','update'
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preload" href="/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/fonts/inter.css?v=20261206l">
+<link rel="stylesheet" href="/fonts/inter.css?v=20261206m">
 <title>tckr.trade — Free Crypto Trading Terminal &amp; Multi-Charting Tool</title>
 <meta name="description" content="Free crypto charting terminal and TradingView alternative: Binance Spot and Futures charts, multi-chart layout with up to 4 charts, RSI and price alerts, volume profile and liquidation heatmap.">
 <meta name="keywords" content="free crypto charting terminal, TradingView alternative, Binance Spot and Futures charts, multi-chart layout, RSI alerts, price alerts, aggregated order book, liquidations feed, DEX charts, volume profile, crypto terminal">
@@ -345,6 +345,64 @@ body>#tzBtn{position:fixed;right:0;bottom:0;z-index:6;height:28px;background:var
 #tzMenu button{display:block;width:100%;text-align:left;border:0;background:transparent;height:30px;padding:0 12px;font-size:12.5px}
 #tzMenu button:hover{background:var(--panel)}#tzMenu button.on{background:var(--acc);color:var(--acc-ink)}
 #tzMenu .tzn{font-size:11px;color:var(--mute);padding:6px 12px 4px;margin:0;border-top:1px solid var(--line);line-height:1.4}
+
+#fng{margin:14px 0 6px;padding-top:12px;border-top:1px solid var(--line)}
+#fng h3{display:flex;justify-content:space-between;align-items:baseline}#fng h3 small{font-weight:400;color:var(--mute);text-transform:none;letter-spacing:0}
+#fng .ft{display:flex;align-items:center;gap:12px;margin:6px 0 10px}
+#fng .fv{font-size:34px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;min-width:52px}
+#fng .fc{font-size:14px;font-weight:600}#fng .fu{display:block;font-size:11px;color:var(--mute);margin-top:2px}
+#fng .fb{position:relative;height:8px;border-radius:4px;background:linear-gradient(90deg,#ea3943 0%,#ea8c00 30%,#f3d42f 50%,#93d900 70%,#16c784 100%)}
+#fng .fb i{position:absolute;top:-4px;width:4px;height:16px;margin-left:-2px;background:var(--ink);border:1px solid var(--bg);border-radius:2px}
+#fng .fs{display:flex;justify-content:space-between;font-size:10px;color:var(--mute);margin-top:4px}
+#fng .fh{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0 8px}
+#fng .fh div{border:1px solid var(--line);padding:6px 8px;background:var(--bg);min-width:0}#fng .fh small{display:block;font-size:10.5px;color:var(--mute)}#fng .fh b{font-size:15px}#fng .fh span{font-size:10.5px;display:block;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fng svg{width:100%;height:56px;display:block}
+#fng .src{font-size:10.5px;color:var(--mute);margin:4px 0 0}#fng .src a{color:inherit}
+#mbar,#mBg,#mAcctSheet{display:none}
+@media (max-width:760px){
+:root{--mb0:calc(58px + env(safe-area-inset-bottom));--mbh:var(--mb0)}
+body.m-draw{--mbh:calc(var(--mb0) + 50px)}
+#app{grid-template-columns:0 minmax(0,1fr) 0!important;height:100dvh;padding-bottom:var(--mbh);box-sizing:border-box}
+#hdR,.side-ft,body>#tzBtn,#chSlot .symb,header .vsep{display:none!important}
+header{padding-left:6px}
+#tools{display:none}
+#grid{display:block!important}#grid>.cell{display:none;height:100%}#grid>.cell.cur{display:flex}
+.pane[data-pane=ind]>h3:first-child,#lay{display:none!important}
+#mbar{position:fixed;left:0;right:0;bottom:0;z-index:56;display:flex;align-items:stretch;height:var(--mb0);padding-bottom:env(safe-area-inset-bottom);box-sizing:border-box;background:var(--panel);border-top:1px solid var(--line)}
+#mbar>button{flex:1;min-width:0;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10.5px;color:var(--mute);padding:0 2px;height:auto}
+#mbar>button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#mbar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#mbar>button.on{color:var(--ink);box-shadow:inset 0 2px 0 var(--ink)}
+#mSym{flex:1.5!important;align-items:flex-start!important;padding-left:12px!important;color:var(--ink)!important;border-right:1px solid var(--line)!important}
+#mSym b{font-size:14px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis}#mSym small{font-size:10px;color:var(--mute);letter-spacing:.06em}
+#mAcct{border-left:1px solid var(--line)!important}
+.mav{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;overflow:hidden;font-size:10px;font-weight:700}
+.mav.u{background:var(--acc);color:var(--acc-ink)}.mav img{width:100%;height:100%;object-fit:cover}
+body.m-draw #tools{display:flex;position:fixed;left:0;right:0;bottom:var(--mb0);height:50px;box-sizing:border-box;flex-direction:row;align-items:center;overflow-x:auto;overflow-y:hidden;border-right:0;border-top:1px solid var(--line);z-index:55;padding:0 6px;gap:2px;scrollbar-width:none}
+body.m-draw #tools::-webkit-scrollbar{display:none}
+body.m-draw #tools>*{flex:none}
+body.m-draw #tools hr{width:0;height:24px;border:0;border-left:1px solid var(--line);margin:0 4px}
+body.m-draw #tools button,body.m-draw #tools .tg{width:40px;height:40px}
+#mBg{position:fixed;left:0;right:0;top:0;bottom:var(--mbh);background:rgba(0,0,0,.3);z-index:53}
+body.m-side #mBg,body.m-acct #mBg{display:block}
+body.m-side #side{display:flex!important;position:fixed;left:0;right:0;bottom:var(--mbh);height:min(74dvh,640px);z-index:54;border-left:0;border-top:1px solid var(--ink);box-shadow:0 -8px 24px rgba(0,0,0,.14)}
+body.m-acct #mAcctSheet{display:block;position:fixed;left:0;right:0;bottom:var(--mbh);z-index:54;max-height:78dvh;overflow:auto;background:var(--bg);border-top:1px solid var(--ink);box-shadow:0 -8px 24px rgba(0,0,0,.14);padding:6px 0 10px}
+#mAcctSheet .mah{display:flex;align-items:center;gap:12px;padding:12px 16px 14px;border-bottom:1px solid var(--line);margin-bottom:6px}
+#mAcctSheet .mah .mav{width:40px;height:40px;font-size:14px}
+#mAcctSheet .mah b{display:block;font-size:15px}#mAcctSheet .mah small{color:var(--mute);font-size:12.5px}
+#mAcctSheet .mah .pri{width:100%;height:46px;font-size:15px}
+#mAcctSheet .mi{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;padding:0 16px;border:0;background:transparent;font-size:15px;text-align:left;color:var(--ink)}
+#mAcctSheet .mi small{color:var(--mute);font-size:12.5px;margin-left:12px;text-align:right}
+#mAcctSheet .mi.warn{color:var(--dn)}
+#mAcctSheet hr{border:0;border-top:1px solid var(--line);margin:6px 0}
+#mAcctSheet .seg button{height:32px;min-width:44px}
+#mAcctSheet .sw{width:44px;height:26px;border-radius:13px;background:var(--line);position:relative;border:0;padding:0;flex:none}
+#mAcctSheet .sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--bg);transition:left .15s}
+#mAcctSheet .sw.on{background:var(--ink)}#mAcctSheet .sw.on::after{left:21px}
+#tzMenu{left:8px!important;right:8px!important;width:auto!important}
+#cookie{bottom:calc(var(--mbh) + 8px)!important}
+#toast{bottom:calc(var(--mbh) + 8px)!important;right:8px!important;left:8px}
+}
 </style>
 </head>
 <body>
@@ -376,6 +434,15 @@ body>#tzBtn{position:fixed;right:0;bottom:0;z-index:6;height:28px;background:var
   <button type="button" data-t="erase" data-i18n-title="tool_erase" data-i18n-aria="tool_erase"><svg viewBox="0 0 24 24"><path d="M4 15l9-9 7 7-7 7H9z"/><path d="M9 20h11M8.5 10.5l7 7"/></svg></button>
 </nav>
 <main id="grid" data-i18n-aria="charts_aria" aria-label="Charts"></main>
+<nav id="mbar" data-i18n-aria="m_bar" aria-label="Mobile navigation">
+  <button type="button" id="mSym" class="gt"><b>BTCUSDT</b><small>SPOT</small></button>
+  <button type="button" data-mk="ind"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-6 4 4 8-9"/><path d="M3 21h18"/></svg><span data-i18n="m_ind">Indicators</span></button>
+  <button type="button" data-mk="draw"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="M14 6l4 4"/></svg><span data-i18n="m_draw">Draw</span></button>
+  <button type="button" data-mk="watch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="M14.5 9.5a6 6 0 1 1-5 5"/></svg><span data-i18n="m_coins">Coins</span></button>
+  <button type="button" id="mAcct" data-mk="acct"><span class="mav"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><span data-i18n="m_acct">Account</span></button>
+</nav>
+<div id="mBg"></div>
+<div id="mAcctSheet" role="dialog" aria-modal="false"></div>
 <div id="tzMenu" role="menu" hidden></div>
 <aside id="side" data-i18n-aria="side_aria" aria-label="Indicators and alerts">
   <div id="sideTabs" role="tablist"><button type="button" role="tab" data-tab="ind" data-i18n="tab_ind">Indicators</button><button type="button" role="tab" data-tab="book" data-i18n="tab_book">Order book</button><button type="button" role="tab" data-tab="liq" data-i18n="tab_liq">Liquidations</button><button type="button" role="tab" data-tab="watch" data-i18n="tab_watch">Watchlist</button></div>
@@ -383,6 +450,7 @@ body>#tzBtn{position:fixed;right:0;bottom:0;z-index:6;height:28px;background:var
     <h3 data-i18n="layout_h">Layout / Grid</h3>
     <div class="seg" id="lay" role="group" data-i18n-aria="layout_h"><button type="button" data-l="1" data-i18n-title="layout_1">1</button><button type="button" data-l="2" data-i18n-title="layout_2">2</button><button type="button" data-l="4" data-i18n-title="layout_4">4</button><button type="button" data-l="8" data-i18n-title="layout_8">8</button><button type="button" data-l="16" data-i18n-title="layout_16">16</button></div>
     <div id="ind"></div>
+    <section id="fng" aria-live="polite"></section>
   </div>
   <div class="pane" data-pane="book" role="tabpanel" hidden>
     <div class="bk-top"><b id="bookSym"></b><label class="note"><span data-i18n="book_step">Step</span> <select id="bookStep"></select></label><button type="button" id="wallsTgl" class="tgl" role="switch" aria-checked="true" data-i18n-title="book_live_on"><span class="on-t">ON</span><span class="off-t">OFF</span></button></div>
@@ -595,16 +663,16 @@ body>#tzBtn{position:fixed;right:0;bottom:0;z-index:6;height:28px;background:var
 </div>
 <datalist id="syms"></datalist>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="/analytics.js?v=20261206l"></script>
-<script src="/translations.js?v=20261206l"></script>
+<script src="/analytics.js?v=20261206m"></script>
+<script src="/translations.js?v=20261206m"></script>
 <script src="/vendor/lightweight-charts-4.1.3.js"></script>
-<script src="/tf.js?v=20261206l"></script>
-<script src="/sources.js?v=20261206l"></script>
-<script src="/book.js?v=20261206l"></script>
-<script src="/draw.js?v=20261206l"></script>
-<script src="/indices.js?v=20261206l"></script>
-<script src="/app.js?v=20261206l"></script>
-<script src="/pwa.js?v=20261206l"></script>
-<script src="/account.js?v=20261206l"></script>
+<script src="/tf.js?v=20261206m"></script>
+<script src="/sources.js?v=20261206m"></script>
+<script src="/book.js?v=20261206m"></script>
+<script src="/draw.js?v=20261206m"></script>
+<script src="/indices.js?v=20261206m"></script>
+<script src="/app.js?v=20261206m"></script>
+<script src="/pwa.js?v=20261206m"></script>
+<script src="/account.js?v=20261206m"></script>
 </body>
 </html>
