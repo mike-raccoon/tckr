@@ -186,7 +186,9 @@ class Cell{
   let lock=false;
   const sync=(a,b)=>a.timeScale().subscribeVisibleLogicalRangeChange(r=>{if(lock||!r)return;lock=true;b.timeScale().setVisibleLogicalRange(r);lock=false});
   sync(this.ch,this.sc);sync(this.sc,this.ch);
-  this.ch.timeScale().subscribeVisibleLogicalRangeChange(()=>{this.draw();this.updRt()});
+  this.ch.timeScale().subscribeVisibleLogicalRangeChange(()=>this.updRt());
+  /* малюнки перемальовуються в тому ж кадрі, що й графік (після автоскейлу), тож не відстають при русі й масштабуванні */
+  {let busy=false;const paint=()=>{if(busy)return;busy=true;try{this.draw()}catch(e){}busy=false};this.cs.attachPrimitive({paneViews:()=>[{zOrder:()=>'bottom',renderer:()=>({draw:paint})}]})}
   this.ch.subscribeCrosshairMove(p=>{if(!this.xsync&&this.osc!=='none'){this.xsync=true;try{if(p.time&&this.subSer&&this.subMap){const v=this.subMap.get(p.time);if(v!=null)this.sc.setCrosshairPosition(v,p.time,this.subSer);else this.sc.clearCrosshairPosition()}else this.sc.clearCrosshairPosition()}catch(e){}this.xsync=false}
    this.hover=p.point||null;if(p.point)HOV=this;
    if(S.tool==='cursor'&&this.b.length){const pp=p.point,c=!pp?'':(this.handleAt(pp)>=0?'move':(this.hit(pp)||(this.badge&&Math.hypot(pp.x-this.badge.x,pp.y-this.badge.y)<13))?'pointer':'');if(c!==this.cur){this.cur=c;this.main.querySelectorAll('canvas').forEach(x=>x.style.cursor=c)}}
@@ -861,6 +863,9 @@ $('#tzBtn').onclick=e=>{e.stopPropagation();const m=$('#tzMenu');if(!m.hidden){m
 $('#tzMenu').onclick=e=>{const b=e.target.closest('[data-tz]');if(!b)return;$('#tzMenu').hidden=true;setTz(b.dataset.tz)};
 document.addEventListener('pointerdown',e=>{const m=$('#tzMenu');if(!m.hidden&&!e.target.closest('#tzMenu,#tzBtn'))m.hidden=true});
 tickClock();setInterval(tickClock,1000);
+/* годинник у футері бокової панелі; якщо панель схована — у правому нижньому куті */
+function placeClock(){const b=$('#tzBtn'),ft=$('.side-ft'),on=ft&&getComputedStyle($('#side')).display!=='none'&&!$('#side').classList.contains('hide')&&ft.offsetParent;if(on){if(b.parentElement!==ft)ft.prepend(b)}else if(b.parentElement!==document.body)document.body.append(b)}
+placeClock();addEventListener('resize',placeClock);$('#sideBtn').addEventListener('click',()=>setTimeout(placeClock));
 TK.app={get S(){return S},save,toast,t,applyLang,get LANG(){return LANG},dlgOpen,track,setLang:l=>setLang(l,'user'),consent,grant,deny,showCookie};
 }
 

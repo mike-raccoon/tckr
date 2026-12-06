@@ -19,7 +19,7 @@ try{if(localStorage.getItem('tckr_consent')==='granted'){gtag('consent','update'
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preload" href="/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/fonts/inter.css?v=20261206k">
+<link rel="stylesheet" href="/fonts/inter.css?v=20261206l">
 <title>tckr.trade — Free Crypto Trading Terminal &amp; Multi-Charting Tool</title>
 <meta name="description" content="Free crypto charting terminal and TradingView alternative: Binance Spot and Futures charts, multi-chart layout with up to 4 charts, RSI and price alerts, volume profile and liquidation heatmap.">
 <meta name="keywords" content="free crypto charting terminal, TradingView alternative, Binance Spot and Futures charts, multi-chart layout, RSI alerts, price alerts, aggregated order book, liquidations feed, DEX charts, volume profile, crypto terminal">
@@ -336,9 +336,8 @@ button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink);font-we
 .auth .gbtn{font-weight:600;border:1px solid var(--ink)}#mlBtn{font-weight:600;border:1px solid var(--ink)}
 #mlForm input{border:1px solid var(--line);padding:0 12px}
 .auth-in h2,.auth-in .sub{border:0!important}.auth-in h2::after,.auth-in h2::before{display:none}
-#app{grid-template-rows:auto minmax(0,1fr) 26px}
-#tools{grid-row:2 / 4}#side{grid-row:2 / 4}
-#sb{grid-row:3;grid-column:2;display:flex;align-items:center;justify-content:space-between;padding:0 6px 0 10px;border-top:1px solid var(--line);background:var(--bg);font-size:12px;color:var(--mute);min-width:0}
+.side-ft{height:29px;box-sizing:border-box;padding:0 10px 0 2px!important}.side-ft .sp{flex:1}
+body>#tzBtn{position:fixed;right:0;bottom:0;z-index:6;height:28px;background:var(--bg);border-left:1px solid var(--line);border-top:1px solid var(--line)}
 #tzBtn{height:22px;border:0;background:transparent;display:inline-flex;align-items:center;gap:6px;padding:0 8px;font-size:12px;font-variant-numeric:tabular-nums;color:var(--ink)}
 #tzBtn:hover{background:var(--panel)}#tzBtn span{color:var(--mute)}#tzBtn svg{width:9px;height:6px;fill:none;stroke:currentColor;stroke-width:1.5}
 #tzMenu{position:fixed;z-index:70;width:300px;max-height:min(520px,70vh);overflow:auto;background:var(--bg);border:1px solid var(--ink);box-shadow:0 8px 24px rgba(0,0,0,.14);padding:4px 0}
@@ -377,7 +376,6 @@ button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink);font-we
   <button type="button" data-t="erase" data-i18n-title="tool_erase" data-i18n-aria="tool_erase"><svg viewBox="0 0 24 24"><path d="M4 15l9-9 7 7-7 7H9z"/><path d="M9 20h11M8.5 10.5l7 7"/></svg></button>
 </nav>
 <main id="grid" data-i18n-aria="charts_aria" aria-label="Charts"></main>
-<div id="sb"><span id="sbL"></span><button type="button" id="tzBtn" aria-haspopup="menu"></button></div>
 <div id="tzMenu" role="menu" hidden></div>
 <aside id="side" data-i18n-aria="side_aria" aria-label="Indicators and alerts">
   <div id="sideTabs" role="tablist"><button type="button" role="tab" data-tab="ind" data-i18n="tab_ind">Indicators</button><button type="button" role="tab" data-tab="book" data-i18n="tab_book">Order book</button><button type="button" role="tab" data-tab="liq" data-i18n="tab_liq">Liquidations</button><button type="button" role="tab" data-tab="watch" data-i18n="tab_watch">Watchlist</button></div>
@@ -403,7 +401,7 @@ button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink);font-we
     <div class="wl-h"><span data-i18n="wl_symbol">Symbol</span><span data-i18n="wl_last">Last</span><span data-i18n="wl_chg">Chg</span><span data-i18n="wl_chgp">Chg%</span></div>
     <div id="wlBody" role="list"></div>
   </div>
-  <div class="side-ft"><button type="button" id="aboutBtn" class="lnk" aria-haspopup="dialog" data-i18n="btn_about">About</button><span aria-hidden="true">·</span><button type="button" id="privBtn" class="lnk" aria-haspopup="dialog" data-i18n="btn_privacy">Privacy</button></div>
+  <div class="side-ft"><button type="button" id="tzBtn" aria-haspopup="menu"></button><span class="sp"></span><button type="button" id="aboutBtn" class="lnk" aria-haspopup="dialog" data-i18n="btn_about">About</button><span aria-hidden="true">·</span><button type="button" id="privBtn" class="lnk" aria-haspopup="dialog" data-i18n="btn_privacy">Privacy</button></div>
 </aside>
 <div id="hint" aria-live="polite" hidden></div>
 </div>
@@ -597,16 +595,16 @@ button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink);font-we
 </div>
 <datalist id="syms"></datalist>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="/analytics.js?v=20261206k"></script>
-<script src="/translations.js?v=20261206k"></script>
+<script src="/analytics.js?v=20261206l"></script>
+<script src="/translations.js?v=20261206l"></script>
 <script src="/vendor/lightweight-charts-4.1.3.js"></script>
-<script src="/tf.js?v=20261206k"></script>
-<script src="/sources.js?v=20261206k"></script>
-<script src="/book.js?v=20261206k"></script>
-<script src="/draw.js?v=20261206k"></script>
-<script src="/indices.js?v=20261206k"></script>
-<script src="/app.js?v=20261206k"></script>
-<script src="/pwa.js?v=20261206k"></script>
-<script src="/account.js?v=20261206k"></script>
+<script src="/tf.js?v=20261206l"></script>
+<script src="/sources.js?v=20261206l"></script>
+<script src="/book.js?v=20261206l"></script>
+<script src="/draw.js?v=20261206l"></script>
+<script src="/indices.js?v=20261206l"></script>
+<script src="/app.js?v=20261206l"></script>
+<script src="/pwa.js?v=20261206l"></script>
+<script src="/account.js?v=20261206l"></script>
 </body>
 </html>
