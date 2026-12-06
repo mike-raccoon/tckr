@@ -19,7 +19,7 @@ try{if(localStorage.getItem('tckr_consent')==='granted'){gtag('consent','update'
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preload" href="/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/fonts/inter.css?v=20261206o">
+<link rel="stylesheet" href="/fonts/inter.css?v=20261206p">
 <title>tckr.trade — Free Crypto Trading Terminal &amp; Multi-Charting Tool</title>
 <meta name="description" content="Free crypto charting terminal and TradingView alternative: Binance Spot and Futures charts, multi-chart layout with up to 4 charts, RSI and price alerts, volume profile and liquidation heatmap.">
 <meta name="keywords" content="free crypto charting terminal, TradingView alternative, Binance Spot and Futures charts, multi-chart layout, RSI alerts, price alerts, aggregated order book, liquidations feed, DEX charts, volume profile, crypto terminal">
@@ -358,19 +358,21 @@ body>#tzBtn{position:fixed;right:0;bottom:0;z-index:6;height:28px;background:var
 #fng .fh div{border:1px solid var(--line);padding:6px 8px;background:var(--bg);min-width:0}#fng .fh small{display:block;font-size:10.5px;color:var(--mute)}#fng .fh b{font-size:15px}#fng .fh span{font-size:10.5px;display:block;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #fng svg{width:100%;height:56px;display:block}
 #fng .src{font-size:10.5px;color:var(--mute);margin:4px 0 0}#fng .src a{color:inherit}
-.addH{position:absolute;z-index:6;width:18px;height:18px;padding:0;border:1px solid var(--ink);border-radius:50%;background:var(--bg);color:var(--ink);font:600 14px/1 system-ui,sans-serif;display:grid;place-items:center;cursor:pointer}
-.addH[hidden]{display:none}.addH:hover{background:var(--ink);color:var(--bg)}
+.addH{position:absolute;z-index:6;width:14px;height:14px;padding:0;border:0;border-radius:0;background:var(--ink);color:var(--bg);display:grid;place-items:center;cursor:pointer;box-shadow:0 0 0 1px var(--bg)}
+.addH svg{width:8px;height:8px;display:block;stroke:currentColor;stroke-width:1.6;fill:none;stroke-linecap:square}
+.addH[hidden]{display:none}.addH:hover{background:var(--acc);color:var(--acc-ink)}
 .srcSel{display:none}.mk .sh{display:none}
 #mbar,#mBg,#mAcctSheet,#mTfMenu{display:none}
 @media (max-width:760px){
 :root{--mb0:calc(58px + env(safe-area-inset-bottom));--mbh:var(--mb0)}
 body.m-draw{--mbh:calc(var(--mb0) + 50px)}
 #app{grid-template-columns:0 minmax(0,1fr) 0!important;height:100dvh;padding-bottom:var(--mbh);box-sizing:border-box}
-#hdR,.side-ft,body>#tzBtn,#chSlot .symb,header .vsep,header .logo,header .envb,#chSlot .srcs,#chSlot .tfs,#chSlot .tfm{display:none!important}
+#hdR,.side-ft,body>#tzBtn,#chSlot .symb,header .vsep,header .envb,#chSlot .srcs,#chSlot .tfs,#chSlot .tfm{display:none!important}
 #chSlot .srcSel{display:block;height:32px;padding:0 6px;margin-left:4px}#chSlot .srcSel[hidden]{display:none}
 #chSlot .mk .lg{display:none}#chSlot .mk .sh{display:inline}#chSlot .mk button{min-width:34px;padding:0 8px}
 #chSlot .osc{height:32px;margin-left:4px}
-.addH{width:30px;height:30px;font-size:18px}
+.addH{width:22px;height:22px}.addH svg{width:11px;height:11px;stroke-width:1.8}
+header .logo svg{width:20px;height:20px}header .logo{margin-right:6px}
 #mTf b{font-size:15px;font-weight:700;color:var(--ink)}
 #mTfMenu{display:block;position:fixed;z-index:58;left:50%;transform:translateX(-50%);bottom:calc(var(--mbh) + 6px);width:min(320px,calc(100% - 16px));background:var(--bg);border:1px solid var(--ink);box-shadow:0 8px 24px rgba(0,0,0,.16);padding:4px 0 8px}
 #mTfMenu[hidden]{display:none}
@@ -677,16 +679,16 @@ body.m-acct #mAcctSheet{display:block;position:fixed;left:0;right:0;bottom:var(-
 </div>
 <datalist id="syms"></datalist>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="/analytics.js?v=20261206o"></script>
-<script src="/translations.js?v=20261206o"></script>
+<script src="/analytics.js?v=20261206p"></script>
+<script src="/translations.js?v=20261206p"></script>
 <script src="/vendor/lightweight-charts-4.1.3.js"></script>
-<script src="/tf.js?v=20261206o"></script>
-<script src="/sources.js?v=20261206o"></script>
-<script src="/book.js?v=20261206o"></script>
-<script src="/draw.js?v=20261206o"></script>
-<script src="/indices.js?v=20261206o"></script>
-<script src="/app.js?v=20261206o"></script>
-<script src="/pwa.js?v=20261206o"></script>
-<script src="/account.js?v=20261206o"></script>
+<script src="/tf.js?v=20261206p"></script>
+<script src="/sources.js?v=20261206p"></script>
+<script src="/book.js?v=20261206p"></script>
+<script src="/draw.js?v=20261206p"></script>
+<script src="/indices.js?v=20261206p"></script>
+<script src="/app.js?v=20261206p"></script>
+<script src="/pwa.js?v=20261206p"></script>
+<script src="/account.js?v=20261206p"></script>
 </body>
 </html>

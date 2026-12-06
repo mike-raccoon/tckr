@@ -154,7 +154,7 @@ class Cell{
    `<div class="tfs"></div><button type="button" class="tfm" aria-haspopup="menu">▾</button>`+
    `<select class="osc"></select>`;
   el.innerHTML=`<div class="info"></div>`+
-   `<div class="main"><canvas class="ov"></canvas><div class="tl"><button class="cap" type="button"></button><span class="leg"></span></div><button class="rt" type="button" hidden>→</button><button class="addH" type="button" hidden>+</button><div class="msg"></div>`+
+   `<div class="main"><canvas class="ov"></canvas><div class="tl"><button class="cap" type="button"></button><span class="leg"></span></div><button class="rt" type="button" hidden>→</button><button class="addH" type="button" hidden><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 1v8M1 5h8"/></svg></button><div class="msg"></div>`+
    `<div class="scl seg"><button type="button" data-sc="a">A</button><button type="button" data-sc="l">L</button></div></div><div class="split" role="separator" aria-orientation="horizontal"></div><div class="sub"></div>`;
   const q=s=>hd.querySelector(s)||el.querySelector(s);this.capEl=q('.cap');
   el.querySelector('.addH').addEventListener('click',e=>{e.stopPropagation();this.addH()});el.querySelector('.addH').addEventListener('mouseleave',()=>{this.plT=setTimeout(()=>{if(!this.hover)this.addEl.hidden=true},200)});
