@@ -1,6 +1,17 @@
 /* TCKR — інструменти малювання: реєстр, геометрія, рендер і хіт-тест.
    Об'єкт: {type, pts:[{t,p}], st:{c,co,fc,fo,w,s}}. Точки — час (сек) і ціна, тож фігури тримаються свічок. */
 (function () {
+  // згладжування лінії пензля (Чайкін, 2 проходи): без «сходинок» і зламів
+  function smooth(P) {
+    let a = P.filter(p => p && isFinite(p.x) && isFinite(p.y));
+    if (a.length < 3) return a;
+    for (let k = 0; k < 2; k++) {
+      const r = [a[0]];
+      for (let i = 0; i < a.length - 1; i++) { const p = a[i], q = a[i + 1]; r.push({ x: .75 * p.x + .25 * q.x, y: .75 * p.y + .25 * q.y }, { x: .25 * p.x + .75 * q.x, y: .25 * p.y + .75 * q.y }); }
+      r.push(a[a.length - 1]); a = r;
+    }
+    return a;
+  }
   const T = window.TCKR = window.TCKR || {};
 
   /* ---------- іконки (24×24, stroke) ---------- */
@@ -164,8 +175,8 @@
         S([A, B], { dash: 'mid' }); break;
       }
       case 'frvp': { const x0 = Math.min(A.x, B.x), x1 = Math.max(A.x, B.x); S([{ x: x0, y: 0 }, { x: x1, y: 0 }, { x: x1, y: H }, { x: x0, y: H }], { z: 1, hidden: 1, hitFill: 1 }); break; }
-      case 'brush': S(P, { round: 1 }); o.h = [[P[0].x, P[0].y, 0], [P[P.length - 1].x, P[P.length - 1].y, P.length - 1]]; break;
-      case 'hilite': S(P, { round: 1, k: 5 }); o.h = [[P[0].x, P[0].y, 0], [P[P.length - 1].x, P[P.length - 1].y, P.length - 1]]; break;
+      case 'brush': S(smooth(P), { round: 1 }); o.h = [[P[0].x, P[0].y, 0], [P[P.length - 1].x, P[P.length - 1].y, P.length - 1]]; break;
+      case 'hilite': S(smooth(P), { round: 1, k: 5 }); o.h = [[P[0].x, P[0].y, 0], [P[P.length - 1].x, P[P.length - 1].y, P.length - 1]]; break;
       case 'arrow': S([A, B]); S(head(A, B, 10 + 2 * (d.st.w || 1)), { z: 1, solid: 1 }); break;
       case 'arrowm': {
         const ang = Math.atan2(B.y - A.y, B.x - A.x), L = dist(A, B), w = 3 + d.st.w, hw = 9 + 2 * d.st.w, hl = Math.min(L * .6, 16 + 3 * d.st.w);

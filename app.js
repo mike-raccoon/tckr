@@ -186,6 +186,8 @@ class Cell{
   this.vs=this.ch.addHistogramSeries({priceScaleId:'vol',priceFormat:{type:'volume'},lastValueVisible:false,priceLineVisible:false});
   this.ch.priceScale('vol').applyOptions({scaleMargins:{top:.84,bottom:0}});
   this.sc=LC.createChart(this.subEl,base());
+  /* порожні точки в майбутньому: шкала часу підписана й праворуч від останньої свічки, як на TradingView */
+  {const po={visible:false,lastValueVisible:false,priceLineVisible:false,crosshairMarkerVisible:false};this.padM=this.ch.addLineSeries(po);this.padS=this.sc.addLineSeries(po)}
   this.applyTz=()=>{const fmt=x=>fmtCross(x,this.tsec),tick=(x,type)=>fmtTick(x,type,this.tsec);this.ch.applyOptions({localization:{timeFormatter:fmt},timeScale:{tickMarkFormatter:tick}});this.sc.applyOptions({localization:{timeFormatter:fmt},timeScale:{tickMarkFormatter:tick}})};this.applyTz();
   /* синхронний курсор: графік ціни ↔ нижня панель */
   this.sc.subscribeCrosshairMove(p=>{if(this.xsync)return;this.xsync=true;try{if(p.time&&p.point&&this.cmap){const v=this.cmap.get(p.time);if(v!=null)this.ch.setCrosshairPosition(v,p.time,this.cs);else this.ch.clearCrosshairPosition()}else this.ch.clearCrosshairPosition()}catch(e){}this.xsync=false});
@@ -261,7 +263,8 @@ class Cell{
  setL(on){this.logL=on;this.ch.priceScale('right').applyOptions({mode:on?LC.PriceScaleMode.Logarithmic:LC.PriceScaleMode.Normal});this.uiScale()}
  manual(){if(this.autoA||this.logL){this.autoA=false;this.logL=false;this.ch.priceScale('right').applyOptions({autoScale:false,mode:LC.PriceScaleMode.Normal});this.uiScale()}}
  uiScale(){const a=this.$q('.scl [data-sc=a]'),l=this.$q('.scl [data-sc=l]');a.classList.toggle('on',this.autoA);l.classList.toggle('on',this.logL);a.setAttribute('aria-pressed',this.autoA);l.setAttribute('aria-pressed',this.logL)}
- fit(){const ts=this.ch.timeScale();ts.applyOptions({barSpacing:this.compact?5:11,rightOffset:this.compact?4:10});ts.scrollToRealTime();this.setA(true)} // ~3× крупніше: остання сотня свічок
+ fit(){const ts=this.ch.timeScale(),bs=this.compact?5:11,ro=this.compact?4:10;ts.applyOptions({barSpacing:bs,rightOffset:ro});const n=(this.b||[]).length;
+  if(n){const w=Math.max(20,(this.main.clientWidth-(this.ch.priceScale('right').width()||60))/bs);ts.setVisibleLogicalRange({from:n-1+ro-w,to:n-1+ro})}else ts.scrollToRealTime();this.setA(true)} // ~3× крупніше: остання сотня свічок
  relabel(){const c=this.cfg,dex=this.src==='dex'&&(c.dex||this.pair);
   this.symBtn.querySelector('b').textContent=dex?dex.base:c.sym;this.symBtn.querySelector('small').textContent=dex?SRC.chainName(dex.chainId):this.src==='dex'?'DEX':MK[c.mkt].tag;this.symBtn.title=t('sym_btn_title');
   const mk=this.$q('.mk');mk.hidden=c.mkt==='index';mk.setAttribute('aria-label',t('mkt_aria'));mk.querySelectorAll('button').forEach(b=>{b.innerHTML=`<span class="mkl">${esc(t('mkt_'+b.dataset.m))}</span><span class="mks">${b.dataset.m==='spot'?'S':'F'}</span>`;b.title=t('mkt_'+b.dataset.m);b.classList.toggle('on',b.dataset.m===c.mkt)});
@@ -292,7 +295,7 @@ class Cell{
    if(tok!==this.tok)return;if(!bars.length)throw new Error(t('no_data'));this.b=bars;
    this.pr=prec(bars[bars.length-1].c);const capIdx=mkt==='index'&&bars[bars.length-1].c>1e6;if(mkt==='index'&&!capIdx)this.pr=2;
    this.cs.applyOptions({priceFormat:capIdx?{type:'custom',formatter:capFmt,minMove:1e6}:{type:'price',precision:this.pr,minMove:10**-this.pr}});
-   this.cs.setData(bars.map(x=>({time:x.t,open:x.o,high:x.h,low:x.l,close:x.c})));this.vs.setData(bars.map(this.vb));
+   this.cs.setData(bars.map(x=>({time:x.t,open:x.o,high:x.h,low:x.l,close:x.c})));this.padK=null;this.padFuture();this.vs.setData(bars.map(this.vb));
    this.compute();this.fit();this.msg('');this.legend(null);
    if(src==='dex')this.timers.push(setInterval(()=>this.pollDex(tok),30000));
    else if(mkt==='index'){this.timers.push(setInterval(()=>this.pollIdx(tok),30000));this.info={idx:sym};this.renderInfo()}
@@ -301,7 +304,7 @@ class Cell{
    if(this.dexOn){setTimeout(()=>this.refreshDexLine(tok),3000);this.timers.push(setInterval(()=>this.refreshDexLine(tok),60000))}
    if(mkt!=='index'){this.refreshInfo(tok);this.timers.push(setInterval(()=>this.refreshInfo(tok),20000))}
    if(this.idx===S.active){bookTarget();renderWatch()}BOOK&&BOOK.setSymbols(cells.map(x=>x.cfg.sym))}
-  catch(e){if(tok===this.tok){this.cs.setData([]);this.vs.setData([]);this.resetSub();for(const k in this.lines)this.ch.removeSeries(this.lines[k]);this.lines={};this.draw();
+  catch(e){if(tok===this.tok){this.cs.setData([]);this.vs.setData([]);this.padK=null;try{this.padM.setData([]);this.padS.setData([])}catch(_){}this.resetSub();for(const k in this.lines)this.ch.removeSeries(this.lines[k]);this.lines={};this.draw();
    this.msg(e.code==='dex_none'?'dex_none':'load_fail',{sym:src==='dex'?SRC.base(sym):symLabel(sym,mkt),err:e.message})}}}
  async resolveDex(){const c=this.cfg;if(c.dex&&c.dex.pairAddress)return c.dex;
   const ps=SRC.matchPairs(await SRC.dexFind(c.sym),c.sym);if(!ps.length){const e=new Error('dex_none');e.code='dex_none';throw e}
@@ -318,7 +321,10 @@ class Cell{
     const bt=TFM.bucket(x.t,this.cfg.tf);let o=null;for(let i=B.length-1;i>=0&&TFM.bucket(B[i].t,this.cfg.tf)===bt;i--){const y=B[i];if(!o)o={t:bt,o:y.o,h:y.h,l:y.l,c:y.c,v:y.v};else{o.o=y.o;o.h=Math.max(o.h,y.h);o.l=Math.min(o.l,y.l);o.v+=y.v}}x=o}
    this.apply(x)}
  async pollEx(tok){if(document.hidden)return;try{const a=await SRC.exLast(this.src,this.cfg.mkt,this.cfg.sym,this.pl.base);if(tok!==this.tok)return;a.forEach(x=>this.ingest(x))}catch(e){}}
- apply(x){const b=this.b,last=b[b.length-1];if(!last||x.t<last.t)return;const prev=last.c;if(x.t===last.t)b[b.length-1]=x;else b.push(x);
+ padFuture(){const b=this.b;if(!b||!b.length){this.padK=null;this.padM.setData([]);this.padS.setData([]);return}const last=b[b.length-1].t,s=this.tsec||3600,tf=String(this.cfg.tf),key=last+'|'+s+'|'+tf;if(this.padK===key)return;this.padK=key;
+  const out=[];if(/M$/.test(tf)){const d=new Date(last*1000),k=parseInt(tf)||1;for(let i=1;i<=60;i++)out.push({time:Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+i*k,1)/1000})}else for(let i=1;i<=500;i++)out.push({time:last+i*s});
+  try{this.padM.setData(out);this.padS.setData(out)}catch(e){}}
+ apply(x){const b=this.b,last=b[b.length-1];if(!last||x.t<last.t)return;const prev=last.c;if(x.t===last.t)b[b.length-1]=x;else{b.push(x);this.padFuture()}
   this.cs.update({time:x.t,open:x.o,high:x.h,low:x.l,close:x.c});this.vs.update(this.vb(x));checkAlerts(this,prev,x.c);
   if(!this.pend)this.pend=setTimeout(()=>{this.pend=0;this.compute()},900)}
  async pollDex(tok){try{const bars=await SRC.geckoBars(this.pair,this.cfg.tf);if(tok!==this.tok||!bars.length)return;const last=this.b[this.b.length-1];
@@ -387,9 +393,12 @@ class Cell{
  idxOf(t){const b=this.b,n=b.length,s=this.tsec;if(t>=b[n-1].t)return n-1+(t-b[n-1].t)/s;if(t<=b[0].t)return(t-b[0].t)/s;
   let lo=0,hi=n-1;while(hi-lo>1){const m=(lo+hi)>>1;if(b[m].t<=t)lo=m;else hi=m}return lo+(t-b[lo].t)/(b[hi].t-b[lo].t)}
  timeOf(i){const b=this.b,n=b.length,s=this.tsec;if(i>=n-1)return b[n-1].t+(i-n+1)*s;if(i<=0)return b[0].t+i*s;const f=Math.floor(i);return b[f].t+(i-f)*(b[f+1].t-b[f].t)}
- X(i){return this.ch.timeScale().logicalToCoordinate(i)}
+ /* logicalToCoordinate у lightweight-charts 4.1 не вміє дробові індекси (повертає 0), тож інтерполюємо між сусідніми свічками */
+ X(i){if(i==null||!isFinite(i))return null;const ts=this.ch.timeScale(),f=Math.floor(i),x0=ts.logicalToCoordinate(f);if(x0==null||i===f)return x0;const x1=ts.logicalToCoordinate(f+1);return x1==null?x0:x0+(i-f)*(x1-x0)}
  Y(p){return this.cs.priceToCoordinate(p)}
- rawPt(p){return{t:this.timeOf(this.ch.timeScale().coordinateToLogical(p.x)),p:this.cs.coordinateToPrice(p.y)}}
+ /* дробовий логічний індекс під курсором: coordinateToLogical округлює до свічки, через це пензель ішов «сходинками» */
+ lgx(x){const ts=this.ch.timeScale(),L=ts.coordinateToLogical(x);if(L==null)return null;const xc=ts.logicalToCoordinate(L),xn=ts.logicalToCoordinate(L+1),bs=xc!=null&&xn!=null&&xn>xc?xn-xc:6;return xc==null?L:L+(x-xc)/bs}
+ rawPt(p){return{t:this.timeOf(this.lgx(p.x)),p:this.cs.coordinateToPrice(p.y)}}
  /* магніт: точка прилипає до High або Low найближчої свічки */
  pt(p){const P=this.rawPt(p);if(!S.magnet||P.p==null)return P;const n=this.b.length,i=Math.round(this.ch.timeScale().coordinateToLogical(p.x));
   if(i<0||i>=n)return P;const x=this.b[i],yh=this.Y(x.h),yl=this.Y(x.l);if(yh==null||yl==null)return P;
