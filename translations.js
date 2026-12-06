@@ -1,7 +1,7 @@
 /* TCKR i18n: англійська — основна, українська — повний переклад. Використання: t('key', {var}) */
 window.I18N = {
   en: {
-    tab_watch: `Watchlist`,
+    tab_watch: `Coins`,
     wl_symbol: `Symbol`,
     wl_last: `Last`,
     wl_chg: `Chg`,
@@ -39,7 +39,7 @@ window.I18N = {
     info_pools: `{n} pools`,
     info_liq: `liq`,
     tab_ind: `Indicators`,
-    tab_book: `Order book`,
+    tab_book: `OB`,
     tab_liq: `Liquidations`,
     book_loading: `Loading order books…`,
     book_none: `No order book data for this pair`,
@@ -80,6 +80,8 @@ window.I18N = {
     meta_desc: 'Free crypto charting terminal and TradingView alternative: Binance Spot and Futures charts, multi-chart layout with up to 4 charts, RSI and price alerts, volume profile and liquidation heatmap.',
     h1_text: 'TCKR (tckr.trade) — free crypto trading terminal and multi-charting tool',
     home_aria: 'TCKR — home',
+    layout_h: 'Layout / Grid', layout_8: '8 charts (4×2)', layout_16: '16 charts (4×4)', cap_title: 'Double-click to expand / restore',
+    al_line_h: 'Line alert', al_line_btn: 'Click a price on the chart', al_custom_h: 'Custom alert',
     layout_1: 'One chart', layout_2: 'Two charts', layout_4: '2×2 grid',
     nav_tools_aria: 'Drawing tools',
     tool_cursor: 'Cursor', tool_h: 'Level', tool_trend: 'Trend', tool_fib: 'Fib', tool_frvp: 'Range profile',
@@ -125,7 +127,7 @@ window.I18N = {
     side_aria: 'Indicators and alerts', charts_aria: 'Charts'
   },
   uk: {
-    tab_watch: `Watchlist`,
+    tab_watch: `Монети`,
     wl_symbol: `Монета`,
     wl_last: `Ціна`,
     wl_chg: `Зміна`,
@@ -163,7 +165,7 @@ window.I18N = {
     info_pools: `{n} пулів`,
     info_liq: `ліквідн.`,
     tab_ind: `Індикатори`,
-    tab_book: `Стакан`,
+    tab_book: `OB`,
     tab_liq: `Ліквідації`,
     book_loading: `Завантаження стаканів…`,
     book_none: `Немає даних стакану для цієї пари`,
@@ -204,6 +206,8 @@ window.I18N = {
     meta_desc: 'Безкоштовний крипто-термінал і альтернатива TradingView: графіки Binance Spot і Futures, мультиекран до 4 графіків, алерти ціни та RSI, профіль обсягу і теплова карта ліквідацій.',
     h1_text: 'TCKR (tckr.trade) — безкоштовний крипто-термінал і мультиграфіки',
     home_aria: 'TCKR — на головну',
+    layout_h: 'Сітка графіків', layout_8: '8 графіків (4×2)', layout_16: '16 графіків (4×4)', cap_title: 'Подвійний клік — розгорнути / повернути',
+    al_line_h: 'Алерт по лінії', al_line_btn: 'Клікни на ціну на графіку', al_custom_h: 'Свій алерт',
     layout_1: 'Один графік', layout_2: 'Два графіки', layout_4: 'Сітка 2×2',
     nav_tools_aria: 'Інструменти малювання',
     tool_cursor: 'Курсор', tool_h: 'Рівень', tool_trend: 'Тренд', tool_fib: 'Фібо', tool_frvp: 'Профіль діапазону',

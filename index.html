@@ -19,7 +19,7 @@ try{if(localStorage.getItem('tckr_consent')==='granted'){gtag('consent','update'
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preload" href="/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/fonts/inter.css?v=20261206d">
+<link rel="stylesheet" href="/fonts/inter.css?v=20261206e">
 <title>tckr.trade — Free Crypto Trading Terminal &amp; Multi-Charting Tool</title>
 <meta name="description" content="Free crypto charting terminal and TradingView alternative: Binance Spot and Futures charts, multi-chart layout with up to 4 charts, RSI and price alerts, volume profile and liquidation heatmap.">
 <meta name="keywords" content="free crypto charting terminal, TradingView alternative, Binance Spot and Futures charts, multi-chart layout, RSI alerts, price alerts, aggregated order book, liquidations feed, DEX charts, volume profile, crypto terminal">
@@ -209,17 +209,49 @@ dialog.dlg::backdrop{background:rgba(10,10,10,.45)}
 #wlBody .note{padding:12px}
 @media (max-width:900px){#app{grid-template-columns:48px minmax(0,1fr) 0}#side{display:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* v2: single top bar */
+header{flex-wrap:nowrap;padding:0 0 0 8px;min-height:44px;gap:0}
+h1.logo{margin:0 0 0 2px}
+.vsep{flex:none;width:1px;height:24px;background:var(--line);margin:0 8px 0 12px}
+#chSlot{flex:1;min-width:0;display:flex;align-items:center;overflow-x:auto;scrollbar-width:none}
+#chSlot::-webkit-scrollbar{display:none}
+#chSlot .ch{border:0;background:transparent;padding:0;flex-wrap:nowrap}
+#hdR{flex:none;display:flex;align-items:center;justify-content:flex-end;gap:6px;height:44px;padding:0 10px;margin-left:8px;box-sizing:border-box}
+#app:not(.noside) #hdR{width:300px;border-left:1px solid var(--line)}
+.ch .leg{display:none}
+.cap{position:absolute;left:6px;top:4px;z-index:7;height:20px;padding:0 6px;font-size:11px;font-weight:600;background:var(--bg);border:1px solid var(--line);color:var(--ink);display:none;align-items:center;gap:4px}
+.cap span{color:var(--mute);font-weight:500}
+#grid:not(.l1) .cap{display:inline-flex}
+.cell.act .cap{border-color:var(--ink)}
+.main .scl{height:24px;border-bottom:0}
+#grid.l8{grid-template:repeat(2,minmax(0,1fr))/repeat(4,minmax(0,1fr));gap:1px}
+#grid.l16{grid-template:repeat(4,minmax(0,1fr))/repeat(4,minmax(0,1fr));gap:1px}
+.cell.compact .info{display:none}
+.cell.compact .scl{width:60px;height:20px}.cell.compact .scl button{width:22px;height:18px;font-size:10px}
+.cell.compact .cap{height:18px;font-size:10.5px;top:3px;left:4px}
+#grid.maxed{grid-template:minmax(0,1fr)/minmax(0,1fr)!important;gap:0}
+#grid.maxed .cell:not(.max){display:none}
+#lay{margin-bottom:4px}#lay button{min-width:36px;height:28px}
+.side-ft{flex:none;display:flex;justify-content:flex-end;align-items:center;gap:4px;padding:6px 12px;border-top:1px solid var(--line);font-size:11.5px;color:var(--mute)}
+.lnk{border:0;background:transparent;padding:0 2px;height:auto;font-size:11.5px;color:var(--mute)}.lnk:hover{color:var(--ink);text-decoration:underline;background:transparent}
+#tools #alertsBtn{position:relative}
+#tools #alCount{top:1px;right:1px}
+#alertsPop{top:56px;left:52px;right:auto}
+#alLine{width:100%}#alLine.on{background:var(--acc);color:var(--acc-ink)}
+#hint{position:fixed;z-index:40;left:50%;bottom:14px;transform:translateX(-50%);max-width:70vw;padding:6px 10px;font-size:12px;background:var(--ink);color:var(--bg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;flex:none}
+@media (max-width:900px){#hdR{width:auto!important;border-left:0!important}}
 </style>
 </head>
 <body>
 <div id="app">
 <header>
   <h1 class="logo"><a href="/" data-i18n-aria="home_aria" aria-label="TCKR — home"><svg viewBox="0 0 631 631" width="24" height="24" aria-hidden="true"><path fill-rule="evenodd" d="M118.6 512.1L2.0 395.5L32.8 364.7L63.6 334.0L92.8 362.1L122.1 390.3L119.0 393.5L116.0 396.6L164.8 445.1L213.5 493.6L224.0 503.7L234.5 513.9L322.8 424.9L411.2 336.0L411.8 336.0L412.5 336.1L441.3 364.3L470.1 392.5L442.3 420.5L414.5 448.5L324.8 538.6L235.2 628.7L118.6 512.1ZM365.2 597.7L335.0 567.5L335.0 566.6L335.0 565.7L363.0 537.5L390.9 509.4L394.0 512.4L397.0 515.5L456.5 456.0L516.0 396.5L468.7 350.0L421.5 303.6L378.7 261.2L335.9 218.8L336.2 217.9L336.5 217.0L363.8 189.0L391.2 161.0L392.2 161.0L393.3 161.0L436.9 204.3L480.5 247.6L554.8 321.0L629.0 394.3L629.0 395.4L629.0 396.5L513.2 512.3L397.5 628.0L396.5 628.0L395.5 628.0L365.2 597.7ZM174.0 406.8L111.5 344.6L56.8 289.7L2.0 234.8L2.0 234.2L2.0 233.5L117.9 117.6L233.9 1.6L265.2 32.8L296.5 63.9L267.3 93.2L238.1 122.4L235.0 119.5L231.9 116.6L173.5 175.0L115.0 233.5L115.2 234.2L115.5 234.9L157.6 276.2L199.7 317.5L247.3 364.0L295.0 410.5L294.7 411.2L294.5 412.0L266.7 440.5L238.8 469.0L237.7 469.0L236.6 469.0L174.0 406.8ZM538.1 268.4L509.9 240.7L513.2 237.3L516.4 233.9L457.0 174.5L397.5 115.0L319.4 193.2L241.3 271.5L229.9 283.2L218.5 295.0L217.5 295.0L216.5 295.0L199.5 277.8L182.5 260.5L171.5 249.2L160.5 238.0L278.5 120.0L396.5 2.0L397.4 2.0L398.3 2.0L513.6 117.2L629.0 232.4L629.0 233.5L629.0 234.5L598.2 265.3L567.5 296.0L566.9 296.0L566.3 296.0L538.1 268.4Z"/></svg><svg viewBox="0 0 826 224" height="15" aria-hidden="true" style="width:auto"><path fill-rule="evenodd" d="M283.5 220.9C266.6 218.4 252.2 213.0 238.2 204.0C216.3 189.9 200.2 167.8 193.5 142.7C186.3 116.0 188.7 87.0 200.0 63.2C205.5 51.7 210.2 44.8 219.3 35.3C233.2 20.8 251.2 10.4 271.6 5.3C281.8 2.7 283.8 2.5 302.5 2.6C320.8 2.6 323.3 2.9 332.1 5.2C345.0 8.7 355.5 13.2 364.8 19.2C373.4 24.9 384.0 33.7 384.0 35.2C384.0 36.1 376.6 44.9 363.3 59.9L359.4 64.3L351.3 57.8C336.8 46.1 325.6 41.0 309.2 38.9C293.0 36.8 274.7 40.6 262.2 48.6C246.0 59.0 234.5 76.6 231.0 96.6C229.4 105.4 230.2 124.3 232.4 132.3C239.4 157.7 258.5 177.0 283.0 183.6C292.8 186.2 310.3 186.0 320.3 183.2C333.4 179.5 343.9 173.3 354.6 163.0L360.1 157.7L372.6 170.1C379.4 176.9 385.0 183.0 385.0 183.6C385.0 185.0 375.2 194.2 367.3 200.3C345.3 217.1 312.6 225.1 283.5 220.9ZM72.7 217.3C72.3 217.0 72.0 180.6 72.0 136.6C72.0 92.5 72.0 53.0 72.0 48.8L72.0 41.0L37.6 41.0L3.2 41.0L2.6 38.8C1.8 35.8 1.8 22.2 2.6 12.7C3.3 5.3 3.3 5.1 5.9 5.5C7.3 5.6 47.5 5.8 95.2 5.9L182.0 6.0L182.0 23.5L182.0 41.0L147.0 41.0L112.0 41.0L112.0 129.5L112.0 218.0L92.7 218.0C82.0 218.0 73.0 217.7 72.7 217.3ZM421.2 111.8L421.5 5.7L440.8 5.8L460.1 6.0L460.0 57.0C460.0 85.0 460.3 108.0 460.7 107.9C461.5 107.8 469.2 99.7 526.2 39.2L557.9 5.5L581.9 5.5C595.2 5.5 605.9 5.8 605.7 6.2C605.6 6.6 589.3 23.9 569.4 44.7C513.1 103.8 518.8 97.3 520.9 99.6C521.9 100.6 536.9 119.7 554.1 142.0C571.3 164.3 591.4 190.2 598.7 199.7C606.0 209.2 612.0 217.2 612.0 217.5C612.0 217.8 601.2 218.0 588.1 218.0L564.1 218.0L561.9 214.8C560.6 213.0 547.9 196.3 533.7 177.5C519.4 158.8 504.6 139.3 500.7 134.2C496.9 129.2 493.4 125.0 493.0 125.0C492.6 125.0 485.0 132.6 476.1 142.0L460.0 158.9L460.0 188.5L460.0 218.0L440.5 218.0L421.0 218.0L421.2 111.8ZM642.4 216.6C642.1 215.8 642.0 168.1 642.2 110.5L642.5 5.7L698.0 5.9C757.2 6.1 760.8 6.4 774.2 11.3C784.2 14.9 791.7 19.7 799.0 27.1C810.8 39.0 815.9 51.7 816.7 71.0C817.3 85.5 815.5 95.2 809.8 106.8C803.7 119.4 787.4 133.2 772.4 138.3L768.9 139.6L795.7 177.5C810.5 198.4 822.9 216.1 823.4 216.8C824.0 217.7 819.2 218.0 800.8 218.0L777.4 218.0L753.1 181.5L728.8 145.0L705.1 145.2L681.5 145.5L681.2 181.8L681.0 218.0L662.0 218.0C646.6 218.0 642.8 217.7 642.4 216.6ZM753.5 108.7C761.8 106.0 769.2 100.9 772.7 95.7C777.2 89.0 778.3 84.1 777.8 74.0C776.7 55.7 765.7 44.5 746.3 41.9C742.0 41.4 725.7 41.1 710.0 41.2L681.5 41.5L681.2 75.5C681.1 94.2 681.1 109.9 681.4 110.5C681.6 111.2 693.1 111.3 715.1 110.9C742.4 110.5 749.4 110.1 753.5 108.7Z"/></svg></a><span class="vh" data-i18n="h1_text">TCKR (tckr.trade) — free crypto trading terminal and multi-charting tool</span></h1>
-  <div class="grp" id="lay"><button type="button" data-l="1" data-i18n-title="layout_1">1</button><button type="button" data-l="2" data-i18n-title="layout_2">2</button><button type="button" data-l="4" data-i18n-title="layout_4">4</button></div>
-  <span id="hint"></span>
-  <button type="button" id="alertsBtn" class="ib" aria-haspopup="dialog" data-i18n-title="alerts_h" data-i18n-aria="alerts_h"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20h4"/></svg><span id="alCount" hidden></span></button><button type="button" id="sideBtn" data-i18n="btn_panel">Panel</button><button type="button" id="aboutBtn" aria-haspopup="dialog" data-i18n="btn_about">About</button><button type="button" id="privBtn" aria-haspopup="dialog" data-i18n="btn_privacy">Privacy</button>
+  <span class="vsep" aria-hidden="true"></span>
+  <div id="chSlot"></div>
+  <div id="hdR"><button type="button" id="sideBtn" data-i18n="btn_panel">Panel</button>
   <div class="seg" id="langSw" role="group" data-i18n-aria="lang_aria" aria-label="Language"><button type="button" data-lang="en" lang="en">EN</button><button type="button" data-lang="uk" lang="uk">UA</button></div>
   <button type="button" id="themeBtn" class="ib" aria-pressed="false"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+  </div>
 </header>
 <nav id="tools" data-i18n-aria="nav_tools_aria" aria-label="Drawing tools">
   <button type="button" data-t="cursor" data-i18n-title="tool_cursor" data-i18n-aria="tool_cursor"><svg viewBox="0 0 24 24"><path d="M6 3l12 9-5.5 1.2L15 20l-2.2 1-2.6-6.6L6 18z"/></svg></button>
@@ -230,13 +262,15 @@ dialog.dlg::backdrop{background:rgba(10,10,10,.45)}
   <button type="button" data-t="measure" data-i18n-title="tool_measure" data-i18n-aria="tool_measure"><svg viewBox="0 0 24 24"><path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg></button>
   <button type="button" id="magBtn" aria-pressed="false" data-i18n-title="magnet_title" data-i18n-aria="magnet"><svg viewBox="0 0 24 24"><path d="M6 3v9a6 6 0 0 0 12 0V3h-4v9a2 2 0 0 1-4 0V3z"/><path d="M6 7h4M14 7h4"/></svg></button>
   <hr>
-  <button type="button" data-t="alert" data-i18n-title="tool_alert" data-i18n-aria="tool_alert"><svg viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20h4"/></svg></button>
+  <button type="button" id="alertsBtn" aria-haspopup="dialog" aria-expanded="false" data-i18n-title="alerts_h" data-i18n-aria="alerts_h"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20h4"/></svg><span id="alCount" hidden></span></button>
   <button type="button" data-t="erase" data-i18n-title="tool_erase" data-i18n-aria="tool_erase"><svg viewBox="0 0 24 24"><path d="M4 15l9-9 7 7-7 7H9z"/><path d="M9 20h11M8.5 10.5l7 7"/></svg></button>
 </nav>
 <main id="grid" data-i18n-aria="charts_aria" aria-label="Charts"></main>
 <aside id="side" data-i18n-aria="side_aria" aria-label="Indicators and alerts">
   <div id="sideTabs" role="tablist"><button type="button" role="tab" data-tab="ind" data-i18n="tab_ind">Indicators</button><button type="button" role="tab" data-tab="book" data-i18n="tab_book">Order book</button><button type="button" role="tab" data-tab="liq" data-i18n="tab_liq">Liquidations</button><button type="button" role="tab" data-tab="watch" data-i18n="tab_watch">Watchlist</button></div>
   <div class="pane" data-pane="ind" role="tabpanel">
+    <h3 data-i18n="layout_h">Layout / Grid</h3>
+    <div class="seg" id="lay" role="group" data-i18n-aria="layout_h"><button type="button" data-l="1" data-i18n-title="layout_1">1</button><button type="button" data-l="2" data-i18n-title="layout_2">2</button><button type="button" data-l="4" data-i18n-title="layout_4">4</button><button type="button" data-l="8" data-i18n-title="layout_8">8</button><button type="button" data-l="16" data-i18n-title="layout_16">16</button></div>
     <div id="ind"></div>
   </div>
   <div class="pane" data-pane="book" role="tabpanel" hidden>
@@ -256,11 +290,16 @@ dialog.dlg::backdrop{background:rgba(10,10,10,.45)}
     <div class="wl-h"><span data-i18n="wl_symbol">Symbol</span><span data-i18n="wl_last">Last</span><span data-i18n="wl_chg">Chg</span><span data-i18n="wl_chgp">Chg%</span></div>
     <div id="wlBody" role="list"></div>
   </div>
+  <div class="side-ft"><button type="button" id="aboutBtn" class="lnk" aria-haspopup="dialog" data-i18n="btn_about">About</button><span aria-hidden="true">·</span><button type="button" id="privBtn" class="lnk" aria-haspopup="dialog" data-i18n="btn_privacy">Privacy</button></div>
 </aside>
+<div id="hint" aria-live="polite" hidden></div>
 </div>
 <div id="tfMenu" role="menu" hidden></div>
 <div id="alertsPop" role="dialog" aria-labelledby="alT" hidden>
   <div class="pop-top"><h3 id="alT" data-i18n="alerts_h">Alerts</h3><button type="button" class="ib" id="alX" data-i18n-aria="close" aria-label="Close">✕</button></div>
+    <h3 data-i18n="al_line_h">Line alert</h3>
+    <div class="row"><button type="button" id="alLine" aria-pressed="false" data-i18n="al_line_btn">Click a price on the chart</button></div>
+    <h3 data-i18n="al_custom_h">Custom alert</h3>
     <div class="row"><input id="aSym" list="syms" value="BTCUSDT" style="width:100px;text-transform:uppercase" aria-label="Symbol">
       <select id="aMkt" data-i18n-aria="mkt_aria" aria-label="Market type"><option value="spot">Spot</option><option value="futures">Futures</option></select></div>
     <div class="row"><select id="aKind"><option value="price" data-i18n="alert_price">Price crosses</option><option value="rsiA" data-i18n="alert_rsiA">RSI above</option><option value="rsiB" data-i18n="alert_rsiB">RSI below</option></select>
@@ -381,12 +420,12 @@ dialog.dlg::backdrop{background:rgba(10,10,10,.45)}
 </div>
 <datalist id="syms"></datalist>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="/analytics.js?v=20261206d"></script>
-<script src="/translations.js?v=20261206d"></script>
+<script src="/analytics.js?v=20261206e"></script>
+<script src="/translations.js?v=20261206e"></script>
 <script src="/vendor/lightweight-charts-4.1.3.js"></script>
-<script src="/tf.js?v=20261206d"></script>
-<script src="/sources.js?v=20261206d"></script>
-<script src="/book.js?v=20261206d"></script>
-<script src="/app.js?v=20261206d"></script>
+<script src="/tf.js?v=20261206e"></script>
+<script src="/sources.js?v=20261206e"></script>
+<script src="/book.js?v=20261206e"></script>
+<script src="/app.js?v=20261206e"></script>
 </body>
 </html>
