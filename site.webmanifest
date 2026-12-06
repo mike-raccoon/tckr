@@ -1,7 +1,7 @@
 {
   "name": "tckr.trade — crypto trading terminal",
   "short_name": "TCKR",
-  "description": "Free crypto charting terminal: Binance Spot and Futures charts, multi-chart layout, price and RSI alerts.",
+  "description": "Free multi-exchange crypto charting terminal: Binance, Bybit, OKX and DEX charts, market indices, multi-chart layout, price and RSI alerts.",
   "start_url": "/?source=pwa",
   "display": "standalone",
   "background_color": "#FFFFFF",

@@ -19,10 +19,10 @@ try{if(localStorage.getItem('tckr_consent')==='granted'){gtag('consent','update'
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preload" href="/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/fonts/inter.css?v=20261206r">
+<link rel="stylesheet" href="/fonts/inter.css?v=20261206s">
 <title>tckr.trade — Free Crypto Trading Terminal &amp; Multi-Charting Tool</title>
-<meta name="description" content="Free crypto charting terminal and TradingView alternative: Binance Spot and Futures charts, multi-chart layout with up to 4 charts, RSI and price alerts, volume profile and liquidation heatmap.">
-<meta name="keywords" content="free crypto charting terminal, TradingView alternative, Binance Spot and Futures charts, multi-chart layout, RSI alerts, price alerts, aggregated order book, liquidations feed, DEX charts, volume profile, crypto terminal">
+<meta name="description" content="Free multi-exchange crypto charting terminal and TradingView alternative: Binance, Bybit, OKX and DEX charts, Spot and Futures, up to 16 charts on one screen, market indices (TOTAL, BTC.D), price and RSI alerts, volume profile and liquidations.">
+<meta name="keywords" content="free crypto charting terminal, multi-exchange crypto charts, TradingView alternative, Binance Bybit OKX charts, crypto market indices, BTC dominance, fear and greed index, multi-chart layout, RSI alerts, price alerts, aggregated order book, liquidations feed, DEX charts, volume profile, crypto terminal">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://tckr.trade/">
 <link rel="alternate" hreflang="en" href="https://tckr.trade/">
@@ -40,23 +40,23 @@ try{if(localStorage.getItem('tckr_consent')==='granted'){gtag('consent','update'
 <meta property="og:locale:alternate" content="uk_UA">
 <meta property="og:url" content="https://tckr.trade/">
 <meta property="og:title" content="tckr.trade — Free Crypto Trading Terminal &amp; Multi-Charting Tool">
-<meta property="og:description" content="Binance Spot and Futures charts in real time, CEX + DEX data, aggregated order book and live liquidations, up to 4 charts on one screen, RSI and price alerts. Free, no sign-up.">
+<meta property="og:description" content="Multi-exchange crypto charts in real time: Binance, Bybit, OKX and DEX, Spot and Futures, aggregated order book, live liquidations, indices like TOTAL and BTC.D, Fear &amp; Greed, RSI and price alerts. Free, with an optional account to sync your setup.">
 <meta property="og:image" content="https://tckr.trade/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="tckr.trade — free crypto trading terminal with Binance charts">
+<meta property="og:image:alt" content="tckr.trade — free multi-exchange crypto trading terminal">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="tckr.trade — Free Crypto Trading Terminal &amp; Multi-Charting Tool">
-<meta name="twitter:description" content="Binance Spot and Futures charts, CEX + DEX data, aggregated order book, live liquidations, RSI and price alerts. Free, no sign-up.">
+<meta name="twitter:description" content="Multi-exchange crypto charts: Binance, Bybit, OKX and DEX, aggregated order book, live liquidations, market indices, RSI and price alerts. Free account to sync your setup.">
 <meta name="twitter:image" content="https://tckr.trade/og-image.png">
-<meta name="twitter:image:alt" content="tckr.trade — free crypto trading terminal with Binance charts">
+<meta name="twitter:image:alt" content="tckr.trade — free multi-exchange crypto trading terminal">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebApplication","name":"tckr.trade","alternateName":"TCKR","url":"https://tckr.trade/",
-"description":"Free web-based crypto charting terminal and TradingView alternative: real-time Binance Spot and Futures charts, CEX and DEX data, aggregated order book from Binance, Bybit and OKX, live liquidations, multi-chart layout with up to 4 charts, RSI and price alerts.",
+"description":"Free web-based multi-exchange crypto charting terminal and TradingView alternative: real-time Binance, Bybit, OKX and DEX charts for Spot and Futures, aggregated order book, live liquidations, market indices (TOTAL, BTC.D, OTHERS), Fear & Greed Index, up to 16 charts on one screen, RSI and price alerts.",
 "applicationCategory":"FinanceApplication","operatingSystem":"Web","browserRequirements":"Requires a modern browser with JavaScript","inLanguage":["en","uk"],"isAccessibleForFree":true,
 "image":"https://tckr.trade/og-image.png","logo":"https://tckr.trade/logo.svg",
 "offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},
-"featureList":["Real-time Binance Spot and USD-M Futures charts","CEX + DEX mode with DEX price, spread and combined volume","Aggregated order book from Binance, Bybit and OKX with whale walls","Live liquidations feed from Binance, Bybit and OKX","Multi-chart layout: 1, 2 or 4 charts","Timeframes from 1 minute to 1 month plus custom timeframes","Auto and logarithmic price scale","Price and RSI alerts","EMA, MA, Supertrend, Ichimoku, Bollinger Bands, Keltner Channels","RSI, MACD, Stoch RSI, ATR, OBV","VWAP and volume profile","Levels, trend lines, Fibonacci, ruler, magnet mode, keyboard shortcuts"]}
+"featureList":["Real-time Spot and Futures charts from Binance, Bybit and OKX","Market indices: TOTAL, TOTAL2, TOTAL3, OTHERS, BTC.D, ETH.D, USDT.D","Fear & Greed Index","Free account to sync drawings, watchlist and settings","CEX + DEX mode with DEX price, spread and combined volume","Aggregated order book from Binance, Bybit and OKX with whale walls","Live liquidations feed from Binance, Bybit and OKX","Multi-chart layout: 1, 2 or 4 charts","Timeframes from 1 minute to 1 month plus custom timeframes","Auto and logarithmic price scale","Price and RSI alerts","EMA, MA, Supertrend, Ichimoku, Bollinger Bands, Keltner Channels","RSI, MACD, Stoch RSI, ATR, OBV","VWAP and volume profile","Levels, trend lines, Fibonacci, ruler, magnet mode, keyboard shortcuts"]}
 </script>
 <style>
 /* INTEGRAL LABS / TCKR: монохром, гострі кути, 1px межі. Свічки #089981 / #F23645. Шрифт Inter (локально) */
@@ -521,11 +521,11 @@ body.m-acct #mAcctSheet{display:block;position:fixed;left:0;right:0;bottom:var(-
 <article lang="en">
 <button type="button" class="x" data-close data-i18n-aria="close" aria-label="Close">✕</button>
 <h2 id="aboutT">About tckr.trade — free crypto trading terminal</h2>
-<p>tckr.trade (TCKR) is a free crypto charting terminal that runs right in your browser. Real-time Binance Spot and Futures charts, no sign-up, nothing to install. A fast, lightweight TradingView alternative with the indicators traders actually use.</p>
-<h3>Binance Spot and Futures charts</h3>
-<p>Candlestick charts for every active USDT pair on Binance Spot and Binance USD-M perpetual futures. Switch the market per chart, search any coin, keep favorites, see the price and 24h change. Timeframes from 1 minute to 1 week, up to 1000 candles of history.</p>
+<p>tckr.trade (TCKR) is a free crypto charting terminal that runs right in your browser. Real-time charts from Binance, Bybit, OKX and DEX pools, nothing to install. Charts work without an account; a free account (Google or email) syncs your drawings, watchlist and settings across devices. A fast, lightweight TradingView alternative with the indicators traders actually use.</p>
+<h3>Multi-exchange Spot and Futures charts</h3>
+<p>Candlestick charts for Spot pairs (USDT, USDC, BTC, ETH and more) and USDT perpetual futures. Pick the exchange per chart — Binance, Bybit, OKX — or All to combine volume across exchanges. Market indices TOTAL, TOTAL2, TOTAL3, OTHERS and dominance (BTC.D, ETH.D, USDT.D), up to 16 charts on one screen, timeframes from 1 minute to 1 month plus custom ones.</p>
 <h3>CEX + DEX data, order book and liquidations</h3>
-<p>Choose the data source per chart: CEX (Binance, with volume summed from Bybit and OKX), DEX (on-chain pools on Solana, Ethereum, Base, Arbitrum and BSC via DexScreener and GeckoTerminal) or CEX + DEX with the DEX price line, spread and combined volume. The side panel shows an aggregated order book from Binance, Bybit and OKX with bid/ask ratio and whale walls drawn on the chart, plus a live liquidations feed.</p>
+<p>Choose the data source per chart: a single exchange (Binance, Bybit or OKX), All (Binance candles with volume summed from Bybit and OKX plus the DEX price line), DEX (on-chain pools on Solana, Ethereum, Base, Arbitrum and BSC via DexScreener and GeckoTerminal), with DEX price, spread and combined volume in the info strip. The side panel shows an aggregated order book from Binance, Bybit and OKX with bid/ask ratio and whale walls drawn on the chart, plus a live liquidations feed.</p>
 <h3>Timeframes and scaling</h3>
 <p>Timeframes from 1 minute to 1 month, a quick bar with your favorites and custom timeframes such as 7m, 90m or 10h built from smaller candles in the browser. Auto (A) and logarithmic (L) price scale.</p>
 <h3>Multi-chart layout: 1, 2 or 4 charts</h3>
@@ -542,16 +542,16 @@ body.m-acct #mAcctSheet{display:block;position:fixed;left:0;right:0;bottom:var(-
 <p>Get alerted when price crosses a level or RSI moves above or below a threshold on the selected timeframe and market. Alerts play a sound, show a banner and a browser notification while the tab is open.</p>
 <h3>Drawing tools and shortcuts</h3>
 <p>Horizontal levels, trend lines, Fibonacci, range volume profile, a ruler for price change and time, and magnet mode that snaps to candle highs and lows. Shortcuts: Alt+H level, Alt+T trend, Alt+F Fibonacci, Alt+A alert, Shift+drag to measure, Esc to reset, Delete to remove.</p>
-<p class="note">Market data comes from the public Binance API. The liquidation heatmap is a model estimate, not exchange data. Nothing on this site is investment advice.</p>
+<p class="note">Market data comes from the public APIs of Binance, Bybit, OKX, DexScreener, GeckoTerminal, CoinGecko and CoinMarketCap. The liquidation heatmap is a model estimate, not exchange data. Nothing on this site is investment advice.</p>
 </article>
 <article lang="uk" hidden>
 <button type="button" class="x" data-close data-i18n-aria="close" aria-label="Закрити">✕</button>
 <h2>Про tckr.trade — безкоштовний крипто-термінал</h2>
-<p>tckr.trade (TCKR) — безкоштовний термінал для графіків криптовалют прямо в браузері. Графіки Binance Spot і Futures у реальному часі, без реєстрації та встановлення. Швидка й легка альтернатива TradingView з індикаторами, якими трейдери справді користуються.</p>
-<h3>Графіки Binance Spot і Futures</h3>
-<p>Свічкові графіки для всіх активних USDT-пар спотового ринку Binance і безстрокових ф'ючерсів USD-M. Ринок перемикається для кожного графіка окремо, є пошук монет, обране, ціна і зміна за 24 години. Таймфрейми від 1 хвилини до 1 тижня, до 1000 свічок історії.</p>
+<p>tckr.trade (TCKR) — безкоштовний термінал для графіків криптовалют прямо в браузері. Графіки Binance, Bybit, OKX і DEX-пулів у реальному часі, без встановлення. Графіки працюють і без акаунта, а безкоштовний акаунт (Google або email) синхронізує малюнки, список монет і налаштування між пристроями. Швидка й легка альтернатива TradingView з індикаторами, якими трейдери справді користуються.</p>
+<h3>Графіки з кількох бірж: спот і ф'ючерси</h3>
+<p>Свічкові графіки спотових пар (USDT, USDC, BTC, ETH та інші) і безстрокових USDT-ф'ючерсів. Біржа вибирається для кожного графіка — Binance, Bybit, OKX — або «Усі», щоб сумувати обсяг. Ринкові індекси TOTAL, TOTAL2, TOTAL3, OTHERS і домінація (BTC.D, ETH.D, USDT.D), до 16 графіків на екрані, таймфрейми від 1 хвилини до 1 місяця плюс власні.</p>
 <h3>Дані CEX + DEX, стакан і ліквідації</h3>
-<p>Джерело даних вибирається для кожного графіка: CEX (Binance, обсяг сумується з Bybit і OKX), DEX (ончейн-пули в Solana, Ethereum, Base, Arbitrum і BSC через DexScreener і GeckoTerminal) або CEX + DEX з лінією ціни DEX, спредом і сумарним обсягом. Бічна панель показує зведений стакан Binance, Bybit і OKX зі співвідношенням покупців і продавців та «стінами» на графіку, а також живу стрічку ліквідацій.</p>
+<p>Джерело даних вибирається для кожного графіка: окрема біржа (Binance, Bybit або OKX), «Усі» (свічки Binance, обсяг сумується з Bybit і OKX, плюс лінія ціни DEX), DEX (ончейн-пули в Solana, Ethereum, Base, Arbitrum і BSC через DexScreener і GeckoTerminal), з ціною DEX, спредом і сумарним обсягом в інформаційному рядку. Бічна панель показує зведений стакан Binance, Bybit і OKX зі співвідношенням покупців і продавців та «стінами» на графіку, а також живу стрічку ліквідацій.</p>
 <h3>Таймфрейми і масштаб</h3>
 <p>Таймфрейми від 1 хвилини до 1 місяця, панель обраних і власні таймфрейми на кшталт 7m, 90m чи 10h, які збираються з менших свічок прямо в браузері. Автомасштаб (A) і логарифмічна шкала (L).</p>
 <h3>Мультиекран: 1, 2 або 4 графіки</h3>
@@ -568,7 +568,7 @@ body.m-acct #mAcctSheet{display:block;position:fixed;left:0;right:0;bottom:var(-
 <p>Сповіщення, коли ціна перетинає рівень або RSI виходить вище чи нижче порогу на вибраному таймфреймі й ринку. Звук, банер і системне сповіщення браузера, поки вкладка відкрита.</p>
 <h3>Малювання і гарячі клавіші</h3>
 <p>Рівні, трендові лінії, Фібоначчі, профіль обсягу діапазону, лінійка для зміни ціни й часу та магніт, що притягує до High і Low свічок. Клавіші: Alt+H рівень, Alt+T тренд, Alt+F Фібо, Alt+A алерт, Shift+перетягування — вимір, Esc — скинути, Delete — видалити.</p>
-<p class="note">Дані надає публічний API Binance. Теплова карта ліквідацій — розрахункова оцінка, а не дані біржі. Інформація на сайті не є інвестиційною порадою.</p>
+<p class="note">Дані надають публічні API Binance, Bybit, OKX, DexScreener, GeckoTerminal, CoinGecko і CoinMarketCap. Теплова карта ліквідацій — розрахункова оцінка, а не дані біржі. Інформація на сайті не є інвестиційною порадою.</p>
 </article>
 </dialog>
 <dialog id="privacy" class="dlg doc" aria-labelledby="privT">
@@ -679,16 +679,16 @@ body.m-acct #mAcctSheet{display:block;position:fixed;left:0;right:0;bottom:var(-
 </div>
 <datalist id="syms"></datalist>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="/analytics.js?v=20261206r"></script>
-<script src="/translations.js?v=20261206r"></script>
+<script src="/analytics.js?v=20261206s"></script>
+<script src="/translations.js?v=20261206s"></script>
 <script src="/vendor/lightweight-charts-4.1.3.js"></script>
-<script src="/tf.js?v=20261206r"></script>
-<script src="/sources.js?v=20261206r"></script>
-<script src="/book.js?v=20261206r"></script>
-<script src="/draw.js?v=20261206r"></script>
-<script src="/indices.js?v=20261206r"></script>
-<script src="/app.js?v=20261206r"></script>
-<script src="/pwa.js?v=20261206r"></script>
-<script src="/account.js?v=20261206r"></script>
+<script src="/tf.js?v=20261206s"></script>
+<script src="/sources.js?v=20261206s"></script>
+<script src="/book.js?v=20261206s"></script>
+<script src="/draw.js?v=20261206s"></script>
+<script src="/indices.js?v=20261206s"></script>
+<script src="/app.js?v=20261206s"></script>
+<script src="/pwa.js?v=20261206s"></script>
+<script src="/account.js?v=20261206s"></script>
 </body>
 </html>
