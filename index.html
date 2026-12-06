@@ -19,7 +19,7 @@ try{if(localStorage.getItem('tckr_consent')==='granted'){gtag('consent','update'
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preload" href="/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/fonts/inter.css?v=20261206f">
+<link rel="stylesheet" href="/fonts/inter.css?v=20261206g">
 <title>tckr.trade — Free Crypto Trading Terminal &amp; Multi-Charting Tool</title>
 <meta name="description" content="Free crypto charting terminal and TradingView alternative: Binance Spot and Futures charts, multi-chart layout with up to 4 charts, RSI and price alerts, volume profile and liquidation heatmap.">
 <meta name="keywords" content="free crypto charting terminal, TradingView alternative, Binance Spot and Futures charts, multi-chart layout, RSI alerts, price alerts, aggregated order book, liquidations feed, DEX charts, volume profile, crypto terminal">
@@ -249,6 +249,42 @@ h1.logo{margin:0 0 0 2px}
 .split:hover,.split.drag{background:linear-gradient(transparent 3px,var(--ink) 3px,var(--ink) 4px,transparent 4px)}
 .cell.nosub .split{display:none}
 #bookBody.paused{opacity:.55}
+#tools{overflow:visible}
+#tools .tg{position:relative;width:36px;height:36px}
+#tools .tg .tgm{width:36px;height:36px}
+#tools .tga{position:absolute;right:0;bottom:0;width:12px!important;height:12px!important;padding:0;border:0!important;background:transparent!important;display:grid;place-items:end;color:var(--mute)}
+#tools .tga svg{width:5px!important;height:5px!important;fill:currentColor;stroke:none;margin:0 2px 2px 0}
+#tools .tga:hover{color:var(--ink)}
+#tools .tg .tgm.on+.tga{color:var(--acc-ink)}
+#hideBtn .slash{display:none}#hideBtn.on .slash{display:inline}
+#tgMenu{position:fixed;z-index:60;min-width:250px;max-height:calc(100vh - 16px);overflow:auto;background:var(--bg);border:1px solid var(--ink);padding:4px 0;box-shadow:0 8px 24px rgba(0,0,0,.14)}
+#tgMenu .tgs{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);padding:8px 12px 4px}
+#tgMenu button{display:flex;align-items:center;gap:10px;width:100%;height:32px;padding:0 12px;border:0;background:transparent;text-align:left;font-size:12.5px}
+#tgMenu button:hover{background:var(--panel)}#tgMenu button.on{background:var(--acc);color:var(--acc-ink)}
+#tgMenu button span{flex:1}#tgMenu kbd{font:inherit;font-size:11px;color:var(--mute)}#tgMenu button.on kbd{color:inherit}
+#tgMenu svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:square;stroke-linejoin:miter}
+#dtb{position:fixed;z-index:45;display:flex;align-items:center;gap:0;background:var(--bg);border:1px solid var(--ink);height:34px;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+#dtb>*{height:32px;border:0;border-right:1px solid var(--line);background:transparent;display:grid;place-items:center;min-width:32px;padding:0 6px;position:relative}
+#dtb>*:last-child{border-right:0}
+#dtb button:hover{background:var(--panel)}
+#dtb .grip{cursor:grab;min-width:18px;padding:0 4px;color:var(--mute);touch-action:none}#dtb .grip svg{width:8px;height:16px}
+#dtb svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:square}
+#dtb .sw i{position:absolute;left:7px;right:7px;bottom:4px;height:3px}
+#dtb .sw svg,#dtb .sw .tt{margin-bottom:4px}#dtb .tt{font-size:15px;font-weight:700;line-height:1}
+#dtb .tx{font-size:12px;gap:6px;grid-auto-flow:column}
+#dtb .wl,#dtbPop .wl{display:inline-block;width:16px;background:currentColor}
+#dtb [data-a=s] svg{width:28px;height:8px}
+#dtbPop{position:fixed;z-index:46;background:var(--bg);border:1px solid var(--ink);padding:6px;box-shadow:0 8px 24px rgba(0,0,0,.14);min-width:150px}
+#dtbPop .pal{display:grid;grid-template-columns:repeat(10,20px);gap:4px}
+#dtbPop .pal button{width:20px;height:20px;padding:0;border:1px solid var(--line)}#dtbPop .pal button.on{outline:2px solid var(--ink);outline-offset:1px}
+#dtbPop .op{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:11.5px;color:var(--mute)}#dtbPop .op input{flex:1}#dtbPop .op b{min-width:34px;text-align:right;color:var(--ink);font-weight:600}
+#dtbPop .li{display:flex;align-items:center;gap:10px;width:100%;height:30px;border:0;background:transparent;padding:0 8px;font-size:12.5px;text-align:left}
+#dtbPop .li:hover{background:var(--panel)}#dtbPop .li.on{background:var(--acc);color:var(--acc-ink)}
+#dtbPop .li svg{fill:none;stroke:currentColor}
+#dtbPop .tp{display:flex;align-items:center}#dtbPop .tp .li{flex:1}#dtbPop .tp .li i{width:14px;height:14px;flex:none}
+#dtbPop .tp .x{border:0;background:transparent;width:26px;height:26px;padding:0;color:var(--mute)}#dtbPop .tp .x:hover{color:var(--dn)}
+#dtbPop .tpf{display:flex;gap:4px;margin-top:6px;border-top:1px solid var(--line);padding-top:6px}#dtbPop .tpf input{flex:1;min-width:0;width:140px}
+#dtbPop.p-tpl{min-width:240px}
 </style>
 </head>
 <body>
@@ -264,12 +300,17 @@ h1.logo{margin:0 0 0 2px}
 </header>
 <nav id="tools" data-i18n-aria="nav_tools_aria" aria-label="Drawing tools">
   <button type="button" data-t="cursor" data-i18n-title="tool_cursor" data-i18n-aria="tool_cursor"><svg viewBox="0 0 24 24"><path d="M6 3l12 9-5.5 1.2L15 20l-2.2 1-2.6-6.6L6 18z"/></svg></button>
-  <button type="button" data-t="h" data-i18n-title="tool_h" data-i18n-aria="tool_h"><svg viewBox="0 0 24 24"><path d="M3 12h18"/><rect x="10" y="10" width="4" height="4"/></svg></button>
-  <button type="button" data-t="trend" data-i18n-title="tool_trend" data-i18n-aria="tool_trend"><svg viewBox="0 0 24 24"><path d="M5 19L19 5"/><rect x="3" y="17" width="4" height="4"/><rect x="17" y="3" width="4" height="4"/></svg></button>
+  <div class="tg" data-g="lines"><button type="button" class="tgm" data-t=""></button><button type="button" class="tga" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 6 6" aria-hidden="true"><path d="M6 0v6H0z"/></svg></button></div>
   <button type="button" data-t="fib" data-i18n-title="tool_fib" data-i18n-aria="tool_fib"><svg viewBox="0 0 24 24"><path d="M3 4h18M3 9h18M3 13h18M3 20h18"/></svg></button>
   <button type="button" data-t="frvp" data-i18n-title="tool_frvp" data-i18n-aria="tool_frvp"><svg viewBox="0 0 24 24"><path d="M4 3v18M4 6h8M4 10h15M4 14h11M4 18h6"/></svg></button>
+  <div class="tg" data-g="shapes"><button type="button" class="tgm" data-t=""></button><button type="button" class="tga" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 6 6" aria-hidden="true"><path d="M6 0v6H0z"/></svg></button></div>
   <button type="button" data-t="measure" data-i18n-title="tool_measure" data-i18n-aria="tool_measure"><svg viewBox="0 0 24 24"><path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg></button>
+  <hr>
   <button type="button" id="magBtn" aria-pressed="false" data-i18n-title="magnet_title" data-i18n-aria="magnet"><svg viewBox="0 0 24 24"><path d="M6 3v9a6 6 0 0 0 12 0V3h-4v9a2 2 0 0 1-4 0V3z"/><path d="M6 7h4M14 7h4"/></svg></button>
+  <button type="button" id="stayBtn" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l9-9 3 3-9 9H3z"/><rect x="15" y="14" width="7" height="6"/><path d="M16.5 14v-2a2 2 0 0 1 4 0v2"/></svg></button>
+  <button type="button" id="lockBtn" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></button>
+  <button type="button" id="hideBtn" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 20L20 4"/></svg></button>
+  <button type="button" id="clrBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>
   <hr>
   <button type="button" id="alertsBtn" aria-haspopup="dialog" aria-expanded="false" data-i18n-title="alerts_h" data-i18n-aria="alerts_h"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20h4"/></svg><span id="alCount" hidden></span></button>
   <button type="button" data-t="erase" data-i18n-title="tool_erase" data-i18n-aria="tool_erase"><svg viewBox="0 0 24 24"><path d="M4 15l9-9 7 7-7 7H9z"/><path d="M9 20h11M8.5 10.5l7 7"/></svg></button>
@@ -304,6 +345,10 @@ h1.logo{margin:0 0 0 2px}
 <div id="hint" aria-live="polite" hidden></div>
 </div>
 <div id="tfMenu" role="menu" hidden></div>
+<div id="tgMenu" role="menu" hidden></div>
+<div id="dtb" role="toolbar" hidden><span class="grip" data-a="grip"></span><button type="button" data-a="tpl"></button><button type="button" data-a="c" class="sw"><i></i></button><button type="button" data-a="f" class="sw"><i></i></button><button type="button" data-a="w" class="tx"></button><button type="button" data-a="s" class="tx"></button><button type="button" data-a="del"></button><button type="button" data-a="more"></button></div>
+<div id="dtbPop" hidden></div>
+
 <div id="alertsPop" role="dialog" aria-labelledby="alT" hidden>
   <div class="pop-top"><h3 id="alT" data-i18n="alerts_h">Alerts</h3><button type="button" class="ib" id="alX" data-i18n-aria="close" aria-label="Close">✕</button></div>
     <h3 data-i18n="al_line_h">Line alert</h3>
@@ -429,12 +474,13 @@ h1.logo{margin:0 0 0 2px}
 </div>
 <datalist id="syms"></datalist>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="/analytics.js?v=20261206f"></script>
-<script src="/translations.js?v=20261206f"></script>
+<script src="/analytics.js?v=20261206g"></script>
+<script src="/translations.js?v=20261206g"></script>
 <script src="/vendor/lightweight-charts-4.1.3.js"></script>
-<script src="/tf.js?v=20261206f"></script>
-<script src="/sources.js?v=20261206f"></script>
-<script src="/book.js?v=20261206f"></script>
-<script src="/app.js?v=20261206f"></script>
+<script src="/tf.js?v=20261206g"></script>
+<script src="/sources.js?v=20261206g"></script>
+<script src="/book.js?v=20261206g"></script>
+<script src="/draw.js?v=20261206g"></script>
+<script src="/app.js?v=20261206g"></script>
 </body>
 </html>
