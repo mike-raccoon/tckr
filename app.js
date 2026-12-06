@@ -34,10 +34,13 @@ async function geoCountry(){
 /* ---------- ринки ---------- */
 const MK={
   spot:{ws:['wss://stream.binance.com:9443/ws/','wss://data-stream.binance.vision/ws/'],tag:'SPOT'},
-  futures:{ws:['wss://fstream.binance.com/market/ws/','wss://fstream.binance.com/ws/'],tag:'PERP'}
+  futures:{ws:['wss://fstream.binance.com/market/ws/','wss://fstream.binance.com/ws/'],tag:'PERP'},
+  index:{ws:[],tag:'INDEX'}
 };
-const mktOf=x=>x==='futures'?'futures':'spot';
-const dkey=(sym,mkt)=>mktOf(mkt)==='futures'?sym+'.P':sym; // малюнки: спот — як раніше, ф'ючерси окремо
+const mktOf=x=>x==='futures'?'futures':x==='index'?'index':'spot';
+const IDX=()=>TK.idx;
+const capFmt=v=>{const a=Math.abs(v);return a>=1e12?(v/1e12).toFixed(3)+'T':a>=1e9?(v/1e9).toFixed(2)+'B':a>=1e6?(v/1e6).toFixed(2)+'M':v.toFixed(2)};
+const dkey=(sym,mkt)=>mktOf(mkt)==='futures'?sym+'.P':mktOf(mkt)==='index'?sym+'.I':sym; // малюнки: спот — як раніше, ф'ючерси окремо
 const symLabel=(sym,mkt)=>`${sym} (${MK[mktOf(mkt)].tag})`;
 
 /* ---------- стан ---------- */
@@ -54,16 +57,17 @@ const SPEC=[
  ['grp_liq'],['fvg','ind_fvg',[]],['liq','ind_liq',[['l','p_lev','text']]],['rliq','ind_rliq',[]],['walls','ind_walls',[['s','book_step','sel']]]];
 const DEF={theme:'light',layout:1,tool:'cursor',side:true,sideTab:'ind',magnet:false,fav:[],active:0,
  tfFav:['5m','15m','1h','4h','1D'],tfCustom:[],
- cells:[{sym:'BTCUSDT',mkt:'spot',src:'cex',tf:'1h',osc:'rsi'},{sym:'ETHUSDT',mkt:'spot',src:'cex',tf:'1h',osc:'macd'},{sym:'EURUSDT',mkt:'spot',src:'cex',tf:'4h',osc:'rsi'},{sym:'SOLUSDT',mkt:'futures',src:'cex',tf:'15m',osc:'stoch'},{sym:'XRPUSDT',mkt:'spot',src:'cex',tf:'1h',osc:'rsi'},{sym:'BNBUSDT',mkt:'spot',src:'cex',tf:'1h',osc:'rsi'},{sym:'DOGEUSDT',mkt:'spot',src:'cex',tf:'1h',osc:'rsi'},{sym:'ADAUSDT',mkt:'spot',src:'cex',tf:'1h',osc:'rsi'},{sym:'TONUSDT',mkt:'spot',src:'cex',tf:'1h',osc:'rsi'},{sym:'LTCUSDT',mkt:'spot',src:'cex',tf:'1h',osc:'rsi'},{sym:'AVAXUSDT',mkt:'spot',src:'cex',tf:'1h',osc:'rsi'},{sym:'LINKUSDT',mkt:'spot',src:'cex',tf:'1h',osc:'rsi'},{sym:'TRXUSDT',mkt:'spot',src:'cex',tf:'1h',osc:'rsi'},{sym:'DOTUSDT',mkt:'spot',src:'cex',tf:'1h',osc:'rsi'},{sym:'SUIUSDT',mkt:'spot',src:'cex',tf:'1h',osc:'rsi'},{sym:'PEPEUSDT',mkt:'spot',src:'cex',tf:'1h',osc:'rsi'}],
+ cells:[{sym:'BTCUSDT',mkt:'spot',src:'all',tf:'1h',osc:'rsi'},{sym:'ETHUSDT',mkt:'spot',src:'all',tf:'1h',osc:'macd'},{sym:'EURUSDT',mkt:'spot',src:'all',tf:'4h',osc:'rsi'},{sym:'SOLUSDT',mkt:'futures',src:'all',tf:'15m',osc:'stoch'},{sym:'XRPUSDT',mkt:'spot',src:'all',tf:'1h',osc:'rsi'},{sym:'BNBUSDT',mkt:'spot',src:'all',tf:'1h',osc:'rsi'},{sym:'DOGEUSDT',mkt:'spot',src:'all',tf:'1h',osc:'rsi'},{sym:'ADAUSDT',mkt:'spot',src:'all',tf:'1h',osc:'rsi'},{sym:'TONUSDT',mkt:'spot',src:'all',tf:'1h',osc:'rsi'},{sym:'LTCUSDT',mkt:'spot',src:'all',tf:'1h',osc:'rsi'},{sym:'AVAXUSDT',mkt:'spot',src:'all',tf:'1h',osc:'rsi'},{sym:'LINKUSDT',mkt:'spot',src:'all',tf:'1h',osc:'rsi'},{sym:'TRXUSDT',mkt:'spot',src:'all',tf:'1h',osc:'rsi'},{sym:'DOTUSDT',mkt:'spot',src:'all',tf:'1h',osc:'rsi'},{sym:'SUIUSDT',mkt:'spot',src:'all',tf:'1h',osc:'rsi'},{sym:'PEPEUSDT',mkt:'spot',src:'all',tf:'1h',osc:'rsi'}],
  ind:{ema:{on:true,p:'21,50'},ma:{on:true,p:200},st:{on:false,p:10,m:3},ichi:{on:false},bb:{on:false,p:20,m:2},kc:{on:false,p:20,m:2},vol:{on:false},vwap:{on:false},vp:{on:false,n:48},fvg:{on:false},liq:{on:false,l:'10,25,50,100'},rliq:{on:false},walls:{on:false,s:2}},bookLive:false,
  watch:[{sym:'BTCUSDT',mkt:'spot'},{sym:'ETHUSDT',mkt:'spot'},{sym:'SOLUSDT',mkt:'spot'},{sym:'XRPUSDT',mkt:'spot'},{sym:'BNBUSDT',mkt:'spot'},{sym:'DOGEUSDT',mkt:'spot'}],
- draw:{},alerts:[],drawStay:false,drawLock:false,drawHide:false,grp:{lines:'trend',shapes:'rect'},toolSt:{},tpl:null,dtb:null};
+ draw:{},alerts:[],drawStay:false,drawLock:false,drawHide:false,grp:{lines:'trend',shapes:'rect'},toolSt:{},tpl:null,dtb:null,tz:'local'};
 let S=null;try{S=JSON.parse(localStorage.getItem('myterm1'))}catch(e){}
 S=Object.assign(structuredClone(DEF),S||{});
 for(const k in DEF.ind)S.ind[k]=Object.assign({},DEF.ind[k],(S.ind||{})[k]);
 if(![1,2,4,8,16].includes(S.layout))S.layout=1;
 S.cells=DEF.cells.map((d,i)=>Object.assign({},d,(S.cells||[])[i]||{}));
-S.cells.forEach(c=>{c.mkt=mktOf(c.mkt);c.tf=TFM.norm(c.tf);if(!['cex','dex','mix'].includes(c.src))c.src='cex'});
+const SRCS=['all','binance','bybit','okx','dex'],SRCN={binance:'Binance',bybit:'Bybit',okx:'OKX',dex:'DEX'};
+S.cells.forEach(c=>{c.mkt=mktOf(c.mkt);c.tf=TFM.norm(c.tf);if(!SRCS.includes(c.src))c.src=c.src==='dex'?'dex':'all'});
 S.alerts.forEach(a=>{a.mkt=mktOf(a.mkt);a.tf=TFM.norm(a.tf)});
 if(!Array.isArray(S.fav))S.fav=[];if(!Array.isArray(S.tfFav))S.tfFav=DEF.tfFav.slice();if(!Array.isArray(S.tfCustom))S.tfCustom=[];
 S.tfFav=S.tfFav.map(TFM.norm);
@@ -145,7 +149,7 @@ class Cell{
   const hd=this.chEl=document.createElement('div');hd.className='ch';
   hd.innerHTML=`<button class="symb" type="button"><b></b><small></small></button>`+
    `<div class="seg mk" role="group"><button type="button" data-m="spot"></button><button type="button" data-m="futures"></button></div>`+
-   `<div class="seg srcs" role="group"><button type="button" data-s="cex"></button><button type="button" data-s="dex"></button><button type="button" data-s="mix"></button></div><span class="aggl"></span>`+
+   `<div class="seg srcs" role="group"><button type="button" data-s="all"></button><button type="button" data-s="binance"></button><button type="button" data-s="bybit"></button><button type="button" data-s="okx"></button><button type="button" data-s="dex"></button></div>`+
    `<div class="tfs"></div><button type="button" class="tfm" aria-haspopup="menu">▾</button>`+
    `<select class="osc"></select>`;
   el.innerHTML=`<div class="info"></div>`+
@@ -176,7 +180,7 @@ class Cell{
   this.vs=this.ch.addHistogramSeries({priceScaleId:'vol',priceFormat:{type:'volume'},lastValueVisible:false,priceLineVisible:false});
   this.ch.priceScale('vol').applyOptions({scaleMargins:{top:.84,bottom:0}});
   this.sc=LC.createChart(this.subEl,base());
-  const fmt=x=>fmtCross(x,this.tsec);this.ch.applyOptions({localization:{timeFormatter:fmt}});this.sc.applyOptions({localization:{timeFormatter:fmt}});
+  this.applyTz=()=>{const fmt=x=>fmtCross(x,this.tsec),tick=(x,type)=>fmtTick(x,type,this.tsec);this.ch.applyOptions({localization:{timeFormatter:fmt},timeScale:{tickMarkFormatter:tick}});this.sc.applyOptions({localization:{timeFormatter:fmt},timeScale:{tickMarkFormatter:tick}})};this.applyTz();
   /* синхронний курсор: графік ціни ↔ нижня панель */
   this.sc.subscribeCrosshairMove(p=>{if(this.xsync)return;this.xsync=true;try{if(p.time&&p.point&&this.cmap){const v=this.cmap.get(p.time);if(v!=null)this.ch.setCrosshairPosition(v,p.time,this.cs);else this.ch.clearCrosshairPosition()}else this.ch.clearCrosshairPosition()}catch(e){}this.xsync=false});
   let lock=false;
@@ -186,7 +190,7 @@ class Cell{
   this.ch.subscribeCrosshairMove(p=>{if(!this.xsync&&this.osc!=='none'){this.xsync=true;try{if(p.time&&this.subSer&&this.subMap){const v=this.subMap.get(p.time);if(v!=null)this.sc.setCrosshairPosition(v,p.time,this.subSer);else this.sc.clearCrosshairPosition()}else this.sc.clearCrosshairPosition()}catch(e){}this.xsync=false}
    this.hover=p.point||null;if(p.point)HOV=this;
    if(S.tool==='cursor'&&this.b.length){const pp=p.point,c=!pp?'':(this.handleAt(pp)>=0?'move':(this.hit(pp)||(this.badge&&Math.hypot(pp.x-this.badge.x,pp.y-this.badge.y)<13))?'pointer':'');if(c!==this.cur){this.cur=c;this.main.querySelectorAll('canvas').forEach(x=>x.style.cursor=c)}}
-   this.legend(p.time?p.seriesData.get(this.cs):null);if(this.pending||(S.magnet&&this.hover&&DR.TOOLS[S.tool]))this.draw()});
+   this.legend(p.time?p.seriesData.get(this.cs):null);const lh=this.hover&&(this.liqHits||[]).some(z=>Math.hypot(z.x-this.hover.x,z.y-this.hover.y)<=z.r+3);if(this.pending||(S.magnet&&this.hover&&DR.TOOLS[S.tool])||lh||this.lh){this.lh=lh;this.draw()}});
   this.main.addEventListener('mouseleave',()=>{this.hover=null;if(this.pending)this.draw()});
   this.main.addEventListener('click',e=>{if(Date.now()-(this.measEnd||0)<350)return;const r=this.main.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;if(x<r.width-this.ch.priceScale('right').width())this.click({x,y})});
   /* ручне перетягування або колесо вимикає A і L */
@@ -232,7 +236,8 @@ class Cell{
  setCompact(on){if(on===!!this.compact)return;this.compact=on;this.el.classList.toggle('compact',on);
   this.ch.applyOptions({layout:{fontSize:on?10:11},rightPriceScale:{minimumWidth:on?60:78}});this.sc.applyOptions({layout:{fontSize:on?10:11},rightPriceScale:{minimumWidth:on?60:78}});
   this.resetSub();if(this.b.length){this.compute();this.fit()}this.updRt();this.draw()}
- get src(){return this.cfg.mkt==='futures'?'cex':this.cfg.src}
+ get src(){const c=this.cfg;if(c.mkt==='index')return 'all';if(c.src==='dex'&&(c.mkt!=='spot'||!SRC.isUsd(c.sym)))return 'all';return SRCS.includes(c.src)?c.src:'all'}
+ get dexOn(){const c=this.cfg;return this.src==='all'&&c.mkt==='spot'&&SRC.isUsd(c.sym)}
  get tsec(){return TFM.sec(this.cfg.tf)}
  setTf(tf){if(tf===this.cfg.tf)return;this.cfg.tf=tf;save();track('select_timeframe',{timeframe:tf});this.load()}
  /* масштаб: A — автоскейл ціни, L — логарифмічна шкала */
@@ -243,9 +248,8 @@ class Cell{
  fit(){const ts=this.ch.timeScale();ts.applyOptions({barSpacing:this.compact?5:11,rightOffset:this.compact?4:10});ts.scrollToRealTime();this.setA(true)} // ~3× крупніше: остання сотня свічок
  relabel(){const c=this.cfg,dex=this.src==='dex'&&(c.dex||this.pair);
   this.symBtn.querySelector('b').textContent=dex?dex.base:c.sym;this.symBtn.querySelector('small').textContent=dex?SRC.chainName(dex.chainId):this.src==='dex'?'DEX':MK[c.mkt].tag;this.symBtn.title=t('sym_btn_title');
-  const mk=this.$q('.mk');mk.setAttribute('aria-label',t('mkt_aria'));mk.querySelectorAll('button').forEach(b=>{b.textContent=t('mkt_'+b.dataset.m);b.classList.toggle('on',b.dataset.m===c.mkt)});
-  const sr=this.$q('.srcs');sr.hidden=c.mkt==='futures';sr.setAttribute('aria-label',t('src_aria'));sr.querySelectorAll('button').forEach(b=>{b.textContent=t('src_'+b.dataset.s);b.classList.toggle('on',b.dataset.s===this.src)});
-  const ag=this.$q('.aggl');ag.hidden=c.mkt!=='futures';ag.textContent=t('agg_label');ag.title=t('agg_title');
+  const mk=this.$q('.mk');mk.hidden=c.mkt==='index';mk.setAttribute('aria-label',t('mkt_aria'));mk.querySelectorAll('button').forEach(b=>{b.textContent=t('mkt_'+b.dataset.m);b.classList.toggle('on',b.dataset.m===c.mkt)});
+  const sr=this.$q('.srcs'),dexOk=c.mkt==='spot'&&SRC.isUsd(c.sym);sr.hidden=c.mkt==='index';sr.setAttribute('aria-label',t('src_aria'));sr.querySelectorAll('button').forEach(b=>{const s=b.dataset.s;b.textContent=SRCN[s]||t('src_'+s);b.title=t('src_t_'+(s==='all'||s==='dex'?s:'ex'),{ex:SRCN[s]});b.hidden=s==='dex'&&!dexOk;b.classList.toggle('on',s===this.src)});
   this.renderTfs();this.$q('.tfm').title=t('tf_menu');this.$q('.tfm').setAttribute('aria-label',t('tf_menu'));
   this.oscSel.setAttribute('aria-label',t('osc_aria'));this.oscSel.innerHTML=OSC.map(k=>`<option value="${k}">${esc(OSCN[k]||t('osc_none'))}</option>`).join('');this.oscSel.value=c.osc;
   this.rtBtn.title=t('rt_btn');this.rtBtn.setAttribute('aria-label',t('rt_btn'));
@@ -262,16 +266,22 @@ class Cell{
   this.msg('loading',{sym:src==='dex'&&c.dex?c.dex.base+'/'+c.dex.quote:symLabel(sym,mkt)});const tok=this.tok={};
   try{let bars;
    if(src==='dex'){const pair=await this.resolveDex();if(tok!==this.tok)return;this.pair=pair;this.relabel();bars=await SRC.geckoBars(pair,tf)}
+   else if(mkt==='index'){const pl=TFM.plan(tf),need=pl.k===1?720:Math.min(1500,pl.k*400);this.pl=pl;this.idxQ=[pl.base,need];const raw=await IDX().bars(sym,pl.base,need);if(pl.k>1){this.base=raw;bars=TFM.resample(raw,tf)}else bars=raw}
+   else if(src==='bybit'||src==='okx'){const p0=TFM.plan(tf),need=p0.k===1?1000:Math.min(4000,p0.k*700);const r=await SRC.exBars(src,mkt,sym,tf,need);const pl=r.pl,raw=r.bars;this.pl=pl;
+    if(pl.k>1){this.base=raw;bars=TFM.resample(raw,tf)}else bars=raw}
    else{const pl=TFM.plan(tf),need=pl.k===1?1000:Math.min(6000,pl.k*700);const raw=await SRC.binanceBars(mkt,sym,pl.base,need);this.pl=pl;
     if(pl.k>1){this.base=raw;bars=TFM.resample(raw,tf)}else bars=raw}
    if(tok!==this.tok)return;if(!bars.length)throw new Error(t('no_data'));this.b=bars;
-   this.pr=prec(bars[bars.length-1].c);this.cs.applyOptions({priceFormat:{type:'price',precision:this.pr,minMove:10**-this.pr}});
+   this.pr=prec(bars[bars.length-1].c);const capIdx=mkt==='index'&&bars[bars.length-1].c>1e6;if(mkt==='index'&&!capIdx)this.pr=2;
+   this.cs.applyOptions({priceFormat:capIdx?{type:'custom',formatter:capFmt,minMove:1e6}:{type:'price',precision:this.pr,minMove:10**-this.pr}});
    this.cs.setData(bars.map(x=>({time:x.t,open:x.o,high:x.h,low:x.l,close:x.c})));this.vs.setData(bars.map(this.vb));
    this.compute();this.fit();this.msg('');this.legend(null);
    if(src==='dex')this.timers.push(setInterval(()=>this.pollDex(tok),30000));
-   else{this.ws();this.refreshExtra(tok);this.timers.push(setInterval(()=>this.refreshExtra(tok),30000))}
-   if(src==='mix'){setTimeout(()=>this.refreshDexLine(tok),3000);this.timers.push(setInterval(()=>this.refreshDexLine(tok),60000))}
-   this.refreshInfo(tok);this.timers.push(setInterval(()=>this.refreshInfo(tok),20000));
+   else if(mkt==='index'){this.timers.push(setInterval(()=>this.pollIdx(tok),30000));this.info={idx:sym};this.renderInfo()}
+   else if(src==='bybit'||src==='okx'){this.xUsed=[];this.timers.push(setInterval(()=>this.pollEx(tok),3000))}
+   else{this.ws();if(src==='all'){this.refreshExtra(tok);this.timers.push(setInterval(()=>this.refreshExtra(tok),30000))}}
+   if(this.dexOn){setTimeout(()=>this.refreshDexLine(tok),3000);this.timers.push(setInterval(()=>this.refreshDexLine(tok),60000))}
+   if(mkt!=='index'){this.refreshInfo(tok);this.timers.push(setInterval(()=>this.refreshInfo(tok),20000))}
    if(this.idx===S.active){bookTarget();renderWatch()}BOOK&&BOOK.setSymbols(cells.map(x=>x.cfg.sym))}
   catch(e){if(tok===this.tok){this.cs.setData([]);this.vs.setData([]);this.resetSub();for(const k in this.lines)this.ch.removeSeries(this.lines[k]);this.lines={};this.draw();
    this.msg(e.code==='dex_none'?'dex_none':'load_fail',{sym:src==='dex'?SRC.base(sym):symLabel(sym,mkt),err:e.message})}}}
@@ -282,11 +292,14 @@ class Cell{
  ws(){const{sym,mkt}=this.cfg,bases=MK[mkt].ws,iv=TFM.bn(this.pl?this.pl.base:this.cfg.tf),url=bases[this.wsi%bases.length]+`${sym.toLowerCase()}@kline_${iv}`;
   const s=new WebSocket(url);this.sock=s;let got=false;
   const dead=setTimeout(()=>{if(!got&&this.sock===s){this.wsi++;s.close()}},8000); // немає даних — пробуємо запасну адресу
-  s.onmessage=e=>{got=true;let k;try{k=JSON.parse(e.data).k}catch(_){return}if(!k)return;let x={t:k.t/1000,o:+k.o,h:+k.h,l:+k.l,c:+k.c,v:+k.v};
+  s.onmessage=e=>{got=true;let k;try{k=JSON.parse(e.data).k}catch(_){return}if(!k)return;this.ingest({t:k.t/1000,o:+k.o,h:+k.h,l:+k.l,c:+k.c,v:+k.v})};
+  s.onclose=()=>{clearTimeout(dead);if(this.sock===s){if(!got)this.wsi++;this.retry=setTimeout(()=>this.ws(),got?3000:500)}}}
+ /* нова базова свічка (з WebSocket або опитування біржі) */
+ ingest(x){
    if(this.base){const B=this.base,bl=B[B.length-1];if(!bl||x.t<bl.t)return;if(x.t===bl.t)B[B.length-1]=x;else B.push(x);
     const bt=TFM.bucket(x.t,this.cfg.tf);let o=null;for(let i=B.length-1;i>=0&&TFM.bucket(B[i].t,this.cfg.tf)===bt;i--){const y=B[i];if(!o)o={t:bt,o:y.o,h:y.h,l:y.l,c:y.c,v:y.v};else{o.o=y.o;o.h=Math.max(o.h,y.h);o.l=Math.min(o.l,y.l);o.v+=y.v}}x=o}
-   this.apply(x)};
-  s.onclose=()=>{clearTimeout(dead);if(this.sock===s){if(!got)this.wsi++;this.retry=setTimeout(()=>this.ws(),got?3000:500)}}}
+   this.apply(x)}
+ async pollEx(tok){if(document.hidden)return;try{const a=await SRC.exLast(this.src,this.cfg.mkt,this.cfg.sym,this.pl.base);if(tok!==this.tok)return;a.forEach(x=>this.ingest(x))}catch(e){}}
  apply(x){const b=this.b,last=b[b.length-1];if(!last||x.t<last.t)return;const prev=last.c;if(x.t===last.t)b[b.length-1]=x;else b.push(x);
   this.cs.update({time:x.t,open:x.o,high:x.h,low:x.l,close:x.c});this.vs.update(this.vb(x));checkAlerts(this,prev,x.c);
   if(!this.pend)this.pend=setTimeout(()=>{this.pend=0;this.compute()},900)}
@@ -295,11 +308,15 @@ class Cell{
  async refreshExtra(tok){try{const r=await SRC.extraVolume(this.cfg.mkt,this.cfg.sym,this.cfg.tf);if(tok!==this.tok)return;this.xv=r.map;this.xUsed=r.used;this.vs.setData(this.b.map(this.vb));this.legend(null)}catch(e){}}
  async refreshDexLine(tok){try{const st=this.info&&this.info.dex;const top=st?st.top:SRC.matchPairs(await SRC.dexFind(this.cfg.sym),this.cfg.sym,this.b.length?this.b[this.b.length-1].c:undefined)[0];if(!top)return;
   const bars=await SRC.geckoBars({chainId:top.chainId,pairAddress:top.pairAddress},this.cfg.tf);if(tok!==this.tok)return;const m=new Map(bars.map(x=>[x.t,x.c]));this.dexLine=m;this.compute()}catch(e){}}
+ async pollIdx(tok){try{const [ib,need]=this.idxQ,v=await IDX().live(this.cfg.sym,ib,need);if(tok!==this.tok||!v||!this.b.length)return;
+  const b=this.b,L=b[b.length-1],step=this.tsec;if(v.t>L.t&&v.t>=L.t+step){this.load();return}
+  L.c=v.c;L.h=Math.max(L.h,v.c);L.l=Math.min(L.l,v.c);this.cs.update({time:L.t,open:L.o,high:L.h,low:L.l,close:L.c});this.legend(null);this.draw()}catch(e){}}
  async refreshInfo(tok){const c=this.cfg,src=this.src,inf={};
   try{if(src==='dex'){const ps=await SRC.dexSearch(this.pair.pairAddress);inf.pool=ps.find(p=>p.pairAddress===this.pair.pairAddress)||ps[0]||null}
-   else{inf.cex=await SRC.tickers(c.mkt,c.sym);if(src==='mix'){const ref=(inf.cex.Binance||inf.cex.Bybit||inf.cex.OKX||{}).p;inf.dex=await SRC.dexStats(c.sym,ref)}}}catch(e){}
+   else{inf.cex=await SRC.tickers(c.mkt,c.sym);if(this.dexOn){const ref=(inf.cex.Binance||inf.cex.Bybit||inf.cex.OKX||{}).p;inf.dex=await SRC.dexStats(c.sym,ref)}}}catch(e){}
   if(tok!==this.tok)return;this.info=inf;this.renderInfo()}
  renderInfo(){const inf=this.info,el=this.infoEl;if(!inf){el.textContent='';el.hidden=true;return}el.hidden=false;const p=[];
+  if(inf.idx){p.push(`<b>${esc(inf.idx)}</b> ${esc(IDX().name(inf.idx,LANG))}`,`<span class="mute">${esc(t('idx_note'))}</span>`)}
   if(inf.pool){const x=inf.pool;p.push(`<b>${esc(x.baseToken.symbol)}/${esc(x.quoteToken.symbol)}</b> ${esc(SRC.chainName(x.chainId))} · ${esc(x.dexId)}`,`$${pxS(+x.priceUsd)}`,`${esc(t('info_liq'))} ${usdS((x.liquidity||{}).usd||0)}`,`${esc(t('info_vol24'))} ${usdS((x.volume||{}).h24||0)}`)}
   let cexV=0,ref=null;
   if(inf.cex){for(const n of ['Binance','Bybit','OKX']){const v=inf.cex[n];if(!v)continue;if(!ref)ref=v.p;cexV+=v.v;p.push(`${n} <b>${pxS(v.p)}</b>`)}if(cexV)p.push(`CEX ${esc(t('info_vol24'))} ${usdS(cexV)}`)}
@@ -323,7 +340,7 @@ class Cell{
   if(I.bb.on){const p=+I.bb.p||20,m=sma(c,p),d=stdev(c,p,m);band('bb',m,d.map(x=>x==null?N:x*(+I.bb.m||2)),'rgba(66,165,245,.8)')}
   if(I.kc.on){const p=+I.kc.p||20,a=atr(b,10);band('kc',ema(c,p),a.map(x=>x==null?N:x*(+I.kc.m||2)),'rgba(171,71,188,.8)')}
   if(I.vwap.on&&this.tsec<86400)L('vwap',vwap(b),{color:'#ff9800',lineWidth:2});
-  if(this.src==='mix'&&this.dexLine)L('dexl',t.map(x=>this.dexLine.get(x)??N),{color:'#7B61FF',lineWidth:2,lineStyle:2,lastValueVisible:true,title:'DEX'});
+  if(this.dexOn&&this.dexLine)L('dexl',t.map(x=>this.dexLine.get(x)??N),{color:'#7B61FF',lineWidth:2,lineStyle:2,lastValueVisible:true,title:'DEX'});
   for(const k in this.lines)if(!used.has(k)){this.ch.removeSeries(this.lines[k]);delete this.lines[k]}
   this.vs.applyOptions({visible:!!I.vol.on});
   const a14=atr(b,14);this.fvg=I.fvg.on?fvgs(b,a14):null;
@@ -346,7 +363,7 @@ class Cell{
   if(o==='obv'){const a=obv(b);SL('obv',ser(t,a),{color:UP,priceFormat:{type:'volume'}});prim(this.subs.obv,a)}}
  legend(d){const b=this.b;if(!b.length){this.leg.textContent='';return}
   const x=d&&d.open!=null?{o:d.open,h:d.high,l:d.low,c:d.close}:b[b.length-1],f=v=>v.toFixed(this.pr),ch=(x.c-x.o)/x.o*100;
-  const vx=this.xUsed&&this.xUsed.length?` <em title="${esc(t('agg_title'))}">Vol: Binance+${this.xUsed.join('+')}</em>`:'';
+  const s=this.src,vx=this.cfg.mkt==='index'||s==='dex'?'':s==='all'?(this.xUsed&&this.xUsed.length?` <em title="${esc(t('agg_title'))}">Vol: Binance+${this.xUsed.join('+')}</em>`:''):` <em>Vol: ${SRCN[s]}</em>`;
   this.leg.innerHTML=`O <i>${f(x.o)}</i> H <i>${f(x.h)}</i> L <i>${f(x.l)}</i> C <i style="color:${ch>=0?'var(--up)':'var(--dn)'}">${f(x.c)} (${ch>=0?'+':''}${ch.toFixed(2)}%)</i>${vx}`}
  /* координати */
  idxOf(t){const b=this.b,n=b.length,s=this.tsec;if(t>=b[n-1].t)return n-1+(t-b[n-1].t)/s;if(t<=b[0].t)return(t-b[0].t)/s;
@@ -405,8 +422,27 @@ class Cell{
    const yp=Y(P.lo+(P.poc+.5)*P.st);if(yp!=null){g.strokeStyle='#f0b90b';g.setLineDash([4,3]);g.beginPath();g.moveTo(x2??(dir<0?0:x0),yp);g.lineTo(dir<0?x0:x0+len*1.6,yp);g.stroke();g.setLineDash([])}};
   if(S.ind.vp.on){const i0=Math.max(0,Math.floor(r.from)),i1=Math.min(n-1,Math.ceil(r.to));if(i1>i0)prof(profile(b,i0,i1,Math.max(10,Math.min(150,+S.ind.vp.n||48))),W-(this.liq?72:0),W*.2,-1)}
   /* реальні ліквідації з бірж: кружечки на графіку */
-  if(S.ind.rliq.on&&BOOK&&this.src!=='dex'){const t0=b[0].t;for(const e of BOOK.liqFor(this.cfg.sym)){const ts=e.ts/1000;if(ts<t0)continue;const x=X(this.idxOf(ts)),y=Y(e.p);if(y==null||x<0||x>W)continue;
-    const rad=Math.min(16,3+Math.sqrt(e.usd/1e4)*1.4);g.fillStyle=e.side==='long'?`rgba(${LIQ_L},.45)`:`rgba(${LIQ_S},.45)`;g.strokeStyle=e.side==='long'?`rgb(${LIQ_L})`:`rgb(${LIQ_S})`;g.lineWidth=1;g.beginPath();g.arc(x,y,rad,0,7);g.fill();g.stroke()}}
+  this.liqHits=[];
+  if(S.ind.rliq.on&&BOOK&&this.src!=='dex'&&this.cfg.mkt!=='index'){const t0=b[0].t,agg=new Map();
+   // зводимо ліквідації в одну бульбашку на свічку й бік: розмір — сума $, позиція — середньозважена ціна
+   for(const e of BOOK.liqFor(this.cfg.sym)){const ts=e.ts/1000;if(ts<t0)continue;const i=Math.max(0,Math.min(n-1,Math.floor(this.idxOf(ts)+1e-6))),k=i+'|'+e.side;
+    let a=agg.get(k);if(!a)agg.set(k,a={i,side:e.side,usd:0,pq:0,n:0,ex:new Set(),max:0});a.usd+=e.usd;a.pq+=e.p*e.usd;a.n++;a.ex.add(e.ex);a.max=Math.max(a.max,e.usd)}
+   const list=[...agg.values()].sort((p,q)=>q.usd-p.usd);g.save();g.font='600 10.5px Inter,system-ui,sans-serif';
+   for(const a of list.slice().reverse()){const x=X(a.i),py=a.pq/a.usd,y=Y(py);if(y==null||x<-30||x>W+30)continue;
+    const long=a.side==='long',col=long?LIQ_L:LIQ_S,r=Math.max(4.5,Math.min(24,4+Math.sqrt(a.usd/4000)));
+    const gr=g.createRadialGradient(x,y,r*.15,x,y,r);gr.addColorStop(0,`rgba(${col},.55)`);gr.addColorStop(1,`rgba(${col},.18)`);
+    g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill();g.lineWidth=1.25;g.strokeStyle=`rgba(${col},.95)`;g.stroke();
+    this.liqHits.push({x,y,r,a,py})}
+   // підписи для великих (≥ $100K), без накладань
+   const used=[];for(const h of this.liqHits.slice().sort((p,q)=>q.a.usd-p.a.usd)){if(h.a.usd<1e5)continue;const txt=usdS(h.a.usd),tw=g.measureText(txt).width+8,long=h.a.side==='long';
+    const lx=Math.max(2,Math.min(W-tw-2,h.x-tw/2)),ly=long?h.y+h.r+3:h.y-h.r-17;if(used.some(u=>lx<u[0]+u[2]&&lx+tw>u[0]&&Math.abs(ly-u[1])<15))continue;used.push([lx,ly,tw]);
+    g.fillStyle=`rgba(${long?LIQ_L:LIQ_S},.92)`;g.fillRect(lx,ly,tw,14);g.fillStyle='#fff';g.fillText(txt,lx+4,ly+10.5)}
+   // підказка під курсором
+   if(this.hover){const hp=this.hover,h=this.liqHits.find(z=>Math.hypot(z.x-hp.x,z.y-hp.y)<=z.r+3);if(h){const L=[`${t(h.a.side==='long'?'liq_long':'liq_short')}: ${usdS(h.a.usd)}`,`${t('liq_orders',{n:h.a.n})} · ${t('liq_avg')} ${f(h.py)}`,[...h.a.ex].join(', ')];
+     g.font=FONT;const bw=Math.max(...L.map(s=>g.measureText(s).width))+14,bh=L.length*15+8,bx=Math.min(W-bw-4,h.x+h.r+6),by=Math.max(4,Math.min(H-bh-4,h.y-bh/2));
+     g.fillStyle=th().bg;g.globalAlpha=.96;g.fillRect(bx,by,bw,bh);g.globalAlpha=1;g.strokeStyle=`rgb(${h.a.side==='long'?LIQ_L:LIQ_S})`;g.lineWidth=1;g.strokeRect(bx+.5,by+.5,bw-1,bh-1);
+     g.fillStyle=th().txt;L.forEach((s,k)=>g.fillText(s,bx+7,by+16+k*15))}}
+   g.restore()}
   /* стіни зі зведеного стакану — лише на активному графіку */
   if(this.idx===S.active&&BOOK&&S.ind.walls.on){const tg=BOOK.target;if(tg&&tg.sym===this.cfg.sym&&tg.mkt===this.cfg.mkt&&this.src!=='dex'){g.font=FONT;
    for(const wl of BOOK.walls){const y=Y(wl.p);if(y==null)continue;const col=wl.side==='bid'?UP:DN;g.strokeStyle=col;g.globalAlpha=.75;g.lineWidth=Math.min(4,1+wl.usd/2e6);g.setLineDash([2,3]);g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke();g.setLineDash([]);g.globalAlpha=1;
@@ -446,7 +482,7 @@ function hintText(){if(SEL)return t(SEL.kind==='a'?'hint_selected':'hint_sel_d')
 function setHint(){const h=$('#hint'),show=!!SEL||S.tool!=='cursor';h.hidden=!show;h.textContent=show?hintText():'';updDtb()}
 function select(s){SEL=s;setHint();redraw();updDtb()}
 function delItem(s){if(!s)return;if(s.kind==='d'){const D=S.draw[s.key]||[],i=D.indexOf(s.obj);if(i>=0)D.splice(i,1)}else{S.alerts=S.alerts.filter(a=>a!==s.obj);renderAlerts()}save();select(null)}
-function bookTarget(){const c=cells[S.active]||cells[0];if(!c||!BOOK)return;BOOK.setTarget({sym:c.cfg.sym,mkt:c.cfg.mkt,src:c.src})}
+function bookTarget(){const c=cells[S.active]||cells[0];if(!c||!BOOK)return;BOOK.setTarget({sym:c.cfg.sym,mkt:c.cfg.mkt,src:c.cfg.mkt==='index'?'dex':c.src,idx:c.cfg.mkt==='index'})}
 function setActive(i){if(i>=cells.length)i=0;const ch=S.active!==i;S.active=i;if(cells[i]&&$('#chSlot').firstChild!==cells[i].chEl)$('#chSlot').replaceChildren(cells[i].chEl);cells.forEach((c,k)=>{c.el.classList.toggle('act',k===i&&cells.length>1);c.el.title=k===i&&cells.length>1?t('active_t'):''});if(ch){save();bookTarget();redraw()}if(S.sideTab==='watch')renderWatch()}
 function refitSoon(list){requestAnimationFrame(()=>requestAnimationFrame(()=>list.forEach(x=>x.b.length&&x.fit())))}
 function toggleMax(c,off){const g=$('#grid'),on=!off&&!c.el.classList.contains('max');cells.forEach(x=>x.el.classList.remove('max'));g.classList.toggle('maxed',on);if(on){c.el.classList.add('max');setActive(c.idx)}cells.forEach(x=>x.setCompact(S.layout>=8&&!(on&&x===c)));refitSoon(on?[c]:cells);track('maximize_chart',{state:on?'on':'off'})}
@@ -581,6 +617,7 @@ document.addEventListener('pointerdown',e=>{const p=$('#dtbPop');if(!p.hidden&&!
  const up=()=>{if(st){st=null;save()}};grip.addEventListener('pointerup',up);grip.addEventListener('pointercancel',up);
  grip.addEventListener('dblclick',()=>{S.dtb=null;save();placeDtb()})}
 
+
 /* ---------- гарячі клавіші ---------- */
 const typing=()=>/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||'')||document.activeElement?.isContentEditable;
 const anyDialog=()=>!!document.querySelector('dialog[open]');
@@ -652,19 +689,22 @@ $('#syms').innerHTML=SYMS.map(s=>`<option value="${s}">`).join('');
 
 /* ---------- пошук монет (CEX і DEX) ---------- */
 const SR={cell:null,mkt:'spot',tab:'all',q:'',list:{},tick:{},act:0,rows:[],dex:[],dexQ:'',dexT:0};
-async function symList(mkt){if(SR.list[mkt])return SR.list[mkt];const key='tckr_syms_'+mkt;
+const SPOT_Q=['USDT','USDC','FDUSD','BTC','ETH','BNB'];
+async function symList(mkt){if(SR.list[mkt])return SR.list[mkt];if(mkt==='index')return SR.list.index=IDX().LIST.map(x=>[x.id,x.id,'']);const key='tckr_syms2_'+mkt;
  try{const c=JSON.parse(ls.get(key)||'null');if(c&&Date.now()-c.ts<864e5&&c.l.length){return SR.list[mkt]=c.l}}catch(e){}
  let j;if(mkt==='spot'){try{j=await SRC.bn('spot','/exchangeInfo?permissions=SPOT&symbolStatus=TRADING&showPermissionSets=false')}catch(e){j=await SRC.bn('spot','/exchangeInfo')}}
  else j=await SRC.bn('futures','/exchangeInfo');
- const l=j.symbols.filter(s=>s.status==='TRADING'&&s.quoteAsset==='USDT'&&(mkt==='spot'||s.contractType==='PERPETUAL')).map(s=>[s.symbol,s.baseAsset]);
+ const l=j.symbols.filter(s=>s.status==='TRADING'&&(mkt==='spot'?SPOT_Q.includes(s.quoteAsset):s.quoteAsset==='USDT'&&s.contractType==='PERPETUAL')).map(s=>[s.symbol,s.baseAsset,s.quoteAsset]);
  ls.set(key,JSON.stringify({ts:Date.now(),l}));return SR.list[mkt]=l}
 async function tickers(mkt){const c=SR.tick[mkt];if(c&&Date.now()-c.ts<30000)return c.m;
+ if(mkt==='index'){const m=await IDX().snapshot();SR.tick.index={ts:Date.now(),m};return m}
  const j=await SRC.bn(mkt,mkt==='spot'?'/ticker/24hr?type=MINI':'/ticker/24hr'),m={};
- for(const x of j){if(!x.symbol.endsWith('USDT'))continue;const last=+x.lastPrice,open=+x.openPrice;m[x.symbol]={p:last,c:x.priceChangePercent!=null?+x.priceChangePercent:(open?(last-open)/open*100:0),v:+x.quoteVolume||0}}
+ const px={USDT:1,USDC:1,FDUSD:1};for(const x of j)if(['BTCUSDT','ETHUSDT','BNBUSDT'].includes(x.symbol))px[x.symbol.slice(0,-4)]=+x.lastPrice;
+ for(const x of j){const q=SRC.quote(x.symbol),k=px[q];if(!k)continue;const last=+x.lastPrice,open=+x.openPrice;m[x.symbol]={p:last,c:x.priceChangePercent!=null?+x.priceChangePercent:(open?(last-open)/open*100:0),v:(+x.quoteVolume||0)*k}}
  SR.tick[mkt]={ts:Date.now(),m};return m}
 const favKey=(mkt,s)=>mkt+':'+s;
 function openSearch(cell,mode){SR.cell=cell;SR.mode=mode||'chart';SR.mkt=SR.mode==='watch'?'spot':cell.src==='dex'?'dex':cell.cfg.mkt;SR.q='';SR.act=0;const d=$('#symDlg');$('#symQ').value='';
- $('#symMk [data-m=dex]').hidden=SR.mode==='watch';$('#symT').textContent=SR.mode==='watch'?t('wl_title'):t('search_title');
+ $('#symMk [data-m=dex]').hidden=SR.mode==='watch';$('#symMk [data-m=index]').hidden=SR.mode==='watch';$('#symT').textContent=SR.mode==='watch'?t('wl_title'):t('search_title');
  try{d.showModal()}catch(e){d.setAttribute('open','')}setTimeout(()=>$('#symQ').focus(),0);renderSearch();loadSearch()}
 async function loadSearch(){const mkt=SR.mkt;if(mkt==='dex'){renderSearch();return}$('#symMsg').textContent=SR.list[mkt]?'':t('search_loading');
  try{await symList(mkt);if(SR.mkt===mkt)renderSearch();await tickers(mkt);if(SR.mkt===mkt)renderSearch()}
@@ -689,17 +729,17 @@ function renderSearch(){
  $('#symMsg').textContent=rows.length?'':(SR.tab==='fav'&&!q?t('fav_empty'):t('search_empty'));
  box.innerHTML=rows.map(([s,b],i)=>{const x=tk[s],on=fav.has(favKey(SR.mkt,s)),pr=x?pxS(x.p):'—',ch=x?x.c:null;
   return `<li role="option" data-i="${i}" class="${i===SR.act?'act':''}" aria-selected="${i===SR.act}"><button type="button" tabindex="-1" class="star${on?' on':''}" data-s="${esc(s)}" aria-label="${esc(on?t('fav_remove'):t('fav_add'))}" aria-pressed="${on}">${on?'★':'☆'}</button>`+
-  `<span class="nm"><b>${esc(b)}</b><small>/USDT${SR.mkt==='futures'?' · PERP':''}</small></span><span class="pr">${pr}</span><span class="pc ${ch==null?'':ch>=0?'up':'dn'}">${ch==null?'':(ch>=0?'+':'')+ch.toFixed(2)+'%'}</span></li>`}).join('')}
+  `<span class="nm"><b>${esc(b)}</b><small>${SR.mkt==='index'?esc(IDX().name(s,LANG)):'/'+esc(SRC.quote(s))+(SR.mkt==='futures'?' · PERP':'')}</small></span><span class="pr">${SR.mkt==='index'&&x&&x.p!=null?(x.p>1e6?capFmt(x.p):x.p.toFixed(2)+'%'):pr}</span><span class="pc ${ch==null?'':ch>=0?'up':'dn'}">${ch==null?'':(ch>=0?'+':'')+ch.toFixed(2)+'%'}</span></li>`}).join('')}
 function chooseRow(i){const r=SR.rows[i];if(!r)return;if(r[0]==='dex')chooseDex(r[1]);else chooseSym(r[0])}
 function chooseSym(s){const c=SR.cell;$('#symDlg').close();if(SR.mode==='watch'){if(s)wlAdd(s,SR.mkt);return}if(!c||!s)return;const changed=s!==c.cfg.sym||SR.mkt!==c.cfg.mkt||c.cfg.src==='dex';
- c.cfg.sym=s;c.cfg.mkt=SR.mkt;if(c.cfg.src==='dex')c.cfg.src='cex';c.cfg.dex=null;save();if(changed){track('select_symbol',{symbol:s,market_type:SR.mkt});c.load()}}
+ c.cfg.sym=s;c.cfg.mkt=SR.mkt;if(c.cfg.src==='dex')c.cfg.src='all';c.cfg.dex=null;save();if(changed){track('select_symbol',{symbol:s,market_type:SR.mkt});c.load()}}
 function chooseDex(p){const c=SR.cell;$('#symDlg').close();if(!c)return;const bs=String(p.baseToken.symbol).toUpperCase().replace(/[^A-Z0-9]/g,'')||'DEX';
  c.cfg.mkt='spot';c.cfg.src='dex';c.cfg.sym=bs+'USDT';c.cfg.dex={chainId:p.chainId,pairAddress:p.pairAddress,base:p.baseToken.symbol,quote:p.quoteToken.symbol,dexId:p.dexId};save();
  track('select_symbol',{symbol:c.cfg.sym,market_type:'dex',chain:p.chainId});c.load()}
 $('#symQ').addEventListener('input',e=>{SR.q=e.target.value;SR.act=0;if(SR.mkt==='dex')dexQuery();else renderSearch()});
 $('#symQ').addEventListener('keydown',e=>{const n=SR.rows.length;
  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!n)return;SR.act=(SR.act+(e.key==='ArrowDown'?1:-1)+n)%n;renderSearch();$('#symList li.act')?.scrollIntoView({block:'nearest'})}
- else if(e.key==='Enter'){e.preventDefault();if(n)chooseRow(SR.act);else if(SR.mkt!=='dex'){const q=SR.q.toUpperCase().replace(/[^A-Z0-9]/g,'');if(q.endsWith('USDT'))chooseSym(q)}}});
+ else if(e.key==='Enter'){e.preventDefault();if(n)chooseRow(SR.act);else if(SR.mkt!=='dex'){const q=SR.q.toUpperCase().replace(/[^A-Z0-9]/g,'');if(SPOT_Q.some(x=>q.endsWith(x)))chooseSym(q)}}});
 $('#symList').addEventListener('click',e=>{const st=e.target.closest('.star');if(st){const k=favKey(SR.mkt,st.dataset.s),i=S.fav.indexOf(k);if(i>=0)S.fav.splice(i,1);else S.fav.push(k);save();renderSearch();$('#symQ').focus();return}
  const li=e.target.closest('li');if(li)chooseRow(+li.dataset.i)});
 $$('#symMk button').forEach(b=>b.onclick=()=>{SR.mkt=b.dataset.m;SR.act=0;if(SR.mkt==='dex')dexQuery();renderSearch();loadSearch();$('#symQ').focus()});
@@ -727,9 +767,20 @@ function runGeo(){if(!DET||DET.src!=='geo'||consent()!=='granted'||ls.get('tckr_
 
 
 /* ---------- дата під курсором: «Tue 02 Apr '24 03:00» (UTC, як мітки на осі) ---------- */
-function fmtCross(x,tsec){const d=new Date((typeof x==='number'?x:Date.UTC(x.year,x.month-1,x.day)/1000)*1000),loc=LANG==='uk'?'uk-UA':'en-GB',o={timeZone:'UTC'};
- const wd=d.toLocaleDateString(loc,{...o,weekday:'short'}).replace('.',''),mo=d.toLocaleDateString(loc,{...o,month:'short'}).replace('.',''),dd=String(d.getUTCDate()).padStart(2,'0'),yy=String(d.getUTCFullYear()).slice(2);
- const day=`${wd[0].toUpperCase()+wd.slice(1)} ${dd} ${mo} '${yy}`;return tsec>=86400?day:`${day} ${String(d.getUTCHours()).padStart(2,'0')}:${String(d.getUTCMinutes()).padStart(2,'0')}`}
+/* часовий пояс графіка: свічки ≥ 1D лишаються в UTC (як у бірж і TradingView), внутрішньоденні мітки — у вибраному поясі */
+const TZS=['UTC','Pacific/Honolulu','America/Anchorage','America/Los_Angeles','America/Denver','America/Chicago','America/New_York','America/Toronto','America/Sao_Paulo','Europe/London','Europe/Lisbon','Europe/Berlin','Europe/Paris','Europe/Warsaw','Europe/Bratislava','Europe/Kyiv','Europe/Istanbul','Europe/Moscow','Asia/Dubai','Asia/Kolkata','Asia/Bangkok','Asia/Singapore','Asia/Hong_Kong','Asia/Shanghai','Asia/Tokyo','Asia/Seoul','Australia/Sydney','Pacific/Auckland'];
+const localTz=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'}catch(e){return 'UTC'}};
+const tzName=()=>!S.tz||S.tz==='local'?localTz():S.tz;
+const tzOff=(tz,d=new Date())=>{try{const p=new Intl.DateTimeFormat('en-US',{timeZone:tz,timeZoneName:'shortOffset'}).formatToParts(d).find(x=>x.type==='timeZoneName');return (p?p.value:'GMT').replace('GMT','UTC').replace(/^UTC$/,'UTC')}catch(e){return 'UTC'}};
+const tzCity=tz=>tz==='UTC'?'UTC':tz.split('/').pop().replace(/_/g,' ');
+const tparts=(d,tz)=>{const o={};new Intl.DateTimeFormat('en-GB',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(d).forEach(p=>o[p.type]=p.value);return o};
+function fmtTick(x,type,tsec){const d=new Date((typeof x==='number'?x:Date.UTC(x.year,x.month-1,x.day)/1000)*1000),loc=LANG==='uk'?'uk-UA':'en-GB';
+ const tz=tsec>=86400?'UTC':tzName(),p=tparts(d,tz);
+ if(type===0)return p.year;if(type===1)return d.toLocaleDateString(loc,{timeZone:tz,month:'short'}).replace('.','');if(type===2)return String(+p.day);
+ return type===4?`${p.hour}:${p.minute}:${p.second}`:`${p.hour}:${p.minute}`}
+function fmtCross(x,tsec){const d=new Date((typeof x==='number'?x:Date.UTC(x.year,x.month-1,x.day)/1000)*1000),loc=LANG==='uk'?'uk-UA':'en-GB',tz=tsec>=86400?'UTC':tzName(),o={timeZone:tz},p=tparts(d,tz);
+ const wd=d.toLocaleDateString(loc,{...o,weekday:'short'}).replace('.',''),mo=d.toLocaleDateString(loc,{...o,month:'short'}).replace('.',''),dd=p.day,yy=p.year.slice(2);
+ const day=`${wd[0].toUpperCase()+wd.slice(1)} ${dd} ${mo} '${yy}`;return tsec>=86400?day:`${day} ${p.hour}:${p.minute}`}
 
 /* ---------- вікно алертів ---------- */
 function openAlerts(on){const p=$('#alertsPop');p.hidden=!on;$('#alertsBtn').setAttribute('aria-expanded',on);if(on){const r=$('#alertsBtn').getBoundingClientRect();p.style.left=(r.right+6)+'px';p.style.top=Math.max(8,Math.min(r.top,innerHeight-p.offsetHeight-8))+'px'}}
@@ -739,7 +790,8 @@ document.addEventListener('pointerdown',e=>{const p=$('#alertsPop');if(!p.hidden
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#alertsPop').hidden){openAlerts(false)}});
 
 /* ---------- Watchlist: живі ціни через miniTicker Binance ---------- */
-const WL={q:new Map(),socks:{},dirty:false,key:''};
+const WL={q:new Map(),open:new Map(),socks:{},dirty:false,key:'',day:''};
+const utcDay=()=>new Date().toISOString().slice(0,10);
 const COIN={BTC:'#F7931A',ETH:'#627EEA',SOL:'#9945FF',XRP:'#23292F',BNB:'#F3BA2F',DOGE:'#C2A633',ADA:'#0033AD',TON:'#0098EA',LTC:'#345D9D',AVAX:'#E84142',LINK:'#2A5ADA',TRX:'#EB0029',DOT:'#E6007A',SUI:'#4DA2FF',PEPE:'#3D8130',EUR:'#003399'};
 const coinCol=b=>{if(COIN[b])return COIN[b];let h=0;for(const ch of b)h=(h*31+ch.charCodeAt(0))%360;return `hsl(${h} 55% 42%)`};
 const wkey=w=>w.mkt+':'+w.sym;
@@ -748,19 +800,22 @@ function wlConnect(){const k=S.watch.map(wkey).sort().join(',');if(k===WL.key)re
  for(const mkt of ['spot','futures']){const syms=S.watch.filter(w=>w.mkt===mkt).map(w=>w.sym);if(!syms.length)continue;
   const base=mkt==='spot'?'wss://stream.binance.com:9443/stream?streams=':'wss://fstream.binance.com/market/stream?streams=';
   const open=()=>{const s=new WebSocket(base+syms.map(x=>x.toLowerCase()+'@miniTicker').join('/'));WL.socks[mkt]=s;
-   s.onmessage=e=>{try{const d=JSON.parse(e.data).data;if(d&&d.s){WL.q.set(mkt+':'+d.s,{c:+d.c,o:+d.o});WL.dirty=true}}catch(_){}};
+   s.onmessage=e=>{try{const d=JSON.parse(e.data).data;if(d&&d.s){const k=mkt+':'+d.s,op=WL.open.get(k);WL.q.set(k,{c:+d.c,o:op!=null?op:NaN});WL.dirty=true}}catch(_){}};
    s.onclose=()=>{if(WL.socks[mkt]===s)setTimeout(()=>{if(WL.socks[mkt]===s)open()},3000)}};open();
   // перше заповнення, поки потік не надіслав даних
-  Promise.allSettled(syms.map(x=>SRC.bn(mkt,`/ticker/24hr?symbol=${x}`))).then(rs=>{rs.forEach((r,i)=>{if(r.status==='fulfilled'&&!WL.q.has(mkt+':'+syms[i]))WL.q.set(mkt+':'+syms[i],{c:+r.value.lastPrice,o:+r.value.openPrice})});renderWatch()})}}
+  wlOpens(mkt,syms)}}
+// зміна як на TradingView і в денних свічках бірж: від відкриття поточного дня (00:00 UTC), а не за ковзні 24 год
+function wlOpens(mkt,syms){WL.day=utcDay();Promise.allSettled(syms.map(x=>SRC.bn(mkt,`/klines?symbol=${x}&interval=1d&limit=1`))).then(rs=>{rs.forEach((r,i)=>{if(r.status!=='fulfilled'||!r.value[0])return;const k=mkt+':'+syms[i],o=+r.value[0][1],c=+r.value[0][4];WL.open.set(k,o);const q=WL.q.get(k);WL.q.set(k,{c:q&&isFinite(q.c)?q.c:c,o})});renderWatch()})}
+setInterval(()=>{if(WL.day&&utcDay()!==WL.day){for(const mkt of ['spot','futures']){const syms=S.watch.filter(w=>w.mkt===mkt).map(w=>w.sym);if(syms.length)wlOpens(mkt,syms)}}},60000);
 function renderWatch(){const box=$('#wlBody');if(!box)return;const c=cells[S.active],ak=c?c.cfg.mkt+':'+c.cfg.sym:'';
  if(!S.watch.length){box.innerHTML=`<p class="note">${esc(t('wl_empty'))}</p>`;return}
- box.innerHTML=S.watch.map((w,i)=>{const q=WL.q.get(wkey(w)),b=SRC.base(w.sym),ch=q?q.c-q.o:null,pc=q&&q.o?ch/q.o*100:null,cls=ch==null?'':ch>=0?'up':'dn',d=q?prec(q.c):2;
+ box.innerHTML=S.watch.map((w,i)=>{const q=WL.q.get(wkey(w)),b=SRC.base(w.sym),ok=q&&isFinite(q.o)&&q.o>0,ch=ok?q.c-q.o:null,pc=ok?ch/q.o*100:null,cls=ch==null?'':ch>=0?'up':'dn',d=q?prec(q.c):2;
   return `<div class="wr${wkey(w)===ak&&c.src!=='dex'?' act':''}" role="listitem" tabindex="0" data-i="${i}"><span class="sy"><i class="coin" style="background:${coinCol(b)}">${esc(b.slice(0,1))}</i><b title="${esc(w.sym)}">${esc(w.sym)}</b>${w.mkt==='futures'?'<small>PERP</small>':''}</span>`+
   `<span>${q?q.c.toFixed(d):'—'}</span><span class="${cls}">${ch==null?'':(ch>=0?'+':'')+ch.toFixed(d)}</span><span class="${cls}">${pc==null?'':(pc>=0?'+':'')+pc.toFixed(2)+'%'}</span>`+
   `<button type="button" class="rm" data-rm="${i}" aria-label="${esc(t('wl_rm'))}" title="${esc(t('wl_rm'))}">×</button></div>`}).join('')}
 setInterval(()=>{if(WL.dirty&&S.sideTab==='watch'){WL.dirty=false;renderWatch()}},500);
 function wlOpen(i){const w=S.watch[i],c=cells[S.active];if(!w||!c)return;const same=c.cfg.sym===w.sym&&c.cfg.mkt===w.mkt&&c.src!=='dex';if(same)return;
- c.cfg.sym=w.sym;c.cfg.mkt=w.mkt;if(c.cfg.src==='dex')c.cfg.src='cex';c.cfg.dex=null;save();track('select_symbol',{symbol:w.sym,market_type:w.mkt,source:'watchlist'});c.load();renderWatch()}
+ c.cfg.sym=w.sym;c.cfg.mkt=w.mkt;if(c.cfg.src==='dex')c.cfg.src='all';c.cfg.dex=null;save();track('select_symbol',{symbol:w.sym,market_type:w.mkt,source:'watchlist'});c.load();renderWatch()}
 $('#wlBody').addEventListener('click',e=>{const rm=e.target.closest('[data-rm]');if(rm){S.watch.splice(+rm.dataset.rm,1);save();wlConnect();renderWatch();return}const r=e.target.closest('.wr');if(r)wlOpen(+r.dataset.i)});
 $('#wlBody').addEventListener('keydown',e=>{const r=e.target.closest('.wr');if(!r)return;if(e.key==='Enter'){wlOpen(+r.dataset.i)}else if(e.key==='Delete'){e.stopPropagation();S.watch.splice(+r.dataset.i,1);save();wlConnect();renderWatch()}});
 $('#wlAdd').onclick=()=>openSearch(cells[S.active]||cells[0],'watch');
@@ -796,5 +851,16 @@ if(!consent())showCookie(true);else runGeo();
 if(LC&&TFM&&SRC){BOOK&&BOOK.init({t,track,step:S.ind.walls.s,onStep:()=>{S.ind.walls.s=BOOK.step;save();syncStepSel()},onWalls:()=>{const c=cells[S.active];c&&c.draw()},onLiq:sym=>{if(!S.ind.rliq.on)return;cells.forEach(c=>{if(c.cfg.sym===sym&&!c.lq){c.lq=setTimeout(()=>{c.lq=0;c.draw()},500)}})}});
  layout();setTool(S.tool==='measure'?'cursor':S.tool);setMagnet(!!S.magnet)}
 else $('#grid').textContent=t('lib_fail');
+/* ---------- годинник і часовий пояс (як на TradingView) ---------- */
+function tzLabel(tz){return `${tzCity(tz)} (${tzOff(tz)})`}
+function tickClock(){const tz=tzName(),p=tparts(new Date(),tz);$('#tzBtn').innerHTML=`<b>${p.hour}:${p.minute}:${p.second}</b> <span>${esc(tzOff(tz))}</span><svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg>`;$('#tzBtn').title=t('tz_title')+': '+tzLabel(tz)}
+function renderTzMenu(){const cur=S.tz||'local',lt=localTz(),items=[['local',`${t('tz_local')} — ${tzLabel(lt)}`],...TZS.map(z=>[z,tzLabel(z)])];
+ $('#tzMenu').innerHTML=`<div class="tzh">${esc(t('tz_title'))}</div>`+items.map(([v,l])=>`<button type="button" role="menuitemradio" aria-checked="${v===cur}" class="${v===cur?'on':''}" data-tz="${esc(v)}">${esc(l)}</button>`).join('')+`<p class="tzn">${esc(t('tz_note'))}</p>`}
+function setTz(v){S.tz=v;save();cells.forEach(c=>{c.applyTz&&c.applyTz();c.draw()});tickClock();track('timezone_change',{tz:v==='local'?'local':v})}
+$('#tzBtn').onclick=e=>{e.stopPropagation();const m=$('#tzMenu');if(!m.hidden){m.hidden=true;return}renderTzMenu();m.hidden=false;const r=$('#tzBtn').getBoundingClientRect();m.style.right=(innerWidth-r.right)+'px';m.style.bottom=(innerHeight-r.top+4)+'px';const on=m.querySelector('.on');on&&on.scrollIntoView({block:'center'})};
+$('#tzMenu').onclick=e=>{const b=e.target.closest('[data-tz]');if(!b)return;$('#tzMenu').hidden=true;setTz(b.dataset.tz)};
+document.addEventListener('pointerdown',e=>{const m=$('#tzMenu');if(!m.hidden&&!e.target.closest('#tzMenu,#tzBtn'))m.hidden=true});
+tickClock();setInterval(tickClock,1000);
 TK.app={get S(){return S},save,toast,t,applyLang,get LANG(){return LANG},dlgOpen,track,setLang:l=>setLang(l,'user'),consent,grant,deny,showCookie};
 }
+

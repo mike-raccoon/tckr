@@ -7,7 +7,11 @@
     if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
     return r.json();
   }
-  const base = sym => String(sym).replace(/USDT$/, '');
+  // котирувальні валюти Binance Spot, які показуємо (порядок важливий: довші першими)
+  const QUOTE_RE = /(FDUSD|USDT|USDC|BTC|ETH|BNB)$/;
+  const quote = sym => { const m = String(sym).match(QUOTE_RE); return m && m[1] !== String(sym) ? m[1] : 'USDT'; };
+  const base = sym => { const s = String(sym), q = quote(s); return s.endsWith(q) && s.length > q.length ? s.slice(0, -q.length) : s; };
+  const isUsd = sym => /(USDT|USDC|FDUSD)$/.test(String(sym));
 
   /* ---------- Binance ---------- */
   const BN = { spot: ['https://api.binance.com/api/v3', 'https://data-api.binance.vision/api/v3'], futures: ['https://fapi.binance.com/fapi/v1'] };
@@ -31,7 +35,7 @@
 
   /* ---------- Bybit ---------- */
   const BY = { '1m': '1', '3m': '3', '5m': '5', '15m': '15', '30m': '30', '1h': '60', '2h': '120', '4h': '240', '6h': '360', '12h': '720', '1D': 'D', '1W': 'W', '1M': 'M' };
-  const BYS = { '1m': 60, '3m': 180, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '2h': 7200, '4h': 14400, '6h': 21600, '12h': 43200, '1D': 86400, '1W': 604800 };
+  const BYS = { '1m': 60, '3m': 180, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '2h': 7200, '4h': 14400, '6h': 21600, '12h': 43200, '1D': 86400, '1W': 604800, '1M': 2592000 };
   const byCat = mkt => (mkt === 'futures' ? 'linear' : 'spot');
   async function bybitVol(mkt, sym, tfStr) {
     const pl = TF.plan(tfStr, BYS);
@@ -43,9 +47,9 @@
 
   /* ---------- OKX ---------- */
   const OK = { '1m': '1m', '3m': '3m', '5m': '5m', '15m': '15m', '30m': '30m', '1h': '1H', '2h': '2H', '4h': '4H', '6h': '6Hutc', '12h': '12Hutc', '1D': '1Dutc', '1W': '1Wutc', '1M': '1Mutc' };
-  const okInst = (sym, mkt) => `${base(sym)}-USDT${mkt === 'futures' ? '-SWAP' : ''}`;
+  const okInst = (sym, mkt) => `${base(sym)}-${mkt === 'futures' ? 'USDT' : quote(sym)}${mkt === 'futures' ? '-SWAP' : ''}`;
   async function okxVol(mkt, sym, tfStr) {
-    if (!/USDT$/.test(sym)) return null;
+    if (mkt === 'futures' && !/USDT$/.test(sym)) return null;
     const pl = TF.plan(tfStr, BYS);
     const d = await j(`https://www.okx.com/api/v5/market/candles?instId=${okInst(sym, mkt)}&bar=${OK[pl.base]}&limit=300`);
     if (d.code !== '0') return null;
@@ -62,6 +66,47 @@
     for (const x of d.data || []) if (x.settleCcy === 'USDT') m[x.instId] = +x.ctVal;
     try { localStorage.setItem('tckr_okct', JSON.stringify({ ts: Date.now(), m })); } catch (e) {}
     return (okCt = m);
+  }
+
+  // повні свічки окремої біржі (Bybit / OKX): базові свічки + план ресемплінгу
+  const okRow = (k, mkt) => ({ t: +k[0] / 1000, o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +(mkt === 'futures' ? k[6] : k[5]) });
+  async function exBars(ex, mkt, sym, tfStr, need) {
+    const pl = TF.plan(tfStr, BYS);
+    let out = [];
+    if (ex === 'bybit') {
+      let end = null;
+      for (let p = 0; p < 6 && out.length < need; p++) {
+        const d = await j(`https://api.bybit.com/v5/market/kline?category=${byCat(mkt)}&symbol=${encodeURIComponent(sym)}&interval=${BY[pl.base]}&limit=1000` + (end ? `&end=${end}` : ''));
+        if (d.retCode !== 0 || !d.result) throw new Error(d.retMsg || 'Bybit');
+        const a = d.result.list || [];
+        if (!a.length) break;
+        out = a.map(k => ({ t: +k[0] / 1000, o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5] })).reverse().filter(x => !out.length || x.t < out[0].t).concat(out);
+        if (a.length < 1000) break;
+        end = +a[a.length - 1][0] - 1;
+      }
+    } else if (ex === 'okx') {
+      const inst = okInst(sym, mkt);
+      let after = null;
+      for (let p = 0; p < 10 && out.length < need; p++) {
+        const path = p ? 'history-candles' : 'candles', lim = p ? 100 : 300;
+        const d = await j(`https://www.okx.com/api/v5/market/${path}?instId=${inst}&bar=${OK[pl.base]}&limit=${lim}` + (after ? `&after=${after}` : ''));
+        if (d.code !== '0') throw new Error(d.msg || 'OKX');
+        const a = d.data || [];
+        if (!a.length) break;
+        out = a.map(k => okRow(k, mkt)).reverse().filter(x => !out.length || x.t < out[0].t).concat(out);
+        after = a[a.length - 1][0];
+      }
+    }
+    return { pl, bars: out };
+  }
+  // останні базові свічки для оновлення в реальному часі
+  async function exLast(ex, mkt, sym, base) {
+    if (ex === 'bybit') {
+      const d = await j(`https://api.bybit.com/v5/market/kline?category=${byCat(mkt)}&symbol=${encodeURIComponent(sym)}&interval=${BY[base]}&limit=2`);
+      return (d.result.list || []).map(k => ({ t: +k[0] / 1000, o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5] })).reverse();
+    }
+    const d = await j(`https://www.okx.com/api/v5/market/candles?instId=${okInst(sym, mkt)}&bar=${OK[base]}&limit=2`);
+    return (d.data || []).map(k => okRow(k, mkt)).reverse();
   }
 
   // додатковий обсяг з Bybit і OKX: Map(час свічки → обсяг у базовій монеті)
@@ -148,5 +193,5 @@
   }
   const chainName = id => ({ ethereum: 'Ethereum', solana: 'Solana', base: 'Base', arbitrum: 'Arbitrum', bsc: 'BSC' }[id] || id);
 
-  T.src = { binanceBars, bn, extraVolume, tickers, books, okxCtVal, dexSearch, dexFind, matchPairs, dexStats, geckoBars, chainName, base, CH };
+  T.src = { binanceBars, exBars, exLast, bn, extraVolume, tickers, books, okxCtVal, dexSearch, dexFind, matchPairs, dexStats, geckoBars, chainName, base, quote, isUsd, CH };
 })();

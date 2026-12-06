@@ -38,7 +38,9 @@
   }
   let view = null;
   function compute() {
-    const ex = Object.keys(raw || {});
+    const EXN = { binance: 'Binance', bybit: 'Bybit', okx: 'OKX' };
+    let ex = Object.keys(raw || {});
+    if (target && EXN[target.src]) ex = ex.filter(n => n === EXN[target.src]);
     if (!ex.length) { view = null; walls = []; onWalls(); return render(); }
     let bb = 0, ba = Infinity;
     for (const n of ex) { const r = raw[n]; if (r.bids[0]) bb = Math.max(bb, r.bids[0][0]); if (r.asks[0]) ba = Math.min(ba, r.asks[0][0]); }
@@ -71,7 +73,7 @@
     const box = $('#bookBody'); if (!box) return;
     if (!target) { box.innerHTML = ''; return; }
     $('#bookSym').textContent = `${target.sym} · ${target.mkt === 'futures' ? 'PERP' : 'SPOT'}`;
-    if (target.src === 'dex') { box.innerHTML = `<p class="note">${esc(t('book_dex'))}</p>`; $('#bookStep').innerHTML = ''; return; }
+    if (target.src === 'dex') { box.innerHTML = `<p class="note">${esc(t(target.idx ? 'book_idx' : 'book_dex'))}</p>`; $('#bookStep').innerHTML = ''; return; }
     if (!view) { box.innerHTML = `<p class="note">${esc(t(raw ? 'book_none' : 'book_loading'))}</p>`; return; }
     const v = view, d = dec(v.step), N = 14;
     const sel = $('#bookStep');
