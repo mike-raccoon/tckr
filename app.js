@@ -152,7 +152,7 @@ class Cell{
   const hd=this.chEl=document.createElement('div');hd.className='ch';
   hd.innerHTML=`<button class="symb" type="button"><b></b><small></small></button>`+
    `<div class="seg mk" role="group"><button type="button" data-m="spot"></button><button type="button" data-m="futures"></button></div>`+
-   `<div class="seg srcs" role="group"><button type="button" data-s="all"></button><button type="button" data-s="binance"></button><button type="button" data-s="bybit"></button><button type="button" data-s="okx"></button><button type="button" data-s="dex"></button></div><select class="srcSel"></select>`+
+   `<div class="seg srcs" role="group"><button type="button" data-s="all"></button><button type="button" data-s="binance"></button><button type="button" data-s="bybit"></button><button type="button" data-s="okx"></button></div><select class="srcSel"></select><label class="dexT"><input type="checkbox"><span>DEX</span></label>`+
    `<div class="tfs"></div><button type="button" class="tfm" aria-haspopup="menu">▾</button>`+
    `<select class="osc"></select>`;
   el.innerHTML=`<div class="info"></div>`+
@@ -167,6 +167,7 @@ class Cell{
     track('select_symbol',{symbol:this.cfg.sym,market_type:m});this.load()});
   this.setSrc=s=>{if(s===this.cfg.src)return;this.cfg.src=s;if(s!=='dex')this.cfg.dex=null;save();track('select_source',{symbol:this.cfg.sym,source:s});this.load()};
   hd.querySelectorAll('.srcs button').forEach(bt=>bt.onclick=()=>this.setSrc(bt.dataset.s));hd.querySelector('.srcSel').onchange=e=>this.setSrc(e.target.value);
+  hd.querySelector('.dexT input').onchange=e=>{const on=e.target.checked;if(this.src==='dex'&&!on){this.cfg.src='all';this.cfg.dex=null}else this.cfg.dx=on;save();track('toggle_dex',{symbol:this.cfg.sym,on});this.load()};
   this.tfsEl.addEventListener('click',e=>{const b=e.target.closest('button[data-tf]');if(b)this.setTf(b.dataset.tf)});
   q('.tfm').onclick=e=>openTfMenu(this,e.currentTarget);
   this.oscSel.onchange=()=>{this.cfg.osc=this.oscSel.value;save();this.resetSub();this.compute()};
@@ -244,7 +245,7 @@ class Cell{
   this.ch.applyOptions({layout:{fontSize:on?10:11},rightPriceScale:{minimumWidth:on?60:78}});this.sc.applyOptions({layout:{fontSize:on?10:11},rightPriceScale:{minimumWidth:on?60:78}});
   this.resetSub();if(this.b.length){this.compute();this.fit()}this.updRt();this.draw()}
  get src(){const c=this.cfg;if(c.mkt==='index')return 'all';if(c.src==='dex'&&(c.mkt!=='spot'||!SRC.isUsd(c.sym)))return 'all';return SRCS.includes(c.src)?c.src:'all'}
- get dexOn(){const c=this.cfg;return this.src==='all'&&c.mkt==='spot'&&SRC.isUsd(c.sym)}
+ get dexOn(){const c=this.cfg;return this.src!=='dex'&&c.dx!==false&&c.mkt==='spot'&&SRC.isUsd(c.sym)}
  get tsec(){return TFM.sec(this.cfg.tf)}
  /* «+» біля ціни: горизонтальна лінія в один клік (на телефоні — після довгого тапу) */
  plus(pt){const b=this.addEl;if(!b)return;clearTimeout(this.plT);
@@ -265,7 +266,8 @@ class Cell{
   this.symBtn.querySelector('b').textContent=dex?dex.base:c.sym;this.symBtn.querySelector('small').textContent=dex?SRC.chainName(dex.chainId):this.src==='dex'?'DEX':MK[c.mkt].tag;this.symBtn.title=t('sym_btn_title');
   const mk=this.$q('.mk');mk.hidden=c.mkt==='index';mk.setAttribute('aria-label',t('mkt_aria'));mk.querySelectorAll('button').forEach(b=>{b.innerHTML=`<span class="mkl">${esc(t('mkt_'+b.dataset.m))}</span><span class="mks">${b.dataset.m==='spot'?'S':'F'}</span>`;b.title=t('mkt_'+b.dataset.m);b.classList.toggle('on',b.dataset.m===c.mkt)});
   const sr=this.$q('.srcs'),dexOk=c.mkt==='spot'&&SRC.isUsd(c.sym);sr.hidden=c.mkt==='index';sr.setAttribute('aria-label',t('src_aria'));sr.querySelectorAll('button').forEach(b=>{const s=b.dataset.s;b.textContent=SRCN[s]||t('src_'+s);b.title=t('src_t_'+(s==='all'||s==='dex'?s:'ex'),{ex:SRCN[s]});b.hidden=s==='dex'&&!dexOk;b.classList.toggle('on',s===this.src)});
-  {const ss=this.$q('.srcSel');ss.hidden=c.mkt==='index';ss.setAttribute('aria-label',t('src_aria'));ss.innerHTML=SRCS.filter(s=>s!=='dex'||dexOk).map(s=>`<option value="${s}">${esc(SRCN[s]||t('src_'+s))}</option>`).join('');ss.value=this.src}
+  {const dt=this.$q('.dexT'),di=dt.querySelector('input');dt.hidden=!dexOk&&this.src!=='dex';di.checked=this.src==='dex'||c.dx!==false;dt.title=t('dex_toggle');
+   const ss=this.$q('.srcSel');ss.hidden=c.mkt==='index';ss.setAttribute('aria-label',t('src_aria'));ss.innerHTML=SRCS.filter(s=>s!=='dex'||this.src==='dex').map(s=>`<option value="${s}">${esc(SRCN[s]||t('src_'+s))}</option>`).join('');ss.value=this.src}
   this.renderTfs();this.$q('.tfm').title=t('tf_menu');this.$q('.tfm').setAttribute('aria-label',t('tf_menu'));
   this.oscSel.setAttribute('aria-label',t('osc_aria'));this.oscSel.innerHTML=OSC.map(k=>`<option value="${k}">${esc(OSCN[k]||t('osc_none'))}</option>`).join('');this.oscSel.value=c.osc;
   this.rtBtn.title=t('rt_btn');this.rtBtn.setAttribute('aria-label',t('rt_btn'));
