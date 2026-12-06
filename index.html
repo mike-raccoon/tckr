@@ -19,7 +19,7 @@ try{if(localStorage.getItem('tckr_consent')==='granted'){gtag('consent','update'
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preload" href="/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/fonts/inter.css?v=20261206u">
+<link rel="stylesheet" href="/fonts/inter.css?v=20261206w">
 <title>tckr.trade — Free Crypto Trading Terminal &amp; Multi-Charting Tool</title>
 <meta name="description" content="Free multi-exchange crypto charting terminal and TradingView alternative: Binance, Bybit, OKX and DEX charts, Spot and Futures, up to 16 charts on one screen, market indices (TOTAL, BTC.D), price and RSI alerts, volume profile and liquidations.">
 <meta name="keywords" content="free crypto charting terminal, multi-exchange crypto charts, TradingView alternative, Binance Bybit OKX charts, crypto market indices, BTC dominance, fear and greed index, multi-chart layout, RSI alerts, price alerts, aggregated order book, liquidations feed, DEX charts, volume profile, crypto terminal">
@@ -207,6 +207,21 @@ dialog.dlg::backdrop{background:rgba(10,10,10,.45)}
 .wr .up{color:var(--up)}.wr .dn{color:var(--dn)}
 .wr .rm{position:absolute;right:2px;top:7px;width:22px;height:22px;padding:0;display:none;font-size:13px;background:var(--bg)}.wr:hover .rm,.wr:focus-within .rm{display:block}
 #wlBody .note{padding:12px}
+.wl-act{display:flex;gap:4px}#wlGrp svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linejoin:round}
+.dh{display:inline-grid;place-items:center;width:12px;height:22px;flex:none;cursor:grab;touch-action:none;color:var(--mute);opacity:0;margin-left:-4px}
+.dh svg{width:6px;height:12px;fill:currentColor}
+.wr:hover .dh,.wg:hover .dh,.wr:focus-within .dh{opacity:1}
+@media (pointer:coarse){.dh{opacity:.55;width:20px}}
+.wr .sy b em{font-style:normal;font-weight:400;color:var(--mute);font-size:10.5px}
+.wg{display:flex;align-items:center;gap:6px;height:32px;padding:0 6px 0 8px;background:var(--panel);border-bottom:1px solid var(--line);font-size:11px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;user-select:none}
+.wg .gnm{font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wg .gc{color:var(--mute);font-weight:600;letter-spacing:0}
+.wg .gtg{width:18px;height:22px;padding:0;border:0;background:transparent;font-size:11px;color:var(--mute)}
+.wg .gb{width:22px;height:22px;padding:0;border:0;background:transparent;color:var(--mute);font-size:13px;opacity:0}
+.wg:hover .gb,.wg:focus-within .gb{opacity:1}@media (pointer:coarse){.wg .gb{opacity:1}}
+.wg .gin{flex:1;height:24px;font-size:12px;padding:0 6px;text-transform:none;letter-spacing:0}
+#wlBody .drag{opacity:.45}#wlBody .dropb{box-shadow:inset 0 2px 0 var(--ink)}#wlBody .dropa{box-shadow:inset 0 -2px 0 var(--ink)}
+.wadd{width:28px;padding:0;margin-left:-1px;font-size:15px;color:var(--mute)}.wadd.on{color:var(--ink);font-weight:700}
 @media (max-width:900px){#app{grid-template-columns:48px minmax(0,1fr) 0}#side{display:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* v2: single top bar */
@@ -484,7 +499,7 @@ body.m-acct #mAcctSheet{display:block;position:fixed;left:0;right:0;bottom:var(-
     <p class="note" data-i18n="liq_note">Live from Binance Futures, Bybit and OKX.</p>
   </div>
   <div class="pane wl" data-pane="watch" role="tabpanel" hidden>
-    <div class="wl-top"><b data-i18n="tab_watch">Watchlist</b><button type="button" id="wlAdd" class="ib" data-i18n-title="wl_add" data-i18n-aria="wl_add">+</button></div>
+    <div class="wl-top"><b data-i18n="tab_watch">Watchlist</b><span class="wl-act"><button type="button" id="wlGrp" class="ib" data-i18n-title="wl_add_group" data-i18n-aria="wl_add_group"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 3.5h5l1.5 1.5h6.5v8h-13z"/><path d="M8 7.5v4M6 9.5h4"/></svg></button><button type="button" id="wlAdd" class="ib" data-i18n-title="wl_add" data-i18n-aria="wl_add">+</button></span></div>
     <div class="wl-h"><span data-i18n="wl_symbol">Symbol</span><span data-i18n="wl_last">Last</span><span data-i18n="wl_chg">Chg</span><span data-i18n="wl_chgp">Chg%</span></div>
     <div id="wlBody" role="list"></div>
   </div>
@@ -682,16 +697,16 @@ body.m-acct #mAcctSheet{display:block;position:fixed;left:0;right:0;bottom:var(-
 </div>
 <datalist id="syms"></datalist>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="/analytics.js?v=20261206u"></script>
-<script src="/translations.js?v=20261206u"></script>
+<script src="/analytics.js?v=20261206w"></script>
+<script src="/translations.js?v=20261206w"></script>
 <script src="/vendor/lightweight-charts-4.1.3.js"></script>
-<script src="/tf.js?v=20261206u"></script>
-<script src="/sources.js?v=20261206u"></script>
-<script src="/book.js?v=20261206u"></script>
-<script src="/draw.js?v=20261206u"></script>
-<script src="/indices.js?v=20261206u"></script>
-<script src="/app.js?v=20261206u"></script>
-<script src="/pwa.js?v=20261206u"></script>
-<script src="/account.js?v=20261206u"></script>
+<script src="/tf.js?v=20261206w"></script>
+<script src="/sources.js?v=20261206w"></script>
+<script src="/book.js?v=20261206w"></script>
+<script src="/draw.js?v=20261206w"></script>
+<script src="/indices.js?v=20261206w"></script>
+<script src="/app.js?v=20261206w"></script>
+<script src="/pwa.js?v=20261206w"></script>
+<script src="/account.js?v=20261206w"></script>
 </body>
 </html>

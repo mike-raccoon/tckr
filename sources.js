@@ -9,7 +9,9 @@
   }
   // котирувальні валюти Binance Spot, які показуємо (порядок важливий: довші першими)
   const QUOTE_RE = /(FDUSD|USDT|USDC|BTC|ETH|BNB)$/;
-  const quote = sym => { const m = String(sym).match(QUOTE_RE); return m && m[1] !== String(sym) ? m[1] : 'USDT'; };
+  const QMAP = new Map(); // точна котирувальна валюта з exchangeInfo (EUR, TRY, BRL, …)
+  const setQuotes = l => { for (const x of l) if (x && x[2]) QMAP.set(x[0], x[2]); };
+  const quote = sym => { const s = String(sym); if (QMAP.has(s)) return QMAP.get(s); const m = s.match(QUOTE_RE); return m && m[1] !== s ? m[1] : 'USDT'; };
   const base = sym => { const s = String(sym), q = quote(s); return s.endsWith(q) && s.length > q.length ? s.slice(0, -q.length) : s; };
   const isUsd = sym => /(USDT|USDC|FDUSD)$/.test(String(sym));
 
@@ -193,5 +195,5 @@
   }
   const chainName = id => ({ ethereum: 'Ethereum', solana: 'Solana', base: 'Base', arbitrum: 'Arbitrum', bsc: 'BSC' }[id] || id);
 
-  T.src = { binanceBars, exBars, exLast, bn, extraVolume, tickers, books, okxCtVal, dexSearch, dexFind, matchPairs, dexStats, geckoBars, chainName, base, quote, isUsd, CH };
+  T.src = { binanceBars, exBars, exLast, setQuotes, bn, extraVolume, tickers, books, okxCtVal, dexSearch, dexFind, matchPairs, dexStats, geckoBars, chainName, base, quote, isUsd, CH };
 })();
