@@ -928,7 +928,7 @@ function renderFng(){const d=FNG.d,el=$('#fng');if(!el)return;if(!d){el.innerHTM
  const cur=d[0],lab=v=>t('fng_'+fngCls(v)),col=v=>FNGC[fngCls(v)],at=(i,k)=>d[i]?`<div><small>${esc(t(k))}</small><b style="color:${col(d[i].v)}">${d[i].v}</b><span>${esc(lab(d[i].v))}</span></div>`:'';
  const pts=d.slice(0,30).reverse(),W=280,H=56,x=i=>i/Math.max(1,pts.length-1)*W,y=v=>H-3-v/100*(H-6);
  const line=pts.map((p,i)=>`${i?'L':'M'}${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join('');
- const dt=new Date(cur.t*1000).toLocaleDateString(LANG==='uk'?'uk-UA':'en-GB',{day:'numeric',month:'short',timeZone:'UTC'}),ago=k=>{const x=d.find(z=>z.t<=cur.t-k*86400+3600);return x?d.indexOf(x):-1};
+ const dt=new Date(cur.t*1000).toLocaleString(LANG==='uk'?'uk-UA':'en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:tzName()}),ago=k=>{const x=d.find(z=>z.t<=cur.t-k*86400+3600);return x?d.indexOf(x):-1};
  el.innerHTML=`<h3>${esc(t('fng_h'))}<small>${esc(t('fng_crypto'))}</small></h3>
   <div class="ft"><b class="fv" style="color:${col(cur.v)}">${cur.v}</b><div><span class="fc">${esc(lab(cur.v))}</span><span class="fu">${esc(t('fng_upd',{d:dt}))}</span></div></div>
   <div class="fb" role="img" aria-label="${esc(t('fng_h')+': '+cur.v+' — '+lab(cur.v))}"><i style="left:${cur.v}%"></i></div><div class="fs"><span>0</span><span>50</span><span>100</span></div>
