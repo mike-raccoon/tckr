@@ -56,18 +56,17 @@
     <h2 id="acctT" data-i18n="acct_settings"></h2>
     <section><h3 data-i18n="acct_profile"></h3>
       <div class="prof"><span id="acAva" class="ava big"></span><div><b id="acEmail"></b><p class="note" id="acSince"></p><p class="note" id="acMethods"></p></div></div>
-      <label class="fld"><span data-i18n="acct_name"></span><input id="acName" maxlength="80" autocomplete="name"></label>
-      <label class="fld"><span data-i18n="acct_lang"></span><select id="acLang"><option value="en">English</option><option value="uk">Українська</option></select></label>
-      <p><button type="button" id="acSave" class="pri" data-i18n="acct_save"></button> <span id="acSaved" class="note" hidden data-i18n="acct_saved"></span></p>
+      <div class="namerow"><label class="fld"><span data-i18n="acct_name"></span><input id="acName" maxlength="80" autocomplete="name"></label><button type="button" id="acSave" class="pri" data-i18n="acct_save"></button><span id="acSaved" class="note" hidden data-i18n="acct_saved"></span></div>
     </section>
     <section><h3 data-i18n="acct_privacy"></h3>
       <label class="chk"><input type="checkbox" id="acAn"><span><b data-i18n="acct_an"></b><br><small data-i18n="acct_an_d"></small></span></label>
       <label class="chk"><input type="checkbox" id="acMk"><span><b data-i18n="acct_mk"></b><br><small data-i18n="acct_mk_d"></small></span></label>
-      <p class="row"><button type="button" id="acExport" data-i18n="acct_export"></button><button type="button" data-cookie-settings2 data-i18n="privacy_settings"></button><button type="button" class="lnk" data-open-doc="privacy" data-i18n="btn_privacy"></button><button type="button" class="lnk" data-open-doc="terms" data-i18n="terms_t"></button></p>
+      <div class="row"><button type="button" id="acExport" data-i18n="acct_export"></button><button type="button" data-cookie-settings2 data-i18n="privacy_settings"></button></div>
+      <p class="links"><button type="button" class="lnk" data-open-doc="privacy" data-i18n="btn_privacy"></button><button type="button" class="lnk" data-open-doc="terms" data-i18n="terms_t"></button></p>
     </section>
     <section><h3 data-i18n="acct_devices"></h3>
       <div id="acSess" class="sess"></div>
-      <p><button type="button" id="acOthers" data-i18n="acct_signout_others"></button></p>
+      <div class="row"><button type="button" id="acOthers" data-i18n="acct_signout_others"></button></div>
     </section>
     <section class="danger"><h3 data-i18n="acct_danger"></h3>
       <p class="note" data-i18n="acct_del_d"></p>
@@ -89,8 +88,7 @@
     const m = $('#acctMenu'); if (!USER) { m.hidden = true; return; }
     m.innerHTML = `<div class="who"><span class="ava"></span><div><b>${esc(USER.name || USER.email.split('@')[0])}</b><small>${esc(USER.email)}</small></div></div>
       <button type="button" role="menuitem" data-m="settings">${esc(t('acct_settings'))}</button>
-      ${TK.pwa && TK.pwa.canInstall() ? `<button type="button" role="menuitem" data-m="install">${esc(t('pwa_install'))}</button>` : ''}
-      ${USER.role === 'admin' ? `<button type="button" role="menuitem" data-m="admin">${esc(t('acct_admin'))}</button>` : ''}
+      ${USER.super ? `<button type="button" role="menuitem" data-m="admin">${esc(t('acct_admin'))}</button>` : ''}
       <button type="button" role="menuitem" data-m="logout">${esc(t('acct_logout'))}</button>`;
     ava(m.querySelector('.ava'), USER);
   }
@@ -219,7 +217,7 @@
     const d = $('#acctDlg'); if (!USER) return;
     ava($('#acAva'), USER); $('#acEmail').textContent = USER.email; $('#acSince').textContent = t('acct_since', { d: fmtDate(USER.created_at) });
     $('#acMethods').textContent = t('acct_methods') + ': ' + ['Email', USER.google ? 'Google' : null].filter(Boolean).join(', ');
-    $('#acName').value = USER.name || ''; $('#acLang').value = A.LANG; $('#acAn').checked = USER.analytics; $('#acMk').checked = USER.marketing;
+    $('#acName').value = USER.name || ''; $('#acAn').checked = USER.analytics; $('#acMk').checked = USER.marketing;
     $('#acDelIn').value = ''; $('#acDelIn').placeholder = USER.email; $('#acSaved').hidden = true;
     A.dlgOpen(d); loadSessions();
   }
@@ -233,11 +231,7 @@
   $('#acSess').onclick = async e => { const b = e.target.closest('[data-sx]'); if (!b) return; await api('/account/sessions/' + b.dataset.sx, { method: 'DELETE' }); loadSessions(); };
   $('#acOthers').onclick = async () => { await api('/account/sessions', { method: 'DELETE' }); loadSessions(); A.toast(t('acct_others_done')); };
   async function patch(body) { const r = await api('/account', { method: 'PATCH', body }); USER = r.user; renderBtn(); return r; }
-  $('#acSave').onclick = async () => {
-    const lang = $('#acLang').value;
-    await patch({ name: $('#acName').value, lang }); $('#acSaved').hidden = false;
-    if (lang !== A.LANG) A.setLang(lang);
-  };
+  $('#acSave').onclick = async () => { await patch({ name: $('#acName').value }); $('#acSaved').hidden = false; };
   $('#acAn').onchange = e => patch({ analytics: e.target.checked }).then(() => A.toast(t('acct_saved')));
   $('#acMk').onchange = e => patch({ marketing: e.target.checked }).then(() => A.toast(t('acct_saved')));
   $('#acExport').onclick = () => { location.href = '/api/account/export'; AN.ev('data_export', {}); };
@@ -275,7 +269,7 @@
   addEventListener('error', e => { try { if (e.filename && !e.filename.includes(location.host)) return; AN.ev('js_error', { m: String(e.message).slice(0, 100), f: String(e.filename || '').split('/').pop(), l: e.lineno }); } catch (_) {} });
 
   /* ---------- старт ---------- */
-  function applyTexts() { renderBtn(); legal(); if (!$('#mlSent').hidden && resendT) {} }
+  function applyTexts() { renderBtn(); legal(); if (USER && READY && USER.lang !== A.LANG) { USER.lang = A.LANG; api('/account', { method: 'PATCH', body: { lang: A.LANG } }).catch(() => {}); } if ($('#acctDlg').open) openSettings(); }
   TK.onLang = applyTexts;
   async function boot() {
     renderBtn(); A.applyLang();

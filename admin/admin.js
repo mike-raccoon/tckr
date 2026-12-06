@@ -28,7 +28,7 @@
     $('#envTag').textContent = env === 'dev' ? 'DEV' : 'PROD'; $('#envTag').className = env === 'dev' ? '' : 'prod';
     document.title = (env === 'dev' ? '[DEV] ' : '') + 'TCKR Admin';
     if (!r.user) { showLogin(); return; }
-    if (r.user.role !== 'admin') { showLogin('Обліковий запис ' + r.user.email + ' не має доступу до адмінки.', true); return; }
+    if (!r.user.super) { showLogin('Обліковий запис ' + r.user.email + ' не має доступу до адмінки.', true); return; }
     ME = r.user; $('#meEmail').textContent = ME.email + (ME.super ? ' · super' : '');
     $('#login').hidden = true; $('#app').hidden = false; route();
   }

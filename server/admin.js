@@ -7,7 +7,7 @@ const SORTS = { created_at: 'created_at', last_seen_at: 'last_seen_at', last_log
 export async function adminRoutes(ctx, path, m) {
   const me = await currentUser(ctx);
   if (!me) fail(401, 'auth_required');
-  if (me.role !== 'admin' && !isSuper(ctx.env, me.email)) fail(403, 'forbidden');
+  if (!isSuper(ctx.env, me.email)) fail(403, 'forbidden'); // admin is restricted to ADMIN_EMAILS only
   if (!ctx.kind.admin && !ctx.kind.dev) fail(403, 'admin_host_only');
   const DB = ctx.env.DB;
 
