@@ -66,6 +66,8 @@ let S=null;try{S=JSON.parse(localStorage.getItem('myterm1'))}catch(e){}
 S=Object.assign(structuredClone(DEF),S||{});
 for(const k in DEF.ind)S.ind[k]=Object.assign({},DEF.ind[k],(S.ind||{})[k]);
 if(![1,2,4,8,16].includes(S.layout))S.layout=1;
+// одноразово (v2): у всіх, хто вже заходив, лишаємо увімкненими тільки MA та EMA; параметри зберігаються
+if(S.indV!==2){for(const k in S.ind)if(S.ind[k]&&typeof S.ind[k]==='object')S.ind[k].on=k==='ema'||k==='ma';S.bookLive=false;S.indV=2;try{localStorage.setItem('myterm1',JSON.stringify(S))}catch(e){}}
 S.cells=DEF.cells.map((d,i)=>Object.assign({},d,(S.cells||[])[i]||{}));
 const SRCS=['all','binance','bybit','okx','dex'],SRCN={binance:'Binance',bybit:'Bybit',okx:'OKX',dex:'DEX'};
 S.cells.forEach(c=>{c.mkt=mktOf(c.mkt);c.tf=TFM.norm(c.tf);if(!SRCS.includes(c.src))c.src=c.src==='dex'?'dex':'all'});
