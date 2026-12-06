@@ -983,6 +983,6 @@ function renderFng(){const d=FNG.d,el=$('#fng');if(!el)return;if(!d){el.innerHTM
   <p class="src">${esc(t('fng_30'))} · ${esc(t('fng_src'))} ${FNG.src==='alt'?'alternative.me':'CoinMarketCap'}</p>`}
 renderFng();loadFng();setInterval(loadFng,30*60*1000);
 symList('spot').catch(()=>{});
-TK.app={get S(){return S},save,toast,t,applyLang,get LANG(){return LANG},dlgOpen,track,setLang:l=>setLang(l,'user'),consent,grant,deny,showCookie};
+TK.app={redraw:()=>{cells.forEach(c=>c.draw());try{renderAlerts()}catch(e){}},get S(){return S},save,toast,t,applyLang,get LANG(){return LANG},dlgOpen,track,setLang:l=>setLang(l,'user'),consent,grant,deny,showCookie};
 }
 

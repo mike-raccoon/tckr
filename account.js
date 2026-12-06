@@ -15,7 +15,7 @@
     if (opt.keepalive) o.keepalive = true;
     const r = await fetch('/api' + path, o);
     let d = null; try { d = await r.json(); } catch (e) {}
-    if (!r.ok) { const e = new Error((d && d.error) || ('http_' + r.status)); e.status = r.status; throw e; }
+    if (!r.ok) { const e = new Error((d && d.error) || ('http_' + r.status)); e.status = r.status; e.data = d; throw e; }
     return d;
   }
 
@@ -221,10 +221,33 @@
   TK.onSave = () => { if (!USER) return; dirty = true; clearTimeout(pushT); pushT = setTimeout(push, 1500); };
   async function push() {
     if (!USER || !dirty || pushing) return; pushing = true; dirty = false;
-    try { const r = await api('/state', { method: 'PUT', body: { data: snapshot() } }); ls.set(SYNC_AT, String(r.updated_at)); ls.set(SYNC_UID, USER.id); }
-    catch (e) { dirty = true; if (e.status === 401) { USER = null; renderBtn(); } else { clearTimeout(pushT); pushT = setTimeout(push, 15000); } }
+    try { const base = ls.get(SYNC_UID) === USER.id ? (+ls.get(SYNC_AT) || 0) : 0; const r = await api('/state', { method: 'PUT', body: { data: snapshot(), base } }); ls.set(SYNC_AT, String(r.updated_at)); ls.set(SYNC_UID, USER.id); }
+    catch (e) {
+      dirty = true;
+      if (e.status === 409 && e.data && e.data.data) { mergeIn(e.data.data); ls.set(SYNC_AT, String(e.data.updated_at)); ls.set(SYNC_UID, USER.id); clearTimeout(pushT); pushT = setTimeout(push, 50); }
+      else if (e.status === 401) { USER = null; renderBtn(); } else { clearTimeout(pushT); pushT = setTimeout(push, 15000); }
+    }
     finally { pushing = false; }
   }
+  /* злиття при конфлікті: малюнки й алерти з обох пристроїв об'єднуються, решта налаштувань — з цього пристрою */
+  function mergeIn(srv) {
+    const S = A.S, sig = o => JSON.stringify(o && { type: o.type, pts: o.pts });
+    const sd = srv.draw || {}; S.draw = S.draw || {};
+    for (const k in sd) { const have = new Set((S.draw[k] || []).map(sig)); for (const o of sd[k] || []) if (!have.has(sig(o))) (S.draw[k] = S.draw[k] || []).push(o); }
+    if (Array.isArray(srv.alerts)) { S.alerts = S.alerts || []; const asig = a => String(a && a.id); const have = new Set(S.alerts.map(asig)); for (const a of srv.alerts) if (!have.has(asig(a))) S.alerts.push(a); }
+    try { ls.set(KEY, JSON.stringify(S)); } catch (e) {}
+    A.redraw && A.redraw();
+  }
+  /* підтягуємо зміни з інших пристроїв, коли вкладка/застосунок знову активні, і раз на 20 с */
+  let lastPull = 0;
+  async function refresh() {
+    if (!USER || document.hidden || pushing || Date.now() - lastPull < 4000) return; lastPull = Date.now();
+    if (dirty) { await push(); return; }
+    try { await pull(); } catch (e) {}
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+  addEventListener('focus', refresh); addEventListener('pageshow', refresh);
+  setInterval(refresh, 20000);
   addEventListener('pagehide', () => { if (dirty && USER) { try { fetch('/api/state', { method: 'PUT', keepalive: true, credentials: 'same-origin', headers: { 'X-TCKR': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ data: snapshot() }) }); } catch (e) {} } });
   async function pull(firstLogin) {
     const r = await api('/state');

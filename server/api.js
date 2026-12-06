@@ -176,6 +176,11 @@ async function putState(ctx) {
   if (txt.length > STATE_MAX) fail(413, 'state_too_large');
   let b; try { b = JSON.parse(txt); } catch { fail(400, 'bad_json'); }
   if (!b || typeof b.data !== 'object' || Array.isArray(b.data)) fail(400, 'bad_state');
+  // захист від перезапису: якщо інший пристрій зберіг новішу версію — віддаємо її клієнту для злиття
+  if (typeof b.base === 'number') {
+    const cur = await ctx.env.DB.prepare('SELECT data, updated_at FROM user_state WHERE user_id = ?').bind(u.id).first();
+    if (cur && cur.updated_at > b.base) return json({ error: 'conflict', data: JSON.parse(cur.data), updated_at: cur.updated_at }, 409);
+  }
   const data = JSON.stringify(b.data), t = now();
   await ctx.env.DB.prepare(`INSERT INTO user_state (user_id, data, updated_at, bytes) VALUES (?,?,?,?)
     ON CONFLICT(user_id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at, bytes = excluded.bytes`).bind(u.id, data, t, data.length).run();
