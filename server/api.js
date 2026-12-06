@@ -1,0 +1,320 @@
+// TCKR API: auth (magic link + Google), sessions, state sync, GDPR, first-party analytics, admin.
+import {
+  DAY, now, dayOf, HttpError, fail, json, randomToken, newId, sha256, pkceChallenge, b64urlDecode,
+  cookies, setCookie, clientInfo, hostKind, cleanEmail, safeNext, readJson, ipHash, isSuper, audit,
+} from './lib.js';
+import { loginEmail, sendMail } from './mail.js';
+import { adminRoutes } from './admin.js';
+
+const SID = '__Host-tckr_sid';
+const SESSION_DAYS = 30;
+const STATE_MAX = 256 * 1024;
+
+/* ---------- sessions ---------- */
+export async function currentUser(ctx) {
+  if (ctx._user !== undefined) return ctx._user;
+  const tok = cookies(ctx.req)[SID];
+  ctx._user = null;
+  if (!tok || tok.length > 100) return null;
+  const sid = await sha256(tok);
+  const row = await ctx.env.DB.prepare(
+    `SELECT s.id AS sid, s.expires_at, s.seen_at, u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id = ?`).bind(sid).first();
+  if (!row || row.expires_at < now() || row.status !== 'active') return null;
+  ctx._sid = sid;
+  // sliding expiry + last seen (throttled to 5 min to save writes)
+  if (!row.seen_at || now() - row.seen_at > 5 * 60000) {
+    ctx.wait(ctx.env.DB.batch([
+      ctx.env.DB.prepare('UPDATE sessions SET seen_at = ?, expires_at = ? WHERE id = ?').bind(now(), now() + SESSION_DAYS * DAY, sid),
+      ctx.env.DB.prepare('UPDATE users SET last_seen_at = ? WHERE id = ?').bind(now(), row.id),
+    ]));
+  }
+  ctx._user = row;
+  return row;
+}
+export async function requireUser(ctx) { const u = await currentUser(ctx); if (!u) fail(401, 'auth_required'); return u; }
+
+async function createSession(ctx, user) {
+  const tok = randomToken(32), sid = await sha256(tok), ci = clientInfo(ctx.req);
+  await ctx.env.DB.prepare('INSERT INTO sessions (id, user_id, created_at, expires_at, seen_at, ua, device, country, host) VALUES (?,?,?,?,?,?,?,?,?)')
+    .bind(sid, user.id, now(), now() + SESSION_DAYS * DAY, now(), ci.ua, `${ci.device} · ${ci.os} · ${ci.browser}`, ci.country, ctx.kind.host).run();
+  return setCookie(SID, tok, { maxAge: SESSION_DAYS * 86400 });
+}
+
+export function publicUser(u, env) {
+  if (!u) return null;
+  return {
+    id: u.id, email: u.email, name: u.name, avatar: u.avatar, role: u.role, google: !!u.google_sub,
+    lang: u.lang, analytics: !!u.analytics_opt, marketing: !!u.marketing_opt, created_at: u.created_at,
+    super: isSuper(env, u.email),
+  };
+}
+
+/* Find or create the account for a verified email. */
+async function upsertUser(ctx, { email, name, avatar, google_sub, method, lang }) {
+  const DB = ctx.env.DB, ci = clientInfo(ctx.req);
+  let u = google_sub ? await DB.prepare('SELECT * FROM users WHERE google_sub = ?').bind(google_sub).first() : null;
+  if (!u) u = await DB.prepare('SELECT * FROM users WHERE email = ?').bind(email).first();
+  const role = isSuper(ctx.env, email) ? 'admin' : null;
+  let isNew = false;
+  if (!u) {
+    isNew = true;
+    const id = newId();
+    await DB.prepare(`INSERT INTO users (id, email, name, avatar, google_sub, role, status, lang, country, signup_method, terms_at, created_at, last_login_at, last_seen_at, login_count)
+      VALUES (?,?,?,?,?,?, 'active', ?,?,?,?,?,?,?,1)`)
+      .bind(id, email, name || null, avatar || null, google_sub || null, role || 'user', lang || null, ci.country, method, now(), now(), now(), now()).run();
+    u = await DB.prepare('SELECT * FROM users WHERE id = ?').bind(id).first();
+    ctx.wait(trackServer(ctx, u.id, 'sign_up', { method }));
+  } else {
+    if (u.status !== 'active') fail(403, 'account_blocked');
+    await DB.prepare(`UPDATE users SET last_login_at = ?, last_seen_at = ?, login_count = login_count + 1,
+      google_sub = COALESCE(google_sub, ?), name = COALESCE(name, ?), avatar = COALESCE(?, avatar), role = COALESCE(?, role) WHERE id = ?`)
+      .bind(now(), now(), google_sub || null, name || null, avatar || null, role, u.id).run();
+    u = await DB.prepare('SELECT * FROM users WHERE id = ?').bind(u.id).first();
+  }
+  ctx.wait(trackServer(ctx, u.id, 'login', { method, new: isNew ? 1 : 0 }));
+  return { user: u, isNew };
+}
+
+async function trackServer(ctx, userId, name, props) {
+  const t = now();
+  await ctx.env.DB.prepare('INSERT INTO events (ts, day, user_id, name, props) VALUES (?,?,?,?,?)')
+    .bind(t, dayOf(t), userId, name, props ? JSON.stringify(props) : null).run();
+}
+
+/* ---------- auth: magic link ---------- */
+async function authEmail(ctx) {
+  const b = await readJson(ctx.req, 4000), email = cleanEmail(b.email);
+  if (!email) fail(400, 'bad_email');
+  const DB = ctx.env.DB, ip = await ipHash(ctx.env, clientInfo(ctx.req).ip), hour = now() - 3600000;
+  const [byMail, byIp] = await Promise.all([
+    DB.prepare('SELECT COUNT(*) n FROM login_tokens WHERE email = ? AND created_at > ?').bind(email, hour).first(),
+    ip ? DB.prepare('SELECT COUNT(*) n FROM login_tokens WHERE ip_hash = ? AND created_at > ?').bind(ip, hour).first() : { n: 0 },
+  ]);
+  if (byMail.n >= 5 || byIp.n >= 20) fail(429, 'too_many_requests');
+  const u = await DB.prepare('SELECT status FROM users WHERE email = ?').bind(email).first();
+  if (u && u.status !== 'active') fail(403, 'account_blocked');
+  const tok = randomToken(32), lang = b.lang === 'uk' ? 'uk' : 'en';
+  await DB.prepare('INSERT INTO login_tokens (id, email, created_at, expires_at, ip_hash, next, lang, consent) VALUES (?,?,?,?,?,?,?,?)')
+    .bind(await sha256(tok), email, now(), now() + 15 * 60000, ip, safeNext(b.next), lang, 1).run();
+  const link = `${ctx.url.origin}/auth.html?t=${tok}`;
+  const res = await sendMail(ctx.env, email, loginEmail(link, lang));
+  const out = { ok: true };
+  if (ctx.env.DEV_ECHO_LINK === '1' && ctx.kind.dev) out.dev_link = link; // local testing only
+  if (res.logged && ctx.kind.dev) out.dev_link = link;
+  return json(out);
+}
+
+async function authVerify(ctx) {
+  const b = await readJson(ctx.req, 2000), tok = String(b.token || '');
+  if (!tok || tok.length > 100) fail(400, 'bad_token');
+  const id = await sha256(tok), DB = ctx.env.DB;
+  // single use: mark used atomically
+  const upd = await DB.prepare('UPDATE login_tokens SET used_at = ? WHERE id = ? AND used_at IS NULL AND expires_at > ?').bind(now(), id, now()).run();
+  if (!upd.meta || !upd.meta.changes) {
+    const r = await DB.prepare('SELECT used_at, expires_at FROM login_tokens WHERE id = ?').bind(id).first();
+    fail(400, !r ? 'bad_token' : r.used_at ? 'token_used' : 'token_expired');
+  }
+  const t = await DB.prepare('SELECT * FROM login_tokens WHERE id = ?').bind(id).first();
+  const { user, isNew } = await upsertUser(ctx, { email: t.email, method: 'email', lang: t.lang });
+  const cookie = await createSession(ctx, user);
+  return json({ ok: true, new: isNew, next: t.next || '/', user: publicUser(user, ctx.env) }, 200, { 'Set-Cookie': cookie });
+}
+
+/* ---------- auth: Google (OAuth 2.0 + PKCE) ---------- */
+const OA = '__Host-tckr_oa';
+async function googleStart(ctx) {
+  if (!ctx.env.GOOGLE_CLIENT_ID) fail(503, 'google_not_configured');
+  const state = randomToken(18), verifier = randomToken(32);
+  const next = safeNext(ctx.url.searchParams.get('next')), lang = ctx.url.searchParams.get('lang') === 'uk' ? 'uk' : 'en';
+  const p = new URLSearchParams({
+    client_id: ctx.env.GOOGLE_CLIENT_ID, redirect_uri: `${ctx.url.origin}/api/auth/google/callback`, response_type: 'code',
+    scope: 'openid email profile', state, code_challenge: await pkceChallenge(verifier), code_challenge_method: 'S256', prompt: 'select_account',
+  });
+  const c = setCookie(OA, JSON.stringify({ s: state, v: verifier, n: next, l: lang }), { maxAge: 600 });
+  return new Response(null, { status: 302, headers: { Location: 'https://accounts.google.com/o/oauth2/v2/auth?' + p, 'Set-Cookie': c, 'Cache-Control': 'no-store' } });
+}
+async function googleCallback(ctx) {
+  const back = (q, cookie) => { const h = new Headers({ Location: q, 'Cache-Control': 'no-store' }); h.append('Set-Cookie', setCookie(OA, '', { maxAge: 0 })); if (cookie) h.append('Set-Cookie', cookie); return new Response(null, { status: 302, headers: h }); };
+  let st; try { st = JSON.parse(cookies(ctx.req)[OA] || ''); } catch { st = null; }
+  const qs = ctx.url.searchParams;
+  if (!st || !qs.get('state') || qs.get('state') !== st.s) return back('/?auth_error=state');
+  if (qs.get('error')) return back('/?auth_error=' + encodeURIComponent(qs.get('error')).slice(0, 40));
+  const r = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ code: qs.get('code') || '', client_id: ctx.env.GOOGLE_CLIENT_ID, client_secret: ctx.env.GOOGLE_CLIENT_SECRET || '',
+      redirect_uri: `${ctx.url.origin}/api/auth/google/callback`, grant_type: 'authorization_code', code_verifier: st.v }),
+  });
+  if (!r.ok) { console.log('google token error', r.status, (await r.text()).slice(0, 200)); return back('/?auth_error=google'); }
+  const tk = await r.json();
+  let c; try { c = JSON.parse(new TextDecoder().decode(b64urlDecode(String(tk.id_token).split('.')[1]))); } catch { return back('/?auth_error=google'); }
+  // id_token came straight from Google's token endpoint over TLS; validate claims
+  if (!['accounts.google.com', 'https://accounts.google.com'].includes(c.iss) || c.aud !== ctx.env.GOOGLE_CLIENT_ID || c.exp * 1000 < now() || !c.email || !c.email_verified)
+    return back('/?auth_error=google');
+  const email = cleanEmail(c.email); if (!email) return back('/?auth_error=google');
+  let res; try { res = await upsertUser(ctx, { email, name: c.name, avatar: c.picture, google_sub: c.sub, method: 'google', lang: st.l }); }
+  catch (e) { return back('/?auth_error=' + (e.code || 'google')); }
+  const cookie = await createSession(ctx, res.user);
+  const next = safeNext(st.n), sep = next.includes('?') ? '&' : '?';
+  return back(next + sep + 'login=google' + (res.isNew ? '&new=1' : ''), cookie);
+}
+
+async function logout(ctx) {
+  await currentUser(ctx);
+  if (ctx._sid) await ctx.env.DB.prepare('DELETE FROM sessions WHERE id = ?').bind(ctx._sid).run();
+  return json({ ok: true }, 200, { 'Set-Cookie': setCookie(SID, '', { maxAge: 0 }) });
+}
+
+/* ---------- state sync ---------- */
+async function getState(ctx) {
+  const u = await requireUser(ctx);
+  const r = await ctx.env.DB.prepare('SELECT data, updated_at FROM user_state WHERE user_id = ?').bind(u.id).first();
+  return json(r ? { data: JSON.parse(r.data), updated_at: r.updated_at } : { data: null, updated_at: 0 });
+}
+async function putState(ctx) {
+  const u = await requireUser(ctx);
+  const txt = await ctx.req.text();
+  if (txt.length > STATE_MAX) fail(413, 'state_too_large');
+  let b; try { b = JSON.parse(txt); } catch { fail(400, 'bad_json'); }
+  if (!b || typeof b.data !== 'object' || Array.isArray(b.data)) fail(400, 'bad_state');
+  const data = JSON.stringify(b.data), t = now();
+  await ctx.env.DB.prepare(`INSERT INTO user_state (user_id, data, updated_at, bytes) VALUES (?,?,?,?)
+    ON CONFLICT(user_id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at, bytes = excluded.bytes`).bind(u.id, data, t, data.length).run();
+  return json({ ok: true, updated_at: t });
+}
+
+/* ---------- account / GDPR ---------- */
+async function patchAccount(ctx) {
+  const u = await requireUser(ctx), b = await readJson(ctx.req, 4000), set = [], vals = [];
+  if (b.name !== undefined) { set.push('name = ?'); vals.push(String(b.name || '').trim().slice(0, 80) || null); }
+  if (b.lang !== undefined) { set.push('lang = ?'); vals.push(b.lang === 'uk' ? 'uk' : 'en'); }
+  if (b.analytics !== undefined) { set.push('analytics_opt = ?'); vals.push(b.analytics ? 1 : 0); }
+  if (b.marketing !== undefined) { set.push('marketing_opt = ?'); vals.push(b.marketing ? 1 : 0); }
+  if (!set.length) fail(400, 'nothing_to_update');
+  await ctx.env.DB.prepare(`UPDATE users SET ${set.join(', ')} WHERE id = ?`).bind(...vals, u.id).run();
+  if (b.marketing !== undefined || b.analytics !== undefined) ctx.wait(audit(ctx.env, u, 'consent_change', u.id, { analytics: b.analytics, marketing: b.marketing }));
+  const nu = await ctx.env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(u.id).first();
+  return json({ ok: true, user: publicUser(nu, ctx.env) });
+}
+async function listSessions(ctx) {
+  const u = await requireUser(ctx);
+  const r = await ctx.env.DB.prepare('SELECT id, created_at, seen_at, device, country, host FROM sessions WHERE user_id = ? AND expires_at > ? ORDER BY seen_at DESC').bind(u.id, now()).all();
+  return json({ sessions: r.results.map(s => ({ id: s.id.slice(0, 12), created_at: s.created_at, seen_at: s.seen_at, device: s.device, country: s.country, host: s.host, current: s.id === ctx._sid })) });
+}
+async function deleteSessions(ctx, which) {
+  const u = await requireUser(ctx);
+  if (which === 'others') await ctx.env.DB.prepare('DELETE FROM sessions WHERE user_id = ? AND id != ?').bind(u.id, ctx._sid).run();
+  else await ctx.env.DB.prepare("DELETE FROM sessions WHERE user_id = ? AND substr(id, 1, 12) = ? AND id != ?").bind(u.id, which, ctx._sid).run();
+  return json({ ok: true });
+}
+export async function exportUser(env, id) {
+  const DB = env.DB;
+  const [user, state, sessions, visits, events] = await Promise.all([
+    DB.prepare('SELECT * FROM users WHERE id = ?').bind(id).first(),
+    DB.prepare('SELECT data, updated_at FROM user_state WHERE user_id = ?').bind(id).first(),
+    DB.prepare('SELECT created_at, seen_at, expires_at, device, country, host FROM sessions WHERE user_id = ?').bind(id).all(),
+    DB.prepare('SELECT started_at, last_at, hits, device, os, browser, country, lang, ref, pwa FROM visits WHERE user_id = ? ORDER BY started_at DESC LIMIT 5000').bind(id).all(),
+    DB.prepare('SELECT ts, name, props FROM events WHERE user_id = ? ORDER BY ts DESC LIMIT 20000').bind(id).all(),
+  ]);
+  if (!user) return null;
+  return {
+    exported_at: new Date().toISOString(), service: 'tckr.trade',
+    account: user, terminal_state: state ? { updated_at: state.updated_at, data: JSON.parse(state.data) } : null,
+    sessions: sessions.results, visits: visits.results, events: events.results.map(e => ({ ...e, props: e.props ? JSON.parse(e.props) : null })),
+  };
+}
+async function exportAccount(ctx) {
+  const u = await requireUser(ctx), data = await exportUser(ctx.env, u.id);
+  ctx.wait(audit(ctx.env, u, 'data_export', u.id));
+  return new Response(JSON.stringify(data, null, 2), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': `attachment; filename="tckr-data-${dayOf(now())}.json"`, 'Cache-Control': 'no-store' } });
+}
+export async function eraseUser(env, id) {
+  const DB = env.DB;
+  await DB.batch([
+    DB.prepare('DELETE FROM events WHERE user_id = ?').bind(id),
+    DB.prepare('DELETE FROM visits WHERE user_id = ?').bind(id),
+    DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(id),
+    DB.prepare('DELETE FROM user_state WHERE user_id = ?').bind(id),
+    DB.prepare('DELETE FROM users WHERE id = ?').bind(id),
+  ]);
+}
+async function deleteAccount(ctx) {
+  const u = await requireUser(ctx), b = await readJson(ctx.req, 2000);
+  if (cleanEmail(b.confirm) !== u.email.toLowerCase()) fail(400, 'confirm_mismatch');
+  await eraseUser(ctx.env, u.id);
+  await audit(ctx.env, null, 'account_deleted_by_user', u.id, { method: u.signup_method });
+  return json({ ok: true }, 200, { 'Set-Cookie': setCookie(SID, '', { maxAge: 0 }) });
+}
+
+/* ---------- first-party analytics ---------- */
+const EV_OK = /^[a-z][a-z0-9_]{1,39}$/;
+async function track(ctx) {
+  const b = await readJson(ctx.req, 20000), u = await currentUser(ctx);
+  if (u && !u.analytics_opt) return json({ ok: true, skipped: 1 });
+  // anonymous visitors are only tracked when the client says analytics consent was given
+  if (!u && b.consent !== 1) return json({ ok: true, skipped: 1 });
+  const anon = String(b.a || '').slice(0, 40), vid = String(b.v || '').slice(0, 40);
+  if (!/^[\w-]{8,40}$/.test(anon) || !/^[\w-]{8,40}$/.test(vid)) fail(400, 'bad_ids');
+  const ci = clientInfo(ctx.req); if (ci.device === 'bot') return json({ ok: true, skipped: 1 });
+  const t = now(), m = b.m || {}, DB = ctx.env.DB, uid = u ? u.id : null;
+  const stmts = [DB.prepare(`INSERT INTO visits (id, anon_id, user_id, started_at, last_at, day, hits, device, os, browser, country, lang, ref, pwa, host)
+      VALUES (?,?,?,?,?,?,1,?,?,?,?,?,?,?,?)
+      ON CONFLICT(id) DO UPDATE SET last_at = MAX(last_at, excluded.last_at), hits = hits + 1, user_id = COALESCE(visits.user_id, excluded.user_id)`)
+    .bind(vid, anon, uid, t, t, dayOf(t), ci.device, ci.os, ci.browser, ci.country, String(m.lang || '').slice(0, 5) || null,
+      String(m.ref || '').replace(/^https?:\/\//, '').split('/')[0].slice(0, 80) || null, m.pwa ? 1 : 0, ctx.kind.host)];
+  for (const e of (Array.isArray(b.e) ? b.e : []).slice(0, 25)) {
+    if (!EV_OK.test(e.n || '')) continue;
+    const ts = Math.min(t, Math.max(t - 3600000, +e.t || t)), props = e.p && typeof e.p === 'object' ? JSON.stringify(e.p).slice(0, 500) : null;
+    stmts.push(DB.prepare('INSERT INTO events (ts, day, visit_id, anon_id, user_id, name, props) VALUES (?,?,?,?,?,?,?)').bind(ts, dayOf(ts), vid, anon, uid, e.n, props));
+  }
+  await DB.batch(stmts);
+  if (Math.random() < 0.02) ctx.wait(cleanup(ctx.env));
+  return json({ ok: true });
+}
+
+/* Retention: raw events 13 months, visits 25 months, used login tokens 2 days, expired sessions. */
+async function cleanup(env) {
+  const DB = env.DB, t = now();
+  await DB.batch([
+    DB.prepare('DELETE FROM login_tokens WHERE created_at < ?').bind(t - 2 * DAY),
+    DB.prepare('DELETE FROM sessions WHERE expires_at < ?').bind(t),
+    DB.prepare('DELETE FROM events WHERE ts < ?').bind(t - 395 * DAY),
+    DB.prepare('DELETE FROM visits WHERE started_at < ?').bind(t - 760 * DAY),
+  ]);
+}
+
+/* ---------- router ---------- */
+export async function handle(context) {
+  const { request: req, env } = context, url = new URL(req.url);
+  const ctx = { req, env, url, kind: hostKind(url.host), wait: p => context.waitUntil(Promise.resolve(p).catch(e => console.log('bg error', e && e.message))) };
+  const path = url.pathname.replace(/^\/api/, '').replace(/\/+$/, '') || '/', m = req.method;
+  try {
+    if (!env.DB) fail(503, 'db_not_configured');
+    // CSRF: state-changing requests must come from our own pages
+    if (m !== 'GET' && m !== 'HEAD') {
+      const origin = req.headers.get('Origin');
+      if (origin && origin !== url.origin) fail(403, 'bad_origin');
+      if (req.headers.get('X-TCKR') !== '1') fail(403, 'missing_header');
+    }
+    if (path === '/me' && m === 'GET') { const u = await currentUser(ctx); return json({ user: publicUser(u, env), env: ctx.kind.dev ? 'dev' : 'prod', google: !!env.GOOGLE_CLIENT_ID }); }
+    if (path === '/auth/email' && m === 'POST') return await authEmail(ctx);
+    if (path === '/auth/verify' && m === 'POST') return await authVerify(ctx);
+    if (path === '/auth/google' && m === 'GET') return await googleStart(ctx);
+    if (path === '/auth/google/callback' && m === 'GET') return await googleCallback(ctx);
+    if (path === '/auth/logout' && m === 'POST') return await logout(ctx);
+    if (path === '/state' && m === 'GET') return await getState(ctx);
+    if (path === '/state' && m === 'PUT') return await putState(ctx);
+    if (path === '/account' && m === 'PATCH') return await patchAccount(ctx);
+    if (path === '/account' && m === 'DELETE') return await deleteAccount(ctx);
+    if (path === '/account/export' && m === 'GET') return await exportAccount(ctx);
+    if (path === '/account/sessions' && m === 'GET') return await listSessions(ctx);
+    if (path === '/account/sessions' && m === 'DELETE') return await deleteSessions(ctx, 'others');
+    const sm = path.match(/^\/account\/sessions\/([\w-]{12})$/); if (sm && m === 'DELETE') return await deleteSessions(ctx, sm[1]);
+    if (path === '/t' && m === 'POST') return await track(ctx);
+    if (path.startsWith('/admin/')) return await adminRoutes(ctx, path.slice(6), m);
+    fail(404, 'not_found');
+  } catch (e) {
+    if (e instanceof HttpError) return json({ error: e.code }, e.status);
+    console.log('api error', path, e && e.stack);
+    return json({ error: 'server_error' }, 500);
+  }
+}

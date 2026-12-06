@@ -77,7 +77,7 @@ if(!['ind','book','liq','watch'].includes(S.sideTab))S.sideTab='ind';if(!Array.i
 const UNDO={st:[],rd:[],last:null,t:0,mute:false};
 const usnap=()=>{const full=JSON.stringify({d:S.draw,a:S.alerts});return{full,key:JSON.stringify({d:S.draw,a:S.alerts},(k,v)=>k==='fired'?undefined:v)}};
 function utrack(){const cur=usnap();if(UNDO.last&&cur.key!==UNDO.last.key&&!UNDO.mute){const now=Date.now();if(now-UNDO.t>200||!UNDO.st.length){UNDO.st.push(UNDO.last);if(UNDO.st.length>100)UNDO.st.shift()}UNDO.t=now;UNDO.rd=[]}UNDO.last=cur}
-const save=()=>{try{utrack()}catch(e){}try{localStorage.setItem('myterm1',JSON.stringify(S))}catch(e){}};
+const save=()=>{try{utrack()}catch(e){}try{localStorage.setItem('myterm1',JSON.stringify(S))}catch(e){}try{TK.onSave&&TK.onSave()}catch(e){}};
 UNDO.last=usnap();
 const allTfs=()=>{const a=[];TFM.GROUPS.forEach(g=>a.push(...g[1]));S.tfCustom.forEach(x=>{if(!a.includes(x))a.push(x)});return a};
 
@@ -768,7 +768,7 @@ function wlAdd(sym,mkt){if(!S.watch.some(w=>w.sym===sym&&w.mkt===mkt)){S.watch.p
 
 /* ---------- застосування мови ---------- */
 const CANON='https://tckr.trade/';
-function applyLang(){
+function applyLang(){try{TK.onLang&&TK.onLang()}catch(e){}
  const L=LANG;document.documentElement.lang=L;document.title=t('doc_title');
  const md=$('meta[name="description"]');if(md)md.setAttribute('content',t('meta_desc'));
  const urlLang=new URLSearchParams(location.search).get('lang');const can=$('link[rel="canonical"]');if(can)can.href=urlLang==='uk'?CANON+'?lang=uk':CANON;
@@ -796,4 +796,5 @@ if(!consent())showCookie(true);else runGeo();
 if(LC&&TFM&&SRC){BOOK&&BOOK.init({t,track,step:S.ind.walls.s,onStep:()=>{S.ind.walls.s=BOOK.step;save();syncStepSel()},onWalls:()=>{const c=cells[S.active];c&&c.draw()},onLiq:sym=>{if(!S.ind.rliq.on)return;cells.forEach(c=>{if(c.cfg.sym===sym&&!c.lq){c.lq=setTimeout(()=>{c.lq=0;c.draw()},500)}})}});
  layout();setTool(S.tool==='measure'?'cursor':S.tool);setMagnet(!!S.magnet)}
 else $('#grid').textContent=t('lib_fail');
+TK.app={get S(){return S},save,toast,t,applyLang,get LANG(){return LANG},dlgOpen,track,setLang:l=>setLang(l,'user'),consent,grant,deny,showCookie};
 }

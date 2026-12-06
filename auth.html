@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Signing in… — TCKR</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/fonts/inter.css">
+<style>
+:root{--bg:#fff;--ink:#111;--mute:#71717A;--line:#E4E4E7}
+@media (prefers-color-scheme:dark){:root{--bg:#111;--ink:#F4F4F5;--mute:#A1A1AA;--line:#27272A}}
+*{box-sizing:border-box;border-radius:0}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif}
+main{width:min(420px,calc(100% - 32px));border:1px solid var(--ink);padding:32px}
+h1{font-size:22px;margin:16px 0 6px}p{margin:6px 0;color:var(--mute)}
+a.btn,button{display:inline-block;margin-top:16px;background:var(--ink);color:var(--bg);border:0;padding:11px 18px;font:600 14px Inter,sans-serif;text-decoration:none;cursor:pointer}
+.spin{width:18px;height:18px;border:2px solid var(--line);border-top-color:var(--ink);display:inline-block;animation:r 1s linear infinite;vertical-align:-3px;margin-right:8px;border-radius:50%}
+@keyframes r{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<main>
+  <img src="/logo.svg" alt="TCKR" width="36" height="36">
+  <h1 id="h"><span class="spin"></span><span id="ht">Signing you in…</span></h1>
+  <p id="p"></p>
+  <button id="go" hidden>Continue</button>
+  <a id="home" class="btn" href="/" hidden>Back to TCKR</a>
+</main>
+<script>
+(function(){
+  var uk=(localStorage.getItem('tckr_lang')||navigator.language||'').slice(0,2)==='uk';
+  var T=uk?{ing:'Вхід…',ok:'Готово! Переходимо в TCKR…',used:'Це посилання вже використано',exp:'Посилання застаріло',bad:'Посилання недійсне',again:'Запроси нове посилання на сторінці входу.',home:'Повернутися в TCKR',cont:'Продовжити',err:'Не вдалося увійти. Спробуй ще раз.'}
+          :{ing:'Signing you in…',ok:'Done! Opening TCKR…',used:'This link was already used',exp:'This link has expired',bad:'This link is not valid',again:'Request a new sign-in link from the sign-in window.',home:'Back to TCKR',cont:'Continue',err:'Sign-in failed. Please try again.'};
+  document.documentElement.lang=uk?'uk':'en';
+  var $=function(i){return document.getElementById(i)};
+  $('ht').textContent=T.ing;$('home').textContent=T.home;$('go').textContent=T.cont;
+  var tok=new URLSearchParams(location.search).get('t');
+  history.replaceState(null,'','/auth.html'); // прибираємо токен з адреси
+  function fail(k){$('h').innerHTML='';$('h').textContent=T[k]||T.err;$('p').textContent=T.again;$('home').hidden=false}
+  if(!tok){fail('bad');return}
+  // POST замість GET: поштові сканери, що відкривають посилання, не «спалять» токен
+  function verify(){
+    fetch('/api/auth/verify',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-TCKR':'1'},body:JSON.stringify({token:tok})})
+    .then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d}})})
+    .then(function(x){
+      if(!x.ok){fail(x.d&&x.d.error==='token_used'?'used':x.d&&x.d.error==='token_expired'?'exp':x.d&&x.d.error==='bad_token'?'bad':'err');return}
+      $('ht').textContent=T.ok;var n=x.d.next||'/';n+=(n.indexOf('?')<0?'?':'&')+'login=email'+(x.d.new?'&new=1':'');
+      try{localStorage.removeItem('tckr_sync_at')}catch(e){}
+      location.replace(n)})
+    .catch(function(){fail('err')});
+  }
+  verify();
+})();
+</script>
+</body>
+</html>

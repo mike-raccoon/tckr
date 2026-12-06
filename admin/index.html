@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="same-origin">
+<title>TCKR Admin</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/fonts/inter.css">
+<link rel="stylesheet" href="/admin/admin.css?v=20261206g">
+</head>
+<body>
+<div id="login" class="login" hidden>
+  <main>
+    <img src="/logo.svg" width="36" height="36" alt="">
+    <h1>TCKR Admin</h1>
+    <p class="mute" id="lgMsg">Увійди обліковим записом адміністратора.</p>
+    <a class="btn g" id="lgGoogle" href="/api/auth/google?next=/">Продовжити з Google</a>
+    <form id="lgForm"><input id="lgEmail" type="email" placeholder="email" autocomplete="email" required><button type="submit">Надіслати посилання</button></form>
+    <p class="mute small" id="lgOut"></p>
+  </main>
+</div>
+
+<div id="app" hidden>
+  <aside id="nav">
+    <div class="brand"><img src="/logo.svg" width="22" height="22" alt=""><b>TCKR</b><span>Admin</span><em id="envTag"></em></div>
+    <nav>
+      <a href="#users" data-v="users"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M16 4a4 4 0 0 1 0 8M22 21c0-3-2-5-4-5.5"/></svg>Список користувачів</a>
+      <a href="#analytics" data-v="analytics"><svg viewBox="0 0 24 24"><path d="M3 21V3M3 21h18M7 16l4-5 4 3 5-7"/></svg>Аналітика</a>
+      <a href="#audit" data-v="audit"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM9 9h6M9 13h6M9 17h4"/></svg>Журнал дій</a>
+    </nav>
+    <div class="me"><span id="meEmail"></span><button id="logout" class="lnk">Вийти</button></div>
+  </aside>
+
+  <main id="view">
+    <section data-view="users" hidden>
+      <header class="vh">
+        <h1>Користувачі <span id="uTotal" class="mute"></span></h1>
+        <div class="tools">
+          <input id="uQ" type="search" placeholder="Пошук: email, ім’я, id">
+          <select id="uStatus"><option value="">Усі статуси</option><option value="active">Активні</option><option value="blocked">Заблоковані</option></select>
+          <select id="uMethod"><option value="">Усі способи</option><option value="google">Google</option><option value="email">Email</option><option value="admin">Створені адміном</option></select>
+          <select id="uRole"><option value="">Усі ролі</option><option value="user">user</option><option value="admin">admin</option></select>
+          <button id="uAdd" class="pri">+ Додати</button>
+        </div>
+      </header>
+      <div class="tbl-wrap">
+        <table id="uTbl">
+          <thead><tr>
+            <th data-s="email">Користувач</th><th data-s="created_at" class="sorted desc">Реєстрація</th><th data-s="last_seen_at">Остання активність</th>
+            <th data-s="login_count" class="num">Входів</th><th>Спосіб</th><th>Країна</th><th>Роль</th><th>Статус</th><th class="num">Стан</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <footer class="pager"><button id="uPrev">←</button><span id="uPage"></span><button id="uNext">→</button></footer>
+    </section>
+
+    <section data-view="analytics" hidden>
+      <header class="vh">
+        <h1>Аналітика</h1>
+        <div class="tools"><div class="seg" id="aDays"><button data-d="7">7 д</button><button data-d="30" class="on">30 д</button><button data-d="90">90 д</button></div><button id="aRefresh">Оновити</button></div>
+      </header>
+      <div id="aBody" class="abody"></div>
+    </section>
+
+    <section data-view="audit" hidden>
+      <header class="vh"><h1>Журнал дій</h1><p class="mute">Дії адміністраторів і GDPR-запити (експорт, видалення, зміни згод).</p></header>
+      <div class="tbl-wrap"><table id="auTbl"><thead><tr><th>Час</th><th>Хто</th><th>Дія</th><th>Обʼєкт</th><th>Деталі</th></tr></thead><tbody></tbody></table></div>
+    </section>
+  </main>
+
+  <aside id="drawer" hidden aria-label="Картка користувача"></aside>
+</div>
+
+<dialog id="addDlg">
+  <form id="addForm" method="dialog">
+    <h2>Новий користувач</h2>
+    <label>Email<input name="email" type="email" required></label>
+    <label>Ім’я<input name="name"></label>
+    <label>Роль<select name="role"><option value="user">user</option><option value="admin">admin</option></select></label>
+    <label>Нотатка<textarea name="note" rows="3"></textarea></label>
+    <p class="mute small">Користувач зможе увійти через Google або посилання на цей email.</p>
+    <div class="row"><button type="submit" class="pri">Створити</button><button type="button" data-close>Скасувати</button></div>
+  </form>
+</dialog>
+<div id="toast"></div>
+<script src="/admin/admin.js?v=20261206g"></script>
+</body>
+</html>

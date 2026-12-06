@@ -6,7 +6,7 @@
 <script>
 window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}
 gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied'});
-window.tckrLoadGTM=function(){if(window.__tckrGTM)return;window.__tckrGTM=1;
+window.tckrLoadGTM=function(){if(window.__tckrGTM||/^dev\.|\.pages\.dev$|^localhost$|^127\./.test(location.hostname))return;window.__tckrGTM=1;
 // Google Tag Manager (GTM-PNNKZ2H4)
 (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
 new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
@@ -285,6 +285,43 @@ h1.logo{margin:0 0 0 2px}
 #dtbPop .tp .x{border:0;background:transparent;width:26px;height:26px;padding:0;color:var(--mute)}#dtbPop .tp .x:hover{color:var(--dn)}
 #dtbPop .tpf{display:flex;gap:4px;margin-top:6px;border-top:1px solid var(--line);padding-top:6px}#dtbPop .tpf input{flex:1;min-width:0;width:140px}
 #dtbPop.p-tpl{min-width:240px}
+/* ---- account ---- */
+#acct{position:relative;display:flex;align-items:center}
+#acctBtn.login{height:30px;padding:0 12px;font-weight:600;font-size:12.5px}
+#acctBtn.user{height:32px;padding:0 6px 0 2px;display:flex;align-items:center;gap:4px;border:1px solid var(--line);background:transparent}
+#acctBtn.user svg{width:10px;height:6px;fill:none;stroke:currentColor;stroke-width:1.5}
+.ava{width:26px;height:26px;flex:none;display:inline-grid;place-items:center;background:var(--ink);color:var(--bg);font-size:11px;font-weight:700;overflow:hidden}
+.ava img{width:100%;height:100%;object-fit:cover}.ava.big{width:48px;height:48px;font-size:17px}
+#acctMenu{position:absolute;right:0;top:calc(100% + 6px);z-index:70;min-width:240px;background:var(--bg);border:1px solid var(--ink);box-shadow:0 8px 24px rgba(0,0,0,.14);padding:4px 0}
+#acctMenu .who{display:flex;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);margin-bottom:4px}
+#acctMenu .who b{display:block;font-size:13px}#acctMenu .who small{color:var(--mute);font-size:11.5px;word-break:break-all}
+#acctMenu button{display:block;width:100%;text-align:left;border:0;background:transparent;height:34px;padding:0 12px;font-size:13px}
+#acctMenu button:hover,#acctMenu button:focus-visible{background:var(--panel)}
+.envb{margin-left:6px;padding:1px 5px;font-size:10px;font-weight:700;letter-spacing:.08em;background:#F23645;color:#fff}
+dialog.auth{width:min(400px,calc(100% - 24px))}
+.auth-in{padding:28px 28px 20px;display:flex;flex-direction:column;gap:10px}
+.auth-in h2,.auth-in .big{border:0!important;padding:0!important}.auth-in h2{margin:6px 0 0;font-size:22px}.auth-in .sub{margin:0;color:var(--mute);font-size:13.5px;line-height:1.5}
+.auth .x{position:absolute;right:8px;top:8px;width:32px;height:32px;padding:0}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:10px;height:42px;font-size:14px;font-weight:600;margin-top:8px;border:1px solid var(--ink)}
+.auth .or{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:12px}.auth .or::before,.auth .or::after{content:"";flex:1;height:1px;background:var(--line)}
+#mlForm{display:flex;flex-direction:column;gap:6px}#mlForm label{font-size:12px;font-weight:600}#mlForm input{height:40px;font-size:14px}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}button.pri:hover{opacity:.9;background:var(--ink)}
+#mlBtn{height:42px;font-size:14px}
+#mlSent .big{font-size:16px;font-weight:700;margin:4px 0 0}#mlSent .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.auth .legal{font-size:11.5px;color:var(--mute);line-height:1.5;margin:6px 0 0}.auth .legal a{color:inherit}
+.auth .err{margin:0;padding:8px 10px;border:1px solid #F23645;color:#F23645;font-size:12.5px}
+.devlink{font-size:12px;padding:6px 8px;background:#FFF4D6;color:#111}
+.acct section{border-top:1px solid var(--line);padding-top:4px;margin-top:14px}
+.acct .prof{display:flex;gap:12px;align-items:center;margin:8px 0}.acct .prof p{margin:2px 0}
+.acct .fld{display:flex;flex-direction:column;gap:4px;margin:10px 0;font-size:12.5px;font-weight:600;max-width:360px}.acct .fld input,.acct .fld select{height:36px;font-weight:400}
+.acct .chk{display:flex;gap:10px;align-items:flex-start;margin:10px 0;font-size:13.5px}.acct .chk small{color:var(--mute);font-size:12px}
+.acct .chk input{margin-top:3px;width:16px;height:16px;flex:none}
+.acct .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.acct .sess .srow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
+.acct .sess small{color:var(--mute)}.acct .tag{font-size:10.5px;padding:1px 5px;background:var(--panel);border:1px solid var(--line)}
+.acct .danger h3{color:#F23645}.acct #acDelIn{min-width:240px;height:34px}button.warn{background:#F23645;color:#fff;border-color:#F23645}
+#pwaBar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:80;display:flex;gap:12px;align-items:center;background:var(--ink);color:var(--bg);padding:8px 8px 8px 14px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+#pwaBar button{background:var(--bg);color:var(--ink);border:0;height:28px;padding:0 12px;font-weight:600}
 </style>
 </head>
 <body>
@@ -434,7 +471,7 @@ h1.logo{margin:0 0 0 2px}
 <h3>Who runs tckr.trade</h3>
 <p>tckr.trade (TCKR) is operated by the owner of the tckr.trade domain (the “operator”). The operator is the controller for the processing described here.</p>
 <h3>What the terminal stores in your browser</h3>
-<p>Your layout, charts, drawings, alerts, favorites, language, theme and your cookie choice are saved in your browser’s local storage. This data stays on your device and is not sent to the operator. You can delete it at any time by clearing the site data in your browser.</p>
+<p>Your layout, charts, drawings, alerts, favorites, language, theme and your cookie choice are saved in your browser’s local storage. Without an account this data stays on your device and is not sent to the operator; with an account it is also saved to your account (see below). You can delete it at any time by clearing the site data in your browser.</p>
 <h3>Analytics cookies (only with your consent)</h3>
 <p>If you click “Accept”, we load Google Tag Manager, which loads Google Analytics. These set analytics cookies (such as _ga) and send usage data, including your IP address and device information, to Google Ireland Limited; data may also be transferred to Google LLC in the USA under the EU–US Data Privacy Framework. We use this to understand how the terminal is used. Legal basis: your consent (Art. 6(1)(a) GDPR). If you click “Decline”, Google Tag Manager is not loaded and no analytics cookies are set. You can change your choice at any time with the “Cookie settings” button below.</p>
 <h3>Country lookup for the language (only with your consent)</h3>
@@ -443,6 +480,16 @@ h1.logo{margin:0 0 0 2px}
 <p>To show charts, order books and liquidations, your browser connects directly to the public APIs of Binance, Bybit, OKX, DexScreener and GeckoTerminal. Like any website request, these providers receive your IP address and browser information. We send them nothing else about you. Legal basis: our legitimate interest in providing the terminal you requested (Art. 6(1)(f) GDPR).</p>
 <h3>Hosting</h3>
 <p>The site is hosted on Cloudflare Pages. Cloudflare processes IP addresses to deliver the site and protect it from abuse. Fonts and the charting library are served from tckr.trade itself, not from third-party CDNs.</p>
+<h3>Your TCKR account</h3>
+<p>If you create an account, we store your email address, your name and profile picture (if you sign in with Google), your language, the date you joined, your sign-in history (time, device type, browser, country derived from the IP address) and your terminal settings: layouts, charts, indicators, drawings, alerts, watchlist and theme. We use this to provide the account and sync your settings across devices. Legal basis: performance of our contract with you (Art. 6(1)(b) GDPR). We keep account data until you delete your account; sign-in sessions expire after 30 days of inactivity and one-time sign-in links after 15 minutes.</p>
+<h3>Sign-in providers</h3>
+<p>Email sign-in links are sent through Brevo (Sendinblue SAS, France, EU), which processes your email address only to deliver the message. If you choose “Continue with Google”, Google Ireland Limited confirms your identity and shares your name, email address and profile picture with us; we do not receive your Google password or access to your Google account.</p>
+<h3>Where account data is stored</h3>
+<p>Account data is stored in Cloudflare D1 (Cloudflare, Inc.) and processed by Cloudflare Workers on our behalf. Cloudflare may process data outside the EU under the EU Standard Contractual Clauses and the EU–US Data Privacy Framework.</p>
+<h3>Product analytics (first-party)</h3>
+<p>To understand how TCKR is used we record visits (start and end time, device type, operating system, browser, country, language, referring site) and feature usage events (for example, which symbol or drawing tool was used). For visitors without an account this happens only if you accept analytics cookies; for account holders it is on by default under our legitimate interest in improving the service (Art. 6(1)(f) GDPR) and you can switch it off at any time in Account settings. We use a random identifier stored in your browser, not your IP address; IP addresses are only used as a salted daily hash to limit abuse of sign-in emails. Raw events are deleted after 13 months.</p>
+<h3>Your controls</h3>
+<p>In Account settings you can edit your profile, download all your data as a JSON file, sign out of other devices, switch analytics and product emails on or off, and permanently delete your account together with all saved settings and activity history.</p>
 <h3>Your rights</h3>
 <p>Under the GDPR you have the right to access, rectify and erase your data, to restrict or object to processing, to data portability, and to withdraw consent at any time without affecting earlier processing. You also have the right to lodge a complaint with the data protection supervisory authority in your country of residence.</p>
 <p><button type="button" data-cookie-settings data-i18n="privacy_settings">Cookie settings</button></p>
@@ -454,7 +501,7 @@ h1.logo{margin:0 0 0 2px}
 <h3>Хто керує tckr.trade</h3>
 <p>tckr.trade (TCKR) керує власник домену tckr.trade («оператор»). Оператор є контролером обробки даних, описаної нижче.</p>
 <h3>Що термінал зберігає у твоєму браузері</h3>
-<p>Розкладка, графіки, малюнки, алерти, обране, мова, тема і твій вибір щодо cookies зберігаються в локальному сховищі браузера. Ці дані лишаються на твоєму пристрої й не передаються оператору. Видалити їх можна будь-коли, очистивши дані сайту в браузері.</p>
+<p>Розкладка, графіки, малюнки, алерти, обране, мова, тема і твій вибір щодо cookies зберігаються в локальному сховищі браузера. Без акаунта ці дані лишаються на твоєму пристрої й не передаються оператору; з акаунтом вони також зберігаються в ньому (див. нижче). Видалити їх можна будь-коли, очистивши дані сайту в браузері.</p>
 <h3>Аналітичні cookies (лише за твоєю згодою)</h3>
 <p>Якщо ти натискаєш «Прийняти», ми завантажуємо Google Tag Manager, який завантажує Google Analytics. Вони встановлюють аналітичні cookies (наприклад, _ga) і передають дані про користування, зокрема IP-адресу та інформацію про пристрій, компанії Google Ireland Limited; дані також можуть передаватися Google LLC у США в межах EU–US Data Privacy Framework. Ми використовуємо це, щоб розуміти, як користуються терміналом. Правова підстава — твоя згода (ст. 6(1)(a) GDPR). Якщо ти натискаєш «Відхилити», Google Tag Manager не завантажується і аналітичні cookies не встановлюються. Змінити вибір можна будь-коли кнопкою «Налаштування cookies» нижче.</p>
 <h3>Визначення країни для мови (лише за твоєю згодою)</h3>
@@ -463,9 +510,59 @@ h1.logo{margin:0 0 0 2px}
 <p>Щоб показати графіки, стакани й ліквідації, браузер напряму підключається до публічних API Binance, Bybit, OKX, DexScreener і GeckoTerminal. Як і при будь-якому запиті до сайту, ці сервіси отримують твою IP-адресу та дані браузера. Нічого іншого про тебе ми їм не передаємо. Правова підстава — наш законний інтерес у наданні терміналу, який ти відкрив (ст. 6(1)(f) GDPR).</p>
 <h3>Хостинг</h3>
 <p>Сайт розміщено на Cloudflare Pages. Cloudflare обробляє IP-адреси, щоб доставляти сайт і захищати його від зловживань. Шрифти й бібліотека графіків завантажуються з самого tckr.trade, а не зі сторонніх CDN.</p>
+<h3>Твій акаунт TCKR</h3>
+<p>Якщо ти створюєш акаунт, ми зберігаємо твою email-адресу, ім’я та фото профілю (якщо входиш через Google), мову, дату реєстрації, історію входів (час, тип пристрою, браузер, країну, визначену за IP-адресою) і налаштування термінала: розкладки, графіки, індикатори, малюнки, алерти, список монет і тему. Ми використовуємо ці дані, щоб надавати акаунт і синхронізувати налаштування між пристроями. Правова підстава: виконання договору з тобою (ст. 6(1)(b) GDPR). Дані акаунта зберігаються, доки ти його не видалиш; сесії входу спливають після 30 днів неактивності, а одноразові посилання для входу — через 15 хвилин.</p>
+<h3>Сервіси входу</h3>
+<p>Листи з посиланням для входу надсилаються через Brevo (Sendinblue SAS, Франція, ЄС), який обробляє твою email-адресу лише для доставки листа. Якщо ти обираєш «Продовжити з Google», Google Ireland Limited підтверджує твою особу й передає нам ім’я, email-адресу та фото профілю; ми не отримуємо пароль від Google і доступу до твого акаунта Google.</p>
+<h3>Де зберігаються дані акаунта</h3>
+<p>Дані акаунта зберігаються в Cloudflare D1 (Cloudflare, Inc.) і обробляються Cloudflare Workers від нашого імені. Cloudflare може обробляти дані за межами ЄС на підставі Стандартних договірних положень ЄС та EU–US Data Privacy Framework.</p>
+<h3>Аналітика продукту (власна)</h3>
+<p>Щоб розуміти, як використовується TCKR, ми записуємо візити (час початку й завершення, тип пристрою, операційну систему, браузер, країну, мову, сайт-джерело) та події використання функцій (наприклад, який символ чи інструмент малювання використано). Для відвідувачів без акаунта це відбувається лише якщо ти прийняв аналітичні cookies; для власників акаунта це ввімкнено за замовчуванням на підставі нашого законного інтересу покращувати сервіс (ст. 6(1)(f) GDPR), і ти можеш будь-коли вимкнути це в налаштуваннях акаунта. Ми використовуємо випадковий ідентифікатор у браузері, а не IP-адресу; IP-адреси використовуються лише як щоденний хеш із сіллю, щоб обмежувати зловживання листами для входу. Сирі події видаляються через 13 місяців.</p>
+<h3>Твої можливості</h3>
+<p>У налаштуваннях акаунта можна змінити профіль, завантажити всі свої дані у файлі JSON, вийти на інших пристроях, увімкнути чи вимкнути аналітику й листи про продукт, а також назавжди видалити акаунт разом з усіма збереженими налаштуваннями та історією активності.</p>
 <h3>Твої права</h3>
 <p>Згідно з GDPR ти маєш право на доступ до своїх даних, їх виправлення і видалення, обмеження обробки чи заперечення проти неї, перенесення даних, а також право будь-коли відкликати згоду без впливу на попередню обробку. Ти також можеш подати скаргу до наглядового органу із захисту даних у країні свого проживання.</p>
 <p><button type="button" data-cookie-settings data-i18n="privacy_settings">Налаштування cookies</button></p>
+</article>
+</dialog>
+<dialog id="terms" class="dlg doc" aria-labelledby="termsT">
+<article lang="en">
+<button type="button" class="x" data-close data-i18n-aria="close" aria-label="Close">✕</button>
+<h2 id="termsT">Terms of Use</h2>
+<p class="note">Last updated: 6 December 2026</p>
+<h3>1. The service</h3>
+<p>TCKR (tckr.trade) is a free charting terminal that displays public market data from third-party exchanges and data providers. The service is provided “as is” and “as available”; data may be delayed, incomplete or wrong, and features may change or stop at any time.</p>
+<h3>2. Not financial advice</h3>
+<p>Nothing on TCKR is investment, financial, legal or tax advice, or a recommendation to buy or sell any asset. Indicators, liquidity estimates, alerts and other tools are informational only. Trading crypto-assets involves a high risk of loss; you are solely responsible for your decisions.</p>
+<h3>3. Your account</h3>
+<p>You need an account to use interactive features. Keep access to your email or Google account secure; anyone who can open your sign-in link can access your TCKR account. You must be at least 16 years old. You can delete your account at any time in Account settings.</p>
+<h3>4. Acceptable use</h3>
+<p>Do not misuse the service: no attempts to break or overload it, scrape it at scale, circumvent access controls, abuse sign-in emails, or use it for anything unlawful. We may suspend or delete accounts that break these rules.</p>
+<h3>5. Alerts</h3>
+<p>Browser alerts depend on your device, browser and network and can be delayed or missed. Do not rely on them as your only risk-management tool.</p>
+<h3>6. Liability</h3>
+<p>To the extent permitted by law, the operator is not liable for indirect or consequential losses, trading losses, or losses caused by data errors, outages or third-party services. Nothing in these terms limits liability that cannot be limited by law.</p>
+<h3>7. Changes</h3>
+<p>We may update these terms; the date above shows the latest version. If a change is significant, we will tell you in the app. Continuing to use the service after a change means you accept the updated terms.</p>
+</article>
+<article lang="uk" hidden>
+<button type="button" class="x" data-close data-i18n-aria="close" aria-label="Закрити">✕</button>
+<h2>Умови користування</h2>
+<p class="note">Оновлено: 6 грудня 2026 року</p>
+<h3>1. Сервіс</h3>
+<p>TCKR (tckr.trade) — безкоштовний термінал графіків, що показує публічні ринкові дані сторонніх бірж і постачальників даних. Сервіс надається «як є» і «за наявності»; дані можуть затримуватися, бути неповними чи помилковими, а функції можуть змінюватися чи припинятися будь-коли.</p>
+<h3>2. Не фінансова порада</h3>
+<p>Ніщо на TCKR не є інвестиційною, фінансовою, юридичною чи податковою порадою або рекомендацією купувати чи продавати будь-який актив. Індикатори, оцінки ліквідності, алерти й інші інструменти мають лише інформаційний характер. Торгівля криптоактивами пов’язана з високим ризиком втрат; ти сам відповідаєш за свої рішення.</p>
+<h3>3. Твій акаунт</h3>
+<p>Для інтерактивних функцій потрібен акаунт. Бережи доступ до своєї пошти чи акаунта Google: будь-хто, хто відкриє твоє посилання для входу, отримає доступ до акаунта TCKR. Тобі має бути щонайменше 16 років. Видалити акаунт можна будь-коли в налаштуваннях акаунта.</p>
+<h3>4. Допустиме використання</h3>
+<p>Не зловживай сервісом: жодних спроб зламати чи перевантажити його, масово збирати дані, обходити обмеження доступу, зловживати листами для входу чи використовувати його незаконно. Ми можемо призупинити або видалити акаунти, що порушують ці правила.</p>
+<h3>5. Алерти</h3>
+<p>Браузерні алерти залежать від пристрою, браузера й мережі та можуть запізнюватися або не спрацювати. Не покладайся на них як на єдиний інструмент керування ризиками.</p>
+<h3>6. Відповідальність</h3>
+<p>У межах, дозволених законом, оператор не відповідає за непрямі збитки, торгові втрати чи збитки через помилки даних, збої або роботу сторонніх сервісів. Ніщо в цих умовах не обмежує відповідальність, яку не можна обмежити за законом.</p>
+<h3>7. Зміни</h3>
+<p>Ми можемо оновлювати ці умови; дата вище показує актуальну версію. Про суттєві зміни ми повідомимо в застосунку. Продовжуючи користуватися сервісом після змін, ти погоджуєшся з оновленими умовами.</p>
 </article>
 </dialog>
 <div id="cookie" role="region" data-i18n-aria="btn_privacy" aria-label="Privacy" hidden>
@@ -482,5 +579,7 @@ h1.logo{margin:0 0 0 2px}
 <script src="/book.js?v=20261206g"></script>
 <script src="/draw.js?v=20261206g"></script>
 <script src="/app.js?v=20261206g"></script>
+<script src="/pwa.js?v=20261206g"></script>
+<script src="/account.js?v=20261206g"></script>
 </body>
 </html>
