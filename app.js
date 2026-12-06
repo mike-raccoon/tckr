@@ -934,7 +934,7 @@ function mDraw(on){document.body.classList.toggle('m-draw',on);if(on)mOpen(null)
 function mAva(U){const el=$('#mAcct .mav');if(!el)return;if(!U){el.className='mav';el.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>';return}el.className='mav u';TK.acct.ava(el,U)}
 function renderMAcct(){const A=TK.acct,U=A&&A.user,sh=$('#mAcctSheet');
  sh.innerHTML=(U?`<div class="mah"><span class="mav u"></span><div><b>${esc(U.name||U.email.split('@')[0])}</b><small>${esc(U.email)}</small></div></div>
-   <button type="button" class="mi" data-a="settings">${esc(t('acct_settings'))}</button>${U.super?`<button type="button" class="mi" data-a="admin">${esc(t('acct_admin'))}</button>`:''}<hr>`
+   <button type="button" class="mi" data-a="settings">${esc(t('acct_settings'))}</button>${U.super?`<button type="button" class="mi" data-a="admin">${esc(t('acct_admin'))}</button><button type="button" class="mi" data-a="app">${esc(t('pwa_app'))}</button>`:''}<hr>`
   :`<div class="mah"><button type="button" class="pri" data-a="login">${esc(t('auth_login'))}</button></div>`)+
   `<div class="mi"><span>${esc(t('m_theme'))}</span><button type="button" class="sw${S.theme==='dark'?' on':''}" role="switch" aria-checked="${S.theme==='dark'}" aria-label="${esc(t('m_theme'))}" data-a="theme"></button></div>
   <div class="mi"><span>${esc(t('m_lang'))}</span><div class="seg"><button type="button" data-a="lang" data-l="en" class="${LANG==='en'?'on':''}">EN</button><button type="button" data-a="lang" data-l="uk" class="${LANG==='uk'?'on':''}">UA</button></div></div>
@@ -950,7 +950,7 @@ $('#mAcctSheet').addEventListener('click',e=>{const b=e.target.closest('[data-a]
  if(a==='lang'){setLang(b.dataset.l,'manual');renderMAcct();return}
  if(a==='tz'){renderTzMenu();const m=$('#tzMenu');m.hidden=false;m.style.bottom=(innerHeight-$('#mAcctSheet').getBoundingClientRect().top+6)+'px';m.style.right='8px';e.stopPropagation();return}
  mOpen(null);
- if(a==='login')A&&A.openAuth('button');else if(a==='settings')A.openSettings();else if(a==='admin')A.admin();else if(a==='logout')A.logout();else if(a==='about')$('#aboutBtn').click();else if(a==='cookie')showCookie(true)});
+ if(a==='login')A&&A.openAuth('button');else if(a==='settings')A.openSettings();else if(a==='admin')A.admin();else if(a==='app')A.app();else if(a==='logout')A.logout();else if(a==='about')$('#aboutBtn').click();else if(a==='cookie')showCookie(true)});
 const MTF=['5m','15m','1h','4h','1W','1M'];
 function mTfMenu(on){const m=$('#mTfMenu');if(on===undefined)on=m.hidden;if(!on){m.hidden=true;$('#mTf').classList.remove('on');return}mOpen(null);const c=cells[S.active];
  m.innerHTML=`<div class="tzh">${esc(t('m_tf'))}</div>`+MTF.map(x=>`<button type="button" data-tf="${x}" class="${c&&c.cfg.tf===x?'on':''}">${esc(x)}</button>`).join('');m.hidden=false;$('#mTf').classList.add('on')}

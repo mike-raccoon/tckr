@@ -81,6 +81,7 @@
   function renderBtn() {
     const b = $('#acctBtn');
     if (TK.onAcct) setTimeout(() => TK.onAcct(USER));
+    if (READY) setTimeout(pwaGate);
     if (!USER) { b.className = 'login pri'; b.innerHTML = `<span>${esc(t('auth_login'))}</span>`; b.title = t('auth_login'); b.setAttribute('aria-label', t('auth_login')); b.removeAttribute('aria-haspopup'); return; }
     b.className = 'user'; b.setAttribute('aria-haspopup', 'menu'); b.innerHTML = '<span class="ava"></span><svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg>';
     ava(b.querySelector('.ava'), USER); b.title = USER.email; b.setAttribute('aria-label', t('acct_menu') + ': ' + USER.email);
@@ -89,7 +90,7 @@
     const m = $('#acctMenu'); if (!USER) { m.hidden = true; return; }
     m.innerHTML = `<div class="who"><span class="ava"></span><div><b>${esc(USER.name || USER.email.split('@')[0])}</b><small>${esc(USER.email)}</small></div></div>
       <button type="button" role="menuitem" data-m="settings">${esc(t('acct_settings'))}</button>
-      ${USER.super ? `<button type="button" role="menuitem" data-m="admin">${esc(t('acct_admin'))}</button>` : ''}
+      ${USER.super ? `<button type="button" role="menuitem" data-m="admin">${esc(t('acct_admin'))}</button><button type="button" role="menuitem" data-m="app">${esc(t('pwa_app'))}</button>` : ''}
       <button type="button" role="menuitem" data-m="logout">${esc(t('acct_logout'))}</button>`;
     ava(m.querySelector('.ava'), USER);
   }
@@ -101,6 +102,7 @@
     if (k === 'settings') openSettings();
     else if (k === 'logout') logout();
     else if (k === 'install') TK.pwa.install();
+    else if (k === 'app') openAppDlg();
     else if (k === 'admin') location.href = IS_DEV ? '/admin/' : 'https://admin.' + host.replace(/^www\./, '') + '/';
   };
   document.addEventListener('pointerdown', e => { if (!$('#acctMenu').hidden && !e.target.closest('#acct')) openMenu(false); });
@@ -121,7 +123,41 @@
     setTimeout(() => { if (!err) $('#mlEmail').focus(); }, 30);
     AN.ev('auth_prompt', { reason: AUTH_REASON });
   }
-  TK.acct = { get user() { return USER; }, openAuth, openSettings: () => openSettings(), logout: () => logout(), ava, admin: () => { location.href = IS_DEV ? '/admin/' : 'https://admin.' + host.replace(/^www\./, '') + '/'; } };
+  /* ---------- застосунок (PWA) — лише для адміністратора ---------- */
+  function openAppDlg() {
+    if (!USER || !USER.super) return;
+    let d = $('#appDlg');
+    if (!d) { d = document.createElement('dialog'); d.id = 'appDlg'; d.className = 'dlg'; d.setAttribute('aria-labelledby', 'appDlgT'); document.body.appendChild(d); }
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const can = TK.pwa && TK.pwa.canInstall(), inst = TK.pwa && TK.pwa.standalone();
+    d.innerHTML = `<button type="button" class="x" data-x aria-label="${esc(t('close'))}">✕</button>
+      <div class="appb"><h2 id="appDlgT">${esc(t('pwa_app'))}</h2>${inst ? `<p>${esc(t('pwa_already'))}</p>` : `
+        <p>${esc(t('pwa_intro'))}</p>
+        ${can ? `<button type="button" class="pri" data-inst>${esc(t('pwa_install_btn'))}</button>` : ''}
+        <ol class="steps">
+          <li>${esc(t(ios ? 'pwa_s1' : 'pwa_s1_other'))}</li>
+          <li>${esc(t('pwa_s2'))} <span class="shr" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M10 13V2M6 6l4-4 4 4"/><path d="M5 9H3v9h14V9h-2"/></svg></span></li>
+          <li>${esc(t('pwa_s3'))}</li>
+          <li>${esc(t('pwa_s4'))}</li>
+        </ol>
+        <p class="note">${esc(t('pwa_note'))}</p>`}</div>`;
+    d.querySelector('[data-x]').onclick = () => d.close();
+    const ib = d.querySelector('[data-inst]'); if (ib) ib.onclick = async () => { await TK.pwa.install(); d.close(); };
+    A.dlgOpen(d); A.track('pwa_help_open', { ios: ios ? 1 : 0 });
+  }
+  /* у встановленому застосунку пускаємо лише адміністратора */
+  function pwaGate() {
+    const on = SERVER && TK.pwa && TK.pwa.standalone() && !(USER && USER.super);
+    let g = $('#pwaGate');
+    if (!on) { if (g) g.remove(); return; }
+    if (!g) { g = document.createElement('div'); g.id = 'pwaGate'; g.setAttribute('role', 'dialog'); g.setAttribute('aria-modal', 'true'); document.body.appendChild(g); }
+    g.innerHTML = `<div class="pg"><svg class="pgl" viewBox="0 0 631 631" aria-hidden="true">${($('header .logo svg') || { innerHTML: '' }).innerHTML}</svg><b>TCKR</b>
+      <p>${esc(t(USER ? 'pwa_only_admin_user' : 'pwa_only_admin'))}</p>
+      ${USER ? `<button type="button" class="pri" data-out>${esc(t('acct_logout'))}</button>` : `<button type="button" class="pri" data-in>${esc(t('auth_login'))}</button>`}</div>`;
+    const bi = g.querySelector('[data-in]'); if (bi) bi.onclick = () => openAuth('button');
+    const bo = g.querySelector('[data-out]'); if (bo) bo.onclick = () => logout();
+  }
+  TK.acct = { get user() { return USER; }, openAuth, app: openAppDlg, openSettings: () => openSettings(), logout: () => logout(), ava, admin: () => { location.href = IS_DEV ? '/admin/' : 'https://admin.' + host.replace(/^www\./, '') + '/'; } };
   TK.requireLogin = reason => { if (USER) return true; openAuth(reason); return false; };
   $('#gBtn').onclick = () => {
     AN.ev('auth_google_start', {}); AN.flush(true);
@@ -277,7 +313,7 @@
     renderBtn(); A.applyLang();
     let me = null;
     try { me = await api('/me'); } catch (e) { SERVER = false; }
-    USER = me && me.user; READY = true; renderBtn(); $('#acct').hidden = !SERVER;
+    USER = me && me.user; READY = true; renderBtn(); $('#acct').hidden = !SERVER; pwaGate();
     document.documentElement.classList.toggle('authed', !!USER);
     const qs = new URLSearchParams(location.search); let clean = false; const isNew = qs.get('new') === '1';
     const welcome = qs.get('login') || sessionStorage.getItem('tckr_welcome'); sessionStorage.removeItem('tckr_welcome');
