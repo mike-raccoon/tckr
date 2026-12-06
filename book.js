@@ -10,7 +10,7 @@
   const dec = s => Math.max(0, -Math.floor(Math.log10(s) + 1e-9));
 
   /* ---------- стакан ---------- */
-  let target = null, timer = null, stepIdx = 2, steps = null, raw = null, walls = [], visible = false, busy = false;
+  let target = null, timer = null, stepIdx = 2, steps = null, raw = null, walls = [], visible = false, busy = false, paused = false;
   function stepsFor(mid) { const p = Math.pow(10, Math.floor(Math.log10(mid))); return [p / 1e4, p / 2e3, p / 1e3, p / 200, p / 100]; }
   function setTarget(tg) {
     const key = tg ? tg.sym + '|' + tg.mkt + '|' + tg.src : '';
@@ -20,15 +20,17 @@
     restart();
   }
   function setVisible(v) { visible = v; restart(); }
+  function setPaused(p) { p = !!p; if (p === paused) return; paused = p; const n = document.querySelector('#bookBody'); if (n) n.classList.toggle('paused', p); restart(); }
   function restart() {
     clearInterval(timer); timer = null;
     if (!target) return render();
     if (target.src === 'dex') { walls = []; onWalls(); return render(); }
+    if (paused) return render();
     poll(); timer = setInterval(poll, 2000);
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) restart(); else { clearInterval(timer); timer = null; } });
   async function poll() {
-    if (busy || document.hidden) return;
+    if (busy || document.hidden || paused) return;
     const tg = target; busy = true;
     try { const r = await T.src.books(tg.mkt, tg.sym); if (tg !== target) return; raw = r; compute(); }
     catch (e) { if (tg === target) { raw = {}; compute(); } }
@@ -181,7 +183,7 @@
   T.book = {
     init(o) { t = o.t || t; onWalls = o.onWalls || onWalls; onLiq = o.onLiq || onLiq; onStep = o.onStep || onStep; track = o.track || track; if (o.step != null) stepIdx = Math.max(0, Math.min(4, +o.step)); bindUI(); bindLiq(); startLiq(); renderLiq(); },
     setStep, stepLabels, get step() { return stepIdx; },
-    setTarget, setVisible, setSymbols, liqFor, rerender() { render(); renderLiq(); },
+    setTarget, setVisible, setPaused, get paused() { return paused; }, setSymbols, liqFor, rerender() { render(); renderLiq(); },
     get walls() { return walls; }, get target() { return target; }, EXC
   };
 })();
