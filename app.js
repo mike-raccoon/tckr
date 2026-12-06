@@ -938,7 +938,7 @@ function renderFng(){const d=FNG.d,el=$('#fng');if(!el)return;if(!d){el.innerHTM
   <div class="fb" role="img" aria-label="${esc(t('fng_h')+': '+cur.v+' — '+lab(cur.v))}"><i style="left:${cur.v}%"></i></div><div class="fs"><span>0</span><span>50</span><span>100</span></div>
   <div class="fh">${at(ago(1),'fng_y')}${at(ago(7),'fng_w')}${at(ago(30),'fng_m')}</div>
   <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="M0,${y(50)}H${W}" stroke="var(--line)" stroke-dasharray="3 3" fill="none" vector-effect="non-scaling-stroke"/><path d="${line}" fill="none" stroke="var(--ink)" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>
-  <p class="src">${esc(t('fng_30'))} · ${esc(t('fng_src'))} ${FNG.src==='alt'?'<a href="https://alternative.me/crypto/fear-and-greed-index/" target="_blank" rel="noopener">alternative.me</a>':'<a href="https://coinmarketcap.com/charts/fear-and-greed-index/" target="_blank" rel="noopener">CoinMarketCap</a>'}</p>`}
+  <p class="src">${esc(t('fng_30'))} · ${esc(t('fng_src'))} ${FNG.src==='alt'?'alternative.me':'CoinMarketCap'}</p>`}
 renderFng();loadFng();setInterval(loadFng,30*60*1000);
 TK.app={get S(){return S},save,toast,t,applyLang,get LANG(){return LANG},dlgOpen,track,setLang:l=>setLang(l,'user'),consent,grant,deny,showCookie};
 }
