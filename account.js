@@ -157,7 +157,7 @@
 
   /* ---------- блокування дій для гостей ---------- */
   // Гість бачить і рухає графік; будь-яка дія (символ, ТФ, інструменти, панель, алерти, гарячі клавіші) просить увійти.
-  const GATED = '#mSym, #chSlot, #tools, #sideTabs, #side .pane, #alertsPop, #dtb, #dtbPop, #tgMenu, .cell .cap, .cell .rt';
+  const GATED = '#mSym, #mTf, #mTfMenu, .cell .addH, #chSlot, #tools, #sideTabs, #side .pane, #alertsPop, #dtb, #dtbPop, #tgMenu, .cell .cap, .cell .rt';
   const FREE = '#acct, #mbar [data-mk], #mAcctSheet, #mBg, #authDlg, .side-ft, #cookie, dialog.doc, #langSw, #themeBtn, #sideBtn, .scl';
   function gate(e) {
     if (USER || !READY || !SERVER) return;

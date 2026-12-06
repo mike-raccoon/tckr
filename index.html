@@ -19,7 +19,7 @@ try{if(localStorage.getItem('tckr_consent')==='granted'){gtag('consent','update'
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preload" href="/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/fonts/inter.css?v=20261206m">
+<link rel="stylesheet" href="/fonts/inter.css?v=20261206n">
 <title>tckr.trade — Free Crypto Trading Terminal &amp; Multi-Charting Tool</title>
 <meta name="description" content="Free crypto charting terminal and TradingView alternative: Binance Spot and Futures charts, multi-chart layout with up to 4 charts, RSI and price alerts, volume profile and liquidation heatmap.">
 <meta name="keywords" content="free crypto charting terminal, TradingView alternative, Binance Spot and Futures charts, multi-chart layout, RSI alerts, price alerts, aggregated order book, liquidations feed, DEX charts, volume profile, crypto terminal">
@@ -358,12 +358,25 @@ body>#tzBtn{position:fixed;right:0;bottom:0;z-index:6;height:28px;background:var
 #fng .fh div{border:1px solid var(--line);padding:6px 8px;background:var(--bg);min-width:0}#fng .fh small{display:block;font-size:10.5px;color:var(--mute)}#fng .fh b{font-size:15px}#fng .fh span{font-size:10.5px;display:block;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #fng svg{width:100%;height:56px;display:block}
 #fng .src{font-size:10.5px;color:var(--mute);margin:4px 0 0}#fng .src a{color:inherit}
-#mbar,#mBg,#mAcctSheet{display:none}
+.addH{position:absolute;z-index:6;width:18px;height:18px;padding:0;border:1px solid var(--ink);border-radius:50%;background:var(--bg);color:var(--ink);font:600 14px/1 system-ui,sans-serif;display:grid;place-items:center;cursor:pointer}
+.addH[hidden]{display:none}.addH:hover{background:var(--ink);color:var(--bg)}
+.srcSel{display:none}.mk .sh{display:none}
+#mbar,#mBg,#mAcctSheet,#mTfMenu{display:none}
 @media (max-width:760px){
 :root{--mb0:calc(58px + env(safe-area-inset-bottom));--mbh:var(--mb0)}
 body.m-draw{--mbh:calc(var(--mb0) + 50px)}
 #app{grid-template-columns:0 minmax(0,1fr) 0!important;height:100dvh;padding-bottom:var(--mbh);box-sizing:border-box}
-#hdR,.side-ft,body>#tzBtn,#chSlot .symb,header .vsep{display:none!important}
+#hdR,.side-ft,body>#tzBtn,#chSlot .symb,header .vsep,header .logo,header .envb,#chSlot .srcs,#chSlot .tfs,#chSlot .tfm{display:none!important}
+#chSlot .srcSel{display:block;height:32px;padding:0 6px;margin-left:4px}#chSlot .srcSel[hidden]{display:none}
+#chSlot .mk .lg{display:none}#chSlot .mk .sh{display:inline}#chSlot .mk button{min-width:34px;padding:0 8px}
+#chSlot .osc{height:32px;margin-left:4px}
+.addH{width:30px;height:30px;font-size:18px}
+#mTf b{font-size:15px;font-weight:700;color:var(--ink)}
+#mTfMenu{display:block;position:fixed;z-index:58;left:50%;transform:translateX(-50%);bottom:calc(var(--mbh) + 6px);width:min(320px,calc(100% - 16px));background:var(--bg);border:1px solid var(--ink);box-shadow:0 8px 24px rgba(0,0,0,.16);padding:4px 0 8px}
+#mTfMenu[hidden]{display:none}
+#mTfMenu .tzh{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);padding:8px 12px 6px}
+#mTfMenu button{display:inline-grid;place-items:center;width:calc(33.33% - 8px);margin:4px;height:44px;border:1px solid var(--line);background:transparent;font-size:15px;font-weight:600}
+#mTfMenu button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 header{padding-left:6px}
 #tools{display:none}
 #grid{display:block!important}#grid>.cell{display:none;height:100%}#grid>.cell.cur{display:flex}
@@ -438,10 +451,11 @@ body.m-acct #mAcctSheet{display:block;position:fixed;left:0;right:0;bottom:var(-
   <button type="button" id="mSym" class="gt"><b>BTCUSDT</b><small>SPOT</small></button>
   <button type="button" data-mk="ind"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-6 4 4 8-9"/><path d="M3 21h18"/></svg><span data-i18n="m_ind">Indicators</span></button>
   <button type="button" data-mk="draw"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="M14 6l4 4"/></svg><span data-i18n="m_draw">Draw</span></button>
-  <button type="button" data-mk="watch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="M14.5 9.5a6 6 0 1 1-5 5"/></svg><span data-i18n="m_coins">Coins</span></button>
+  <button type="button" id="mTf" class="gt" aria-haspopup="menu"><b>1h</b><span data-i18n="m_tf">Timeframe</span></button>
   <button type="button" id="mAcct" data-mk="acct"><span class="mav"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><span data-i18n="m_acct">Account</span></button>
 </nav>
 <div id="mBg"></div>
+<div id="mTfMenu" role="menu" hidden></div>
 <div id="mAcctSheet" role="dialog" aria-modal="false"></div>
 <div id="tzMenu" role="menu" hidden></div>
 <aside id="side" data-i18n-aria="side_aria" aria-label="Indicators and alerts">
@@ -663,16 +677,16 @@ body.m-acct #mAcctSheet{display:block;position:fixed;left:0;right:0;bottom:var(-
 </div>
 <datalist id="syms"></datalist>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="/analytics.js?v=20261206m"></script>
-<script src="/translations.js?v=20261206m"></script>
+<script src="/analytics.js?v=20261206n"></script>
+<script src="/translations.js?v=20261206n"></script>
 <script src="/vendor/lightweight-charts-4.1.3.js"></script>
-<script src="/tf.js?v=20261206m"></script>
-<script src="/sources.js?v=20261206m"></script>
-<script src="/book.js?v=20261206m"></script>
-<script src="/draw.js?v=20261206m"></script>
-<script src="/indices.js?v=20261206m"></script>
-<script src="/app.js?v=20261206m"></script>
-<script src="/pwa.js?v=20261206m"></script>
-<script src="/account.js?v=20261206m"></script>
+<script src="/tf.js?v=20261206n"></script>
+<script src="/sources.js?v=20261206n"></script>
+<script src="/book.js?v=20261206n"></script>
+<script src="/draw.js?v=20261206n"></script>
+<script src="/indices.js?v=20261206n"></script>
+<script src="/app.js?v=20261206n"></script>
+<script src="/pwa.js?v=20261206n"></script>
+<script src="/account.js?v=20261206n"></script>
 </body>
 </html>

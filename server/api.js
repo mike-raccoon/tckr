@@ -283,11 +283,37 @@ async function cleanup(env) {
 }
 
 /* ---------- router ---------- */
+/* ---------- Fear & Greed (CoinMarketCap), кеш 15 хв на краю ---------- */
+async function fearGreed(ctx) {
+  const cache = caches.default, key = new Request('https://cache.tckr.internal/fng/v2');
+  const hit = await cache.match(key); if (hit) return hit;
+  const norm = ts => { ts = +ts; return ts > 1e12 ? Math.floor(ts / 1000) : ts; };
+  let list = null, src = 'cmc';
+  try {
+    if (ctx.env.CMC_API_KEY) {
+      const r = await fetch('https://pro-api.coinmarketcap.com/v3/fear-and-greed/historical?limit=40', { headers: { 'X-CMC_PRO_API_KEY': ctx.env.CMC_API_KEY, accept: 'application/json' } });
+      const d = await r.json(); if (Array.isArray(d.data)) list = d.data.map(x => ({ t: norm(x.timestamp), v: Math.round(+x.value), n: x.value_classification || '' }));
+    }
+    if (!list) {
+      const end = Math.floor(Date.now() / 1000), start = end - 45 * 86400;
+      const r = await fetch(`https://api.coinmarketcap.com/data-api/v3/fear-greed/chart?start=${start}&end=${end}`, { headers: { accept: 'application/json', 'user-agent': 'Mozilla/5.0 (compatible; tckr.trade)' } });
+      const d = await r.json(), dl = d && d.data && (d.data.dataList || d.data.data || d.data);
+      if (Array.isArray(dl)) list = dl.map(x => ({ t: norm(x.timestamp), v: Math.round(+(x.score ?? x.value)), n: x.name || x.value_classification || '' }));
+    }
+  } catch (e) { list = null; }
+  if (!list || !list.length) return json({ error: 'fng_unavailable' }, 502, { 'Cache-Control': 'no-store' });
+  list = list.filter(x => isFinite(x.v) && x.t).sort((a, b) => b.t - a.t).slice(0, 40);
+  const res = json({ src, data: list }, 200, { 'Cache-Control': 'public, max-age=900' });
+  ctx.wait(cache.put(key, res.clone()));
+  return res;
+}
+
 export async function handle(context) {
   const { request: req, env } = context, url = new URL(req.url);
   const ctx = { req, env, url, kind: hostKind(url.host), wait: p => context.waitUntil(Promise.resolve(p).catch(e => console.log('bg error', e && e.message))) };
   const path = url.pathname.replace(/^\/api/, '').replace(/\/+$/, '') || '/', m = req.method;
   try {
+    if (path === '/fng' && m === 'GET') return await fearGreed(ctx);
     if (!env.DB) fail(503, 'db_not_configured');
     // CSRF: state-changing requests must come from our own pages
     if (m !== 'GET' && m !== 'HEAD') {
