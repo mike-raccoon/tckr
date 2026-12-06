@@ -263,8 +263,9 @@ class Cell{
  setL(on){this.logL=on;this.ch.priceScale('right').applyOptions({mode:on?LC.PriceScaleMode.Logarithmic:LC.PriceScaleMode.Normal});this.uiScale()}
  manual(){if(this.autoA||this.logL){this.autoA=false;this.logL=false;this.ch.priceScale('right').applyOptions({autoScale:false,mode:LC.PriceScaleMode.Normal});this.uiScale()}}
  uiScale(){const a=this.$q('.scl [data-sc=a]'),l=this.$q('.scl [data-sc=l]');a.classList.toggle('on',this.autoA);l.classList.toggle('on',this.logL);a.setAttribute('aria-pressed',this.autoA);l.setAttribute('aria-pressed',this.logL)}
- fit(){const ts=this.ch.timeScale(),bs=this.compact?5:11,ro=this.compact?4:10;ts.applyOptions({barSpacing:bs,rightOffset:ro});const n=(this.b||[]).length;
-  if(n){const w=Math.max(20,(this.main.clientWidth-(this.ch.priceScale('right').width()||60))/bs);ts.setVisibleLogicalRange({from:n-1+ro-w,to:n-1+ro})}else ts.scrollToRealTime();this.setA(true)} // ~3× крупніше: остання сотня свічок
+ /* масштаб за замовчуванням: ~7 px на свічку і вільне місце праворуч ~12% ширини (як на референсі) */
+ fit(){const ts=this.ch.timeScale(),bs=this.compact?5:7,pw=Math.max(100,this.main.clientWidth-(this.ch.priceScale('right').width()||60)),ro=Math.max(3,Math.round(pw*.12/bs));ts.applyOptions({barSpacing:bs});const n=(this.b||[]).length;
+  if(n){const w=Math.max(20,pw/bs),go=()=>ts.setVisibleLogicalRange({from:n-1+ro-w,to:n-1+ro});go();requestAnimationFrame(go)}else ts.scrollToRealTime();this.setA(true)} // ~3× крупніше: остання сотня свічок
  relabel(){const c=this.cfg,dex=this.src==='dex'&&(c.dex||this.pair);
   this.symBtn.querySelector('b').textContent=dex?dex.base:c.sym;this.symBtn.querySelector('small').textContent=dex?SRC.chainName(dex.chainId):this.src==='dex'?'DEX':MK[c.mkt].tag;this.symBtn.title=t('sym_btn_title');
   const mk=this.$q('.mk');mk.hidden=c.mkt==='index';mk.setAttribute('aria-label',t('mkt_aria'));mk.querySelectorAll('button').forEach(b=>{b.innerHTML=`<span class="mkl">${esc(t('mkt_'+b.dataset.m))}</span><span class="mks">${b.dataset.m==='spot'?'S':'F'}</span>`;b.title=t('mkt_'+b.dataset.m);b.classList.toggle('on',b.dataset.m===c.mkt)});
@@ -350,7 +351,7 @@ class Cell{
  retheme(){const o=look();this.ch.applyOptions(o);this.sc.applyOptions(o);for(const k in this.lines)this.ch.removeSeries(this.lines[k]);this.lines={};this.resetSub();this.compute();this.draw()}
  destroy(){this.stop();this.tok={};this.ro.disconnect();this.ch.remove();this.sc.remove();this.el.remove();this.chEl.remove();if(HOV===this)HOV=null}
  resetSub(){for(const k in this.subs)this.sc.removeSeries(this.subs[k]);this.subs={}}
- toLatest(){const ts=this.ch.timeScale(),r=ts.getVisibleLogicalRange(),n=this.b.length;if(!r||!n)return;const w=r.to-r.from,f0=r.from,f1=n+9-w,t0=performance.now(),D=matchMedia('(prefers-reduced-motion: reduce)').matches?0:350;
+ toLatest(){const ts=this.ch.timeScale(),r=ts.getVisibleLogicalRange(),n=this.b.length;if(!r||!n)return;const w=r.to-r.from,f0=r.from,f1=n-1+Math.max(3,Math.round(w*.12))-w,t0=performance.now(),D=matchMedia('(prefers-reduced-motion: reduce)').matches?0:350;
   const step=now=>{const k=D?1:Math.min(1,(now-t0)/D),e=1-(1-k)**3,f=f0+(f1-f0)*e;ts.setVisibleLogicalRange({from:f,to:f+w});if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
  updRt(){const r=this.ch.timeScale().getVisibleLogicalRange(),n=this.b.length,show=!!(r&&n&&r.to<n-3);this.rtBtn.hidden=!show;
   if(show){this.rtBtn.style.right=(this.ch.priceScale('right').width()+10)+'px';this.rtBtn.style.bottom=(this.osc==='none'?this.ch.timeScale().height()+10:10)+'px'}}
