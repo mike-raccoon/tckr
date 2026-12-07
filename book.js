@@ -82,7 +82,7 @@
   function render() {
     const box = $('#bookBody'); if (!box) return;
     if (!target) { box.innerHTML = ''; return; }
-    $('#bookSym').textContent = `${target.sym} · ${target.mkt === 'futures' ? 'PERP' : 'SPOT'}`;
+    $('#bookSym').textContent = target.sym; $('#bookSym').title = `${target.sym} · ${target.mkt === 'futures' ? 'PERP' : 'SPOT'}`;
     if (target.src === 'dex') { box.innerHTML = `<p class="note">${esc(t(target.idx ? 'book_idx' : 'book_dex'))}</p>`; $('#bookStep').innerHTML = ''; renderTop(); return; }
     if (!view) { box.innerHTML = `<p class="note">${esc(t(raw ? 'book_none' : 'book_loading'))}</p>`; renderTop(); return; }
     const v = view, d = dec(v.step), N = 14;
@@ -150,7 +150,7 @@
     el.hidden = false;
     const min = (() => { try { return localStorage.getItem('tckr_booktop_min') === '1'; } catch (e) { return false; } })();
     el.classList.toggle('min', min);
-    const tg = `<button type="button" class="tmin" aria-expanded="${!min}" title="${esc(t(min ? 'book_top_expand' : 'book_top_collapse'))}" aria-label="${esc(t(min ? 'book_top_expand' : 'book_top_collapse'))}">${min ? '▾' : '–'}</button>`;
+    const tg = `<button type="button" class="tmin" aria-expanded="${!min}" title="${esc(t(min ? 'book_top_expand' : 'book_top_collapse'))}" aria-label="${esc(t(min ? 'book_top_expand' : 'book_top_collapse'))}">${min ? '▴' : '–'}</button>`;
     if (min) {
       const ba = A.slice().sort((a, b) => b.p * b.q - a.p * a.q)[0], bb = B.slice().sort((a, b) => b.p * b.q - a.p * a.q)[0];
       el.innerHTML = `<div class="tmr" title="${esc(t('book_top_h'))}"><b>${esc(t('book_top_short'))}</b>${ba ? `<span class="rs" title="${ba.p.toFixed(d)}">▼ ${ba.p.toFixed(d)} <em>${usd(ba.p * ba.q)}</em></span>` : ''}${bb ? `<span class="gl" title="${bb.p.toFixed(d)}">▲ ${bb.p.toFixed(d)} <em>${usd(bb.p * bb.q)}</em></span>` : ''}${tg}</div>`;

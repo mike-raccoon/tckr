@@ -478,15 +478,15 @@ class Cell{
     const txt=`${usdS(wl.usd)} ${t('wall_lbl')}`,tw=g.measureText(txt).width+8;g.fillStyle=col;g.fillRect(4,y-8,tw,16);g.fillStyle='#fff';g.fillText(txt,8,y+4)}}}
   /* Spot vs Futures: топ-10 рівнів на продаж і на купівлю з обох ринків, смуги від правого краю (spot + futures) */
   if(this.idx===S.active&&BOOK&&S.bookCmp){const cm=BOOK.cmp,dd=cm&&cm.d;if(dd&&cm.sym===this.cfg.sym&&this.cfg.mkt!=='index'){g.save();g.font=FONT;
-   const CS='#3b82f6',CF='#a855f7',mx=Math.max(...dd.levels.map(l=>l.spot+l.fut),1),L=Math.min(260,W*.32);
+   const CF='#3b82f6',mx=Math.max(...dd.levels.map(l=>l.spot+l.fut),1),L=Math.min(260,W*.32);
    const used=[];for(const l of dd.levels.slice().sort((a,b)=>(b.spot+b.fut)-(a.spot+a.fut))){const y=Y(l.p);if(y==null||y<0||y>H)continue;const ls=l.spot/mx*L,lf=l.fut/mx*L,x0=W-ls-lf-2;
-    g.globalAlpha=.8;g.fillStyle=CS;g.fillRect(x0,y-4,ls,8);g.fillStyle=CF;g.fillRect(x0+ls,y-4,lf,8);g.globalAlpha=1;
+    g.globalAlpha=.8;g.fillStyle=l.side==='bid'?UP:DN;g.fillRect(x0,y-4,ls,8);g.fillStyle=CF;g.fillRect(x0+ls,y-4,lf,8);g.globalAlpha=1;
     g.strokeStyle=l.side==='bid'?UP:DN;g.lineWidth=1;g.setLineDash([1,3]);g.beginPath();g.moveTo(0,y);g.lineTo(x0,y);g.stroke();g.setLineDash([]);
     if(used.some(u=>Math.abs(u-y)<13))continue;used.push(y);const txt=`${l.side==='bid'?'▲':'▼'} ${usdS(l.spot+l.fut)}`,tw=g.measureText(txt).width;g.fillStyle=l.side==='bid'?UP:DN;g.fillText(txt,x0-tw-6,y+4)}
    const b=dd.basis,lg=`${t('cmp_spot')} ■   ${t('cmp_fut')} ■   ${t('cmp_basis')} ${b==null?'—':(b>=0?'+':'')+b.toFixed(3)+'%'}   ${t('cmp_bids')} ${usdS(dd.tot.spot.bids)} / ${usdS(dd.tot.fut.bids)}   ${t('cmp_asks')} ${usdS(dd.tot.spot.asks)} / ${usdS(dd.tot.fut.asks)}`;
    const lw=g.measureText(lg).width+16,lx=Math.max(4,W-lw-8),ly=40;g.fillStyle=getComputedStyle(document.body).getPropertyValue('--bg')||'#fff';g.globalAlpha=.92;g.fillRect(lx,ly-12,lw,22);g.globalAlpha=1;g.strokeStyle='rgba(0,0,0,.15)';g.strokeRect(lx,ly-12,lw,22);
    let xx=lx+8;const seg=(s,c)=>{g.fillStyle=c||(getComputedStyle(document.body).getPropertyValue('--ink')||'#111');g.fillText(s,xx,ly+3);xx+=g.measureText(s).width};
-   seg(t('cmp_spot')+' ');seg('■   ',CS);seg(t('cmp_fut')+' ');seg('■   ',CF);seg(lg.slice(lg.indexOf(t('cmp_basis'))));g.restore()}}
+   seg(t('cmp_spot')+' ');seg('■',UP);seg('■   ',DN);seg(t('cmp_fut')+' ');seg('■   ',CF);seg(lg.slice(lg.indexOf(t('cmp_basis'))));g.restore()}}
   const label=(txt,x,y,col)=>{const tw=g.measureText(txt).width+8;g.fillStyle=col;g.fillRect(x-tw,y-8,tw,16);g.fillStyle='#111';g.fillText(txt,x-tw+4,y+4)};
   const V=this.view(W,H);
   if(!S.drawHide||this.pending){const items=S.drawHide?[]:[...(S.draw[this.key]||[])];
