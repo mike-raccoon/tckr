@@ -190,7 +190,7 @@ class Cell{
    sp.addEventListener('dblclick',e=>{e.stopPropagation();delete this.cfg.subH;el.style.removeProperty('--subh');save()})}
   el.addEventListener('dblclick',e=>{if(this.pending&&DR.TOOLS[this.pending.type].n<0){e.preventDefault();finishPending(this);return}if(S.layout<8||S.tool!=='cursor'||e.target.closest('.scl,.rt'))return;e.preventDefault();toggleMax(this)});
   this.ch=LC.createChart(this.main,base());
-  this.cs=this.ch.addCandlestickSeries({upColor:UP,downColor:DN,borderVisible:false,wickUpColor:UP,wickDownColor:DN});
+  this.cs=this.ch.addCandlestickSeries({upColor:UP,downColor:DN,borderVisible:false,wickUpColor:UP,wickDownColor:DN,lastValueVisible:false});
   this.vs=this.ch.addHistogramSeries({priceScaleId:'vol',priceFormat:{type:'volume'},lastValueVisible:false,priceLineVisible:false});
   this.ch.priceScale('vol').applyOptions({scaleMargins:{top:.84,bottom:0}});
   this.sc=LC.createChart(this.subEl,base());this.hrEl=q('.sub2');this.hc=LC.createChart(this.hrEl,base());this.hc.applyOptions({rightPriceScale:{scaleMargins:{top:.18,bottom:.32}}});
@@ -342,14 +342,16 @@ class Cell{
    this.apply(x)}
  async pollEx(tok){if(document.hidden)return;try{const a=await SRC.exLast(this.src,this.cfg.mkt,this.cfg.sym,this.pl.base);if(tok!==this.tok)return;a.forEach(x=>this.ingest(x))}catch(e){}}
  /* час до закриття свічки — під міткою ціни на шкалі, як на TradingView */
- updCd(){const e=this.cdEl;if(!e)return;const b=this.b,n=b&&b.length;if(!n||this.cfg.mkt==='index'||this.compact){e.hidden=true;return}
-  const L=b[n-1],tf=String(this.cfg.tf);let end;if(/M$/.test(tf)){const d=new Date(L.t*1000);end=Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+(parseInt(tf)||1),1)/1000}else end=L.t+(this.tsec||60);
-  let r=Math.floor(end-Date.now()/1000);const y=this.Y(L.c),H=this.main.clientHeight-(this.mainTs?this.ch.timeScale().height():0);
-  if(r<0||y==null||y<0||y>H-8){e.hidden=true;return}
-  const D=Math.floor(r/86400),h=Math.floor(r%86400/3600),m=Math.floor(r%3600/60),sec=r%60,z=v=>String(v).padStart(2,'0');
-  const txt=D?`${D}d ${z(h)}h`:h?`${z(h)}:${z(m)}:${z(sec)}`:`${z(m)}:${z(sec)}`;
-  if(e.textContent!==txt)e.textContent=txt;e.hidden=false;const w=this.ch.priceScale('right').width();
-  e.style.width=w+'px';e.style.top=Math.round(y+9)+'px';e.style.background=L.c>=L.o?UP:DN}
+ /* мітка останньої ціни + час до закриття свічки одним блоком на шкалі (власна мітка замість стандартної) */
+ updCd(){const e=this.cdEl;if(!e)return;const b=this.b,n=b&&b.length;if(!n){e.hidden=true;return}
+  const L=b[n-1],y=this.Y(L.c),H=this.main.clientHeight-(this.mainTs?this.ch.timeScale().height():0);
+  if(y==null||y<-8||y>H+8){e.hidden=true;return}
+  let cd='';if(this.cfg.mkt!=='index'&&!this.compact){const tf=String(this.cfg.tf);let end;if(/M$/.test(tf)){const d=new Date(L.t*1000);end=Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+(parseInt(tf)||1),1)/1000}else end=L.t+(this.tsec||60);
+   const r=Math.floor(end-Date.now()/1000);if(r>=0){const D=Math.floor(r/86400),h=Math.floor(r%86400/3600),m=Math.floor(r%3600/60),sec=r%60,z=v=>String(v).padStart(2,'0');cd=D?`${D}d ${z(h)}h`:h?`${z(h)}:${z(m)}:${z(sec)}`:`${z(m)}:${z(sec)}`}}
+  let px;try{px=this.cs.priceFormatter().format(L.c)}catch(_){px=String(L.c)}
+  const k=px+'|'+cd;if(e._k!==k){e._k=k;e.innerHTML=`<b>${esc(px)}</b>`+(cd?`<i>${cd}</i>`:'')}
+  const W=this.ch.priceScale('right').width(),top=Math.max(0,Math.min(H-(cd?34:18),Math.round(y-9)));
+  e.hidden=false;e.style.width=(W-2)+'px';e.style.top=top+'px';e.style.background=L.c>=L.o?UP:DN}
  padFuture(){const b=this.b;if(!b||!b.length){this.padK=null;this.padM.setData([]);this.padS.setData([]);this.padH.setData([]);return}const last=b[b.length-1].t,s=this.tsec||3600,tf=String(this.cfg.tf),key=last+'|'+s+'|'+tf;if(this.padK===key)return;this.padK=key;
   const out=[];if(/M$/.test(tf)){const d=new Date(last*1000),k=parseInt(tf)||1;for(let i=1;i<=60;i++)out.push({time:Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+i*k,1)/1000})}else for(let i=1;i<=500;i++)out.push({time:last+i*s});
   try{this.padM.setData(out);this.padS.setData(out);this.padH.setData(out)}catch(e){}}
