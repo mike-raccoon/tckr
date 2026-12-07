@@ -164,11 +164,11 @@ class Cell{
    `<div class="tfs"></div><button type="button" class="tfm" aria-haspopup="menu">▾</button>`+
    `<select class="osc"></select>`;
   el.innerHTML=`<div class="info"></div>`+
-   `<div class="main"><canvas class="ov"></canvas><div class="tl"><button class="cap" type="button"></button><span class="leg"></span></div><button class="rt" type="button" hidden>→</button><button class="addH" type="button" hidden><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 1v8M1 5h8"/></svg></button><div class="msg"></div>`+
+   `<div class="main"><canvas class="ov"></canvas><div class="tl"><button class="cap" type="button"></button><span class="leg"></span></div><button class="rt" type="button" hidden>→</button><div class="cdn" aria-hidden="true"></div><button class="addH" type="button" hidden><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 1v8M1 5h8"/></svg></button><div class="msg"></div>`+
    `<div class="scl seg"><button type="button" data-sc="a">A</button><button type="button" data-sc="l">L</button></div></div><div class="split" role="separator" aria-orientation="horizontal"></div><div class="sub"></div><div class="sub2"><span class="hleg"></span></div>`;
   const q=s=>hd.querySelector(s)||el.querySelector(s);this.capEl=q('.cap');
   el.querySelector('.addH').addEventListener('click',e=>{e.stopPropagation();this.addH()});el.querySelector('.addH').addEventListener('mouseleave',()=>{this.plT=setTimeout(()=>{if(!this.hover)this.addEl.hidden=true},200)});
-  this.main=q('.main');this.addEl=q('.addH');this.cv=q('.ov');this.subEl=q('.sub');this.leg=el.querySelector('.tl .leg');this.msgEl=q('.msg');this.rtBtn=q('.rt');this.symBtn=q('.symb');this.oscSel=q('.osc');this.infoEl=q('.info');this.tfsEl=q('.tfs');
+  this.main=q('.main');this.addEl=q('.addH');this.cdEl=q('.cdn');this.cv=q('.ov');this.subEl=q('.sub');this.leg=el.querySelector('.tl .leg');this.msgEl=q('.msg');this.rtBtn=q('.rt');this.symBtn=q('.symb');this.oscSel=q('.osc');this.infoEl=q('.info');this.tfsEl=q('.tfs');
   el.addEventListener('pointerdown',()=>setActive(this.idx),true);
   this.symBtn.onclick=()=>openSearch(this);
   hd.querySelectorAll('.mk button').forEach(bt=>bt.onclick=()=>{const m=bt.dataset.m;if(m===this.cfg.mkt)return;this.cfg.mkt=m;save();
@@ -341,6 +341,15 @@ class Cell{
     const bt=TFM.bucket(x.t,this.cfg.tf);let o=null;for(let i=B.length-1;i>=0&&TFM.bucket(B[i].t,this.cfg.tf)===bt;i--){const y=B[i];if(!o)o={t:bt,o:y.o,h:y.h,l:y.l,c:y.c,v:y.v};else{o.o=y.o;o.h=Math.max(o.h,y.h);o.l=Math.min(o.l,y.l);o.v+=y.v}}x=o}
    this.apply(x)}
  async pollEx(tok){if(document.hidden)return;try{const a=await SRC.exLast(this.src,this.cfg.mkt,this.cfg.sym,this.pl.base);if(tok!==this.tok)return;a.forEach(x=>this.ingest(x))}catch(e){}}
+ /* час до закриття свічки — під міткою ціни на шкалі, як на TradingView */
+ updCd(){const e=this.cdEl;if(!e)return;const b=this.b,n=b&&b.length;if(!n||this.cfg.mkt==='index'||this.compact){e.hidden=true;return}
+  const L=b[n-1],tf=String(this.cfg.tf);let end;if(/M$/.test(tf)){const d=new Date(L.t*1000);end=Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+(parseInt(tf)||1),1)/1000}else end=L.t+(this.tsec||60);
+  let r=Math.floor(end-Date.now()/1000);const y=this.Y(L.c),H=this.main.clientHeight-(this.mainTs?this.ch.timeScale().height():0);
+  if(r<0||y==null||y<0||y>H-8){e.hidden=true;return}
+  const D=Math.floor(r/86400),h=Math.floor(r%86400/3600),m=Math.floor(r%3600/60),sec=r%60,z=v=>String(v).padStart(2,'0');
+  const txt=D?`${D}d ${z(h)}h`:h?`${z(h)}:${z(m)}:${z(sec)}`:`${z(m)}:${z(sec)}`;
+  if(e.textContent!==txt)e.textContent=txt;e.hidden=false;const w=this.ch.priceScale('right').width();
+  e.style.width=w+'px';e.style.top=Math.round(y+9)+'px';e.style.background=L.c>=L.o?UP:DN}
  padFuture(){const b=this.b;if(!b||!b.length){this.padK=null;this.padM.setData([]);this.padS.setData([]);this.padH.setData([]);return}const last=b[b.length-1].t,s=this.tsec||3600,tf=String(this.cfg.tf),key=last+'|'+s+'|'+tf;if(this.padK===key)return;this.padK=key;
   const out=[];if(/M$/.test(tf)){const d=new Date(last*1000),k=parseInt(tf)||1;for(let i=1;i<=60;i++)out.push({time:Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+i*k,1)/1000})}else for(let i=1;i<=500;i++)out.push({time:last+i*s});
   try{this.padM.setData(out);this.padS.setData(out);this.padH.setData(out)}catch(e){}}
@@ -488,7 +497,7 @@ class Cell{
  /* малювання на полотні */
  draw(){const cv=this.cv,w=this.main.clientWidth,h=this.main.clientHeight,dpr=window.devicePixelRatio||1;
   if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);cv.style.width=w+'px';cv.style.height=h+'px'}
-  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);const b=this.b,n=b.length,r=this.ch.timeScale().getVisibleLogicalRange();if(!n||!r)return;
+  this.updCd();const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);const b=this.b,n=b.length,r=this.ch.timeScale().getVisibleLogicalRange();if(!n||!r)return;
   const W=w-this.ch.priceScale('right').width(),H=h-(this.mainTs?this.ch.timeScale().height():0),X=i=>this.X(i)??-1e4,Y=p=>this.Y(p),f=v=>v.toFixed(this.pr);
   if(W<=0||H<=0)return;
   g.save();g.beginPath();g.rect(0,0,W,H);g.clip();g.font=FONT;
@@ -772,6 +781,7 @@ function beep(){try{const o=actx.createOscillator(),g=actx.createGain();o.freque
 function undo(redo){const A=redo?UNDO.rd:UNDO.st,B=redo?UNDO.st:UNDO.rd;if(!A.length){toast(t(redo?'redo_none':'undo_none'));return}
  const cur=usnap();B.push(cur);const o=JSON.parse(A.pop().full);S.draw=o.d||{};S.alerts=o.a||[];UNDO.mute=true;SEL=null;cells.forEach(c=>{c.pending=null});save();UNDO.mute=false;UNDO.last=usnap();updUndo();
  renderAlerts();setHint();redraw();track('undo',{action:redo?'redo':'undo'})}
+setInterval(()=>{try{cells.forEach(c=>c.updCd())}catch(e){}},1000);
 window.addEventListener('tckr-fallback',e=>{const v=e.detail&&e.detail.via;if(v)toast(t('fb_on',{via:v}))});
 function toast(m){const d=document.createElement('div');d.textContent=m;$('#toast').append(d);setTimeout(()=>d.remove(),8000)}
 function addAlert(sym,mkt,kind,v,tf){if(!sym||!isFinite(v))return;mkt=mktOf(mkt);S.alerts.push({id:Date.now()+Math.random(),sym,mkt,kind,v,tf,fired:false});
