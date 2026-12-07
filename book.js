@@ -12,7 +12,16 @@
   /* ---------- стакан ---------- */
   let target = null, timer = null, stepIdx = 2, steps = null, raw = null, walls = [], visible = false, busy = false, paused = false;
   function stepsFor(mid) { const p = Math.pow(10, Math.floor(Math.log10(mid))); return [p / 1e4, p / 2e3, p / 1e3, p / 200, p / 100]; }
+  /* ринок стакану: можна перемкнути Spot/Futures незалежно від графіка */
+  let mktOverride = null, lastTg = null;
+  function setMkt(m) { mktOverride = m === 'spot' || m === 'futures' ? m : null; if (lastTg) setTarget(lastTg); }
   function setTarget(tg) {
+    lastTg = tg;
+    if (tg && mktOverride && !tg.idx && tg.mkt !== 'index' && tg.src !== 'dex' && mktOverride !== tg.mkt) {
+      const EX = { binance: 1, bybit: 1, okx: 1 };
+      tg = { ...tg, mkt: mktOverride, src: EX[tg.src] ? tg.src : 'all' };
+    }
+    if (CMP.on && tg && CMP.sym !== tg.sym) { CMP.d = null; CMP.sym = tg.sym; cmpPoll(); }
     const key = tg ? tg.sym + '|' + tg.mkt + '|' + tg.src : '';
     if (target && target.key === key) return;
     target = tg ? { ...tg, key } : null;
@@ -139,7 +148,15 @@
     const row = (l, s) => { const dist = (l.p - mid) / mid * 100; return `<div class="tr ${s}"><span>${l.p.toFixed(d)}</span><span class="d">${dist >= 0 ? '+' : ''}${dist.toFixed(2)}%</span><span>${usd(l.p * l.q)}</span><i style="width:${(l.p * l.q / mx * 100).toFixed(1)}%"></i></div>`; };
     const cov = `−${((mid - lo) / mid * 100).toFixed(1)}% / +${((hi - mid) / mid * 100).toFixed(1)}%`;
     el.hidden = false;
-    el.innerHTML = `<h3>${esc(t('book_top_h'))}<small>${esc(t('book_top_s', { cov }))}</small></h3>` + A.map(l => row(l, 'a')).join('') + `<div class="tm">${mid.toFixed(dec(view.step) + 1)}</div>` + B.map(l => row(l, 'b')).join('');
+    const min = (() => { try { return localStorage.getItem('tckr_booktop_min') === '1'; } catch (e) { return false; } })();
+    el.classList.toggle('min', min);
+    const tg = `<button type="button" class="tmin" aria-expanded="${!min}" title="${esc(t(min ? 'book_top_expand' : 'book_top_collapse'))}" aria-label="${esc(t(min ? 'book_top_expand' : 'book_top_collapse'))}">${min ? '▾' : '–'}</button>`;
+    if (min) {
+      const ba = A.slice().sort((a, b) => b.p * b.q - a.p * a.q)[0], bb = B.slice().sort((a, b) => b.p * b.q - a.p * a.q)[0];
+      el.innerHTML = `<div class="tmr" title="${esc(t('book_top_h'))}"><b>${esc(t('book_top_short'))}</b>${ba ? `<span class="rs" title="${ba.p.toFixed(d)}">▼ ${ba.p.toFixed(d)} <em>${usd(ba.p * ba.q)}</em></span>` : ''}${bb ? `<span class="gl" title="${bb.p.toFixed(d)}">▲ ${bb.p.toFixed(d)} <em>${usd(bb.p * bb.q)}</em></span>` : ''}${tg}</div>`;
+    } else el.innerHTML = `<h3>${esc(t('book_top_h'))}<small>${esc(t('book_top_s', { cov }))}</small>${tg}</h3>` + A.map(l => row(l, 'a')).join('') + `<div class="tm">${mid.toFixed(dec(view.step) + 1)}</div>` + B.map(l => row(l, 'b')).join('');
+    el.querySelector('.tmin').onclick = e => { e.stopPropagation(); try { localStorage.setItem('tckr_booktop_min', min ? '0' : '1'); } catch (_) {} renderTop(); if (min) el.scrollIntoView({ block: 'nearest' }); };
+    if (min) el.querySelector('.tmr').onclick = () => el.querySelector('.tmin').click();
   }
   function setStep(i) { i = Math.max(0, Math.min(4, +i || 0)); if (i === stepIdx) return; stepIdx = i; if (raw) compute(); }
   const stepLabels = () => (steps || [null, null, null, null, null]).map((s, i) => (s ? s.toFixed(dec(s)) : ['×1', '×5', '×10', '×50', '×100'][i]));
@@ -226,10 +243,43 @@
   }
   const liqFor = sym => LQ.filter(e => e.sym === sym);
 
+  /* порівняння Spot vs Futures на графіку: топ-10 рівнів на продаж і на купівлю (глибокі стакани обох ринків), раз на 30 с */
+  const CMP = { on: false, d: null, timer: null, sym: null, busy: false };
+  async function cmpPoll() {
+    if (!CMP.on || !lastTg || lastTg.idx || lastTg.src === 'dex' || document.hidden || CMP.busy) return;
+    const sym = lastTg.sym; CMP.busy = true;
+    try {
+      const [s, f] = await Promise.all([T.src.deepBooks('spot', sym).catch(() => ({})), T.src.deepBooks('futures', sym).catch(() => ({}))]);
+      if (!CMP.on || !lastTg || lastTg.sym !== sym) return;
+      CMP.d = cmpBuild(s, f); CMP.sym = sym; onWalls();
+    } finally { CMP.busy = false; }
+  }
+  const niceS = x => { const p = Math.pow(10, Math.floor(Math.log10(x))), m = x / p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; };
+  function midOf(src) { let bb = 0, ba = Infinity; for (const n in src) { const r = src[n]; if (r.bids[0]) bb = Math.max(bb, r.bids[0][0]); if (r.asks[0]) ba = Math.min(ba, r.asks[0][0]); } return bb && ba < Infinity ? (bb + ba) / 2 : null; }
+  function cmpBuild(s, f) {
+    const ms = midOf(s), mf = midOf(f), mid = ms || mf; if (!mid) return null;
+    const step = niceS(mid * 0.001), lv = { bids: new Map(), asks: new Map() }, tot = { spot: { bids: 0, asks: 0 }, fut: { bids: 0, asks: 0 } };
+    const add = (src, mk) => { for (const n in src) for (const side of ['bids', 'asks']) for (const [p, q] of src[n][side]) {
+      if (Math.abs(p - mid) / mid > 0.2) continue;
+      const k = side === 'bids' ? Math.floor(p / step + 1e-9) * step : Math.ceil(p / step - 1e-9) * step;
+      let o = lv[side].get(k); if (!o) lv[side].set(k, (o = { p: k, spot: 0, fut: 0 }));
+      o[mk] += p * q; tot[mk][side] += p * q;
+    } };
+    add(s, 'spot'); add(f, 'fut');
+    const top = side => [...lv[side].values()].sort((a, b) => (b.spot + b.fut) - (a.spot + a.fut)).slice(0, 10).map(o => ({ ...o, side: side === 'bids' ? 'bid' : 'ask' }));
+    return { mid, ms, mf, basis: ms && mf ? (mf / ms - 1) * 100 : null, levels: [...top('asks'), ...top('bids')], tot, hasFut: !!mf, hasSpot: !!ms };
+  }
+  function setCompare(on) {
+    CMP.on = !!on; clearInterval(CMP.timer); CMP.timer = null;
+    if (CMP.on) { CMP.sym = lastTg && lastTg.sym; cmpPoll(); CMP.timer = setInterval(cmpPoll, 30000); }
+    else CMP.d = null;
+    onWalls();
+  }
+
   T.book = {
     init(o) { t = o.t || t; onWalls = o.onWalls || onWalls; onLiq = o.onLiq || onLiq; onStep = o.onStep || onStep; track = o.track || track; if (o.step != null) stepIdx = Math.max(0, Math.min(4, +o.step)); bindUI(); bindLiq(); startLiq(); renderLiq(); },
     setStep, stepLabels, get step() { return stepIdx; },
-    setTarget, setVisible, setPaused, get paused() { return paused; }, setSymbols, liqFor, rerender() { render(); renderLiq(); },
+    setTarget, setVisible, setPaused, setMkt, setCompare, get cmp() { return CMP; }, get mktOverride() { return mktOverride; }, get paused() { return paused; }, setSymbols, liqFor, rerender() { render(); renderLiq(); },
     get walls() { return walls; }, get target() { return target; }, EXC
   };
 })();

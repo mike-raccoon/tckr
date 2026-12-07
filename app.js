@@ -476,6 +476,17 @@ class Cell{
   if(this.idx===S.active&&BOOK&&S.ind.walls.on){const tg=BOOK.target;if(tg&&tg.sym===this.cfg.sym&&tg.mkt===this.cfg.mkt&&this.src!=='dex'){g.font=FONT;
    for(const wl of BOOK.walls){const y=Y(wl.p);if(y==null)continue;const col=wl.side==='bid'?UP:DN;g.strokeStyle=col;g.globalAlpha=.75;g.lineWidth=Math.min(4,1+wl.usd/2e6);g.setLineDash([2,3]);g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke();g.setLineDash([]);g.globalAlpha=1;
     const txt=`${usdS(wl.usd)} ${t('wall_lbl')}`,tw=g.measureText(txt).width+8;g.fillStyle=col;g.fillRect(4,y-8,tw,16);g.fillStyle='#fff';g.fillText(txt,8,y+4)}}}
+  /* Spot vs Futures: топ-10 рівнів на продаж і на купівлю з обох ринків, смуги від правого краю (spot + futures) */
+  if(this.idx===S.active&&BOOK&&S.bookCmp){const cm=BOOK.cmp,dd=cm&&cm.d;if(dd&&cm.sym===this.cfg.sym&&this.cfg.mkt!=='index'){g.save();g.font=FONT;
+   const CS='#3b82f6',CF='#a855f7',mx=Math.max(...dd.levels.map(l=>l.spot+l.fut),1),L=Math.min(260,W*.32);
+   const used=[];for(const l of dd.levels.slice().sort((a,b)=>(b.spot+b.fut)-(a.spot+a.fut))){const y=Y(l.p);if(y==null||y<0||y>H)continue;const ls=l.spot/mx*L,lf=l.fut/mx*L,x0=W-ls-lf-2;
+    g.globalAlpha=.8;g.fillStyle=CS;g.fillRect(x0,y-4,ls,8);g.fillStyle=CF;g.fillRect(x0+ls,y-4,lf,8);g.globalAlpha=1;
+    g.strokeStyle=l.side==='bid'?UP:DN;g.lineWidth=1;g.setLineDash([1,3]);g.beginPath();g.moveTo(0,y);g.lineTo(x0,y);g.stroke();g.setLineDash([]);
+    if(used.some(u=>Math.abs(u-y)<13))continue;used.push(y);const txt=`${l.side==='bid'?'▲':'▼'} ${usdS(l.spot+l.fut)}`,tw=g.measureText(txt).width;g.fillStyle=l.side==='bid'?UP:DN;g.fillText(txt,x0-tw-6,y+4)}
+   const b=dd.basis,lg=`${t('cmp_spot')} ■   ${t('cmp_fut')} ■   ${t('cmp_basis')} ${b==null?'—':(b>=0?'+':'')+b.toFixed(3)+'%'}   ${t('cmp_bids')} ${usdS(dd.tot.spot.bids)} / ${usdS(dd.tot.fut.bids)}   ${t('cmp_asks')} ${usdS(dd.tot.spot.asks)} / ${usdS(dd.tot.fut.asks)}`;
+   const lw=g.measureText(lg).width+16,lx=Math.max(4,W-lw-8),ly=40;g.fillStyle=getComputedStyle(document.body).getPropertyValue('--bg')||'#fff';g.globalAlpha=.92;g.fillRect(lx,ly-12,lw,22);g.globalAlpha=1;g.strokeStyle='rgba(0,0,0,.15)';g.strokeRect(lx,ly-12,lw,22);
+   let xx=lx+8;const seg=(s,c)=>{g.fillStyle=c||(getComputedStyle(document.body).getPropertyValue('--ink')||'#111');g.fillText(s,xx,ly+3);xx+=g.measureText(s).width};
+   seg(t('cmp_spot')+' ');seg('■   ',CS);seg(t('cmp_fut')+' ');seg('■   ',CF);seg(lg.slice(lg.indexOf(t('cmp_basis'))));g.restore()}}
   const label=(txt,x,y,col)=>{const tw=g.measureText(txt).width+8;g.fillStyle=col;g.fillRect(x-tw,y-8,tw,16);g.fillStyle='#111';g.fillText(txt,x-tw+4,y+4)};
   const V=this.view(W,H);
   if(!S.drawHide||this.pending){const items=S.drawHide?[]:[...(S.draw[this.key]||[])];
@@ -511,7 +522,7 @@ function hintText(){if(SEL)return t(SEL.kind==='a'?'hint_selected':'hint_sel_d')
 function setHint(){const h=$('#hint'),show=!!SEL||S.tool!=='cursor';h.hidden=!show;h.textContent=show?hintText():'';updDtb()}
 function select(s){SEL=s;setHint();redraw();updDtb()}
 function delItem(s){if(!s)return;if(s.kind==='d'){const D=S.draw[s.key]||[],i=D.indexOf(s.obj);if(i>=0)D.splice(i,1)}else{S.alerts=S.alerts.filter(a=>a!==s.obj);renderAlerts()}save();select(null)}
-function bookTarget(){const c=cells[S.active]||cells[0];if(!c||!BOOK)return;BOOK.setTarget({sym:c.cfg.sym,mkt:c.cfg.mkt,src:c.cfg.mkt==='index'?'dex':c.src,idx:c.cfg.mkt==='index'})}
+function bookTarget(){const c=cells[S.active]||cells[0];if(!c||!BOOK)return;BOOK.setTarget({sym:c.cfg.sym,mkt:c.cfg.mkt,src:c.cfg.mkt==='index'?'dex':c.src,idx:c.cfg.mkt==='index'});try{updBookMk()}catch(e){}}
 function setActive(i){if(i>=cells.length)i=0;const ch=S.active!==i;S.active=i;if(cells[i]&&$('#chSlot').firstChild!==cells[i].chEl)$('#chSlot').replaceChildren(cells[i].chEl);cells.forEach((c,k)=>{c.el.classList.toggle('act',k===i&&cells.length>1);c.el.classList.toggle('cur',k===i);c.el.title=k===i&&cells.length>1?t('active_t'):''});if(ch){save();bookTarget();redraw()}if(S.sideTab==='watch')renderWatch()}
 function refitSoon(list){requestAnimationFrame(()=>requestAnimationFrame(()=>list.forEach(x=>x.b.length&&x.fit())))}
 function toggleMax(c,off){const g=$('#grid'),on=!off&&!c.el.classList.contains('max');cells.forEach(x=>x.el.classList.remove('max'));g.classList.toggle('maxed',on);if(on){c.el.classList.add('max');setActive(c.idx)}cells.forEach(x=>x.setCompact(S.layout>=8&&!(on&&x===c)));refitSoon(on?[c]:cells);track('maximize_chart',{state:on?'on':'off'})}
@@ -533,7 +544,7 @@ $$('#lay button').forEach(b=>b.onclick=()=>{const l=+b.dataset.l;if(l!==S.layout
 $$('#tools button[data-t]').forEach(b=>b.onclick=()=>pickTool(b.dataset.t));
 $('#magBtn').onclick=()=>{setMagnet(!S.magnet);track('use_drawing_tool',{tool_name:'magnet',state:S.magnet?'on':'off'})};
 $('#sideBtn').onclick=()=>{S.side=!S.side;save();$('#app').classList.toggle('noside',!S.side);$('#side').classList.toggle('hide',!S.side)};
-function setSideTab(tab){S.sideTab=tab;save();if(tab==='watch'){wlConnect();renderWatch()}if(tab==='liq')setTimeout(()=>loadLiqStats(),0);$$('#sideTabs button').forEach(b=>{b.classList.toggle('on',b.dataset.tab===tab);b.setAttribute('aria-selected',b.dataset.tab===tab)});$$('#side .pane').forEach(p=>p.hidden=p.dataset.pane!==tab)}
+function setSideTab(tab){S.sideTab=tab;save();BOOK&&BOOK.setVisible(tab==='book');if(tab==='watch'){wlConnect();renderWatch()}if(tab==='liq')setTimeout(()=>loadLiqStats(),0);$$('#sideTabs button').forEach(b=>{b.classList.toggle('on',b.dataset.tab===tab);b.setAttribute('aria-selected',b.dataset.tab===tab)});$$('#side .pane').forEach(p=>p.hidden=p.dataset.pane!==tab)}
 $$('#sideTabs button').forEach(b=>b.onclick=()=>{setSideTab(b.dataset.tab);track('side_tab',{tab:b.dataset.tab})});
 
 /* ---------- меню таймфреймів ---------- */
@@ -679,6 +690,9 @@ function renderInd(){
   inp.addEventListener('change',()=>{if(k==='walls'&&f){S.ind.walls.s=+inp.value;save();BOOK&&BOOK.setStep(+inp.value);return}
    if(f)S.ind[k][f]=inp.type==='number'?+inp.value:inp.value;else S.ind[k].on=inp.checked;save();if(k==='walls'){updWalls();return}cells.forEach(c=>c.compute())})})}
 const stepOpts=()=>(BOOK?BOOK.stepLabels():['×1','×5','×10','×50','×100']).map((l,i)=>`<option value="${i}">${esc(l)}</option>`).join('');
+function updBookMk(){const tg=BOOK&&BOOK.target,m=tg?tg.mkt:'spot';$$('#bookMk button').forEach(b=>{b.classList.toggle('on',b.dataset.m===m);b.setAttribute('aria-pressed',b.dataset.m===m)});$('#bookMk').hidden=!!(tg&&(tg.idx||tg.src==='dex'));const cb=$('#cmpBtn');cb.setAttribute('aria-pressed',!!S.bookCmp);cb.hidden=!!(tg&&(tg.idx||tg.src==='dex'))}
+$('#bookMk').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;const c=cells[S.active],m=b.dataset.m;S.bookMkt=c&&c.cfg.mkt===m?null:m;save();BOOK&&BOOK.setMkt(S.bookMkt);updBookMk();track('order_book_market',{market_type:m})};
+$('#cmpBtn').onclick=()=>{S.bookCmp=!S.bookCmp;save();BOOK&&BOOK.setCompare(S.bookCmp);updBookMk();const c=cells[S.active];c&&c.draw();track('spot_futures_compare',{on:S.bookCmp})};
 function updBookLive(){const b=$('#wallsTgl'),on=S.bookLive!==false;$('#bookPaused').hidden=on;$('#bookBody').classList.toggle('paused',!on);b.setAttribute('aria-checked',on);b.title=t(on?'book_live_on':'book_live_off');BOOK&&BOOK.setPaused(!on)}
 function updWalls(){const cb=$('#ind input[data-k=walls]:not([data-f])');if(cb)cb.checked=!!S.ind.walls.on;const c=cells[S.active];c&&c.draw()}
 function syncStepSel(){const sel=$('#ind select[data-k=walls]');if(sel){sel.innerHTML=stepOpts();sel.value=S.ind.walls.s}}
@@ -924,7 +938,7 @@ $('#side').classList.toggle('hide',!S.side);$('#app').classList.toggle('noside',
 setLang(DET.lang,'init');
 if(DET.src==='auto')autoEvent(DET.lang);
 if(!consent())showCookie(true);else runGeo();
-if(LC&&TFM&&SRC){BOOK&&BOOK.init({t,track,step:S.ind.walls.s,onStep:()=>{S.ind.walls.s=BOOK.step;save();syncStepSel()},onWalls:()=>{const c=cells[S.active];c&&c.draw()},onLiq:sym=>{if(!S.ind.rliq.on)return;cells.forEach(c=>{if(c.cfg.sym===sym&&!c.lq){c.lq=setTimeout(()=>{c.lq=0;c.draw()},500)}})}});
+if(LC&&TFM&&SRC){BOOK&&BOOK.init({t,track,step:S.ind.walls.s,onStep:()=>{S.ind.walls.s=BOOK.step;save();syncStepSel()},onWalls:()=>{const c=cells[S.active];c&&c.draw()},onLiq:sym=>{if(!S.ind.rliq.on)return;cells.forEach(c=>{if(c.cfg.sym===sym&&!c.lq){c.lq=setTimeout(()=>{c.lq=0;c.draw()},500)}})}});BOOK&&(BOOK.setMkt(S.bookMkt||null),BOOK.setVisible(S.sideTab==='book'),S.bookCmp&&setTimeout(()=>BOOK.setCompare(true),800));
  layout();setTool(S.tool==='measure'?'cursor':S.tool);setMagnet(!!S.magnet)}
 else $('#grid').textContent=t('lib_fail');
 /* ---------- годинник і часовий пояс (як на TradingView) ---------- */
