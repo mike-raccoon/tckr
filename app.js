@@ -199,16 +199,19 @@ class Cell{
   this.applyTz=()=>{const fmt=x=>fmtCross(x,this.tsec),tick=(x,type)=>fmtTick(x,type,this.tsec);this.ch.applyOptions({localization:{timeFormatter:fmt},timeScale:{tickMarkFormatter:tick}});this.sc.applyOptions({localization:{timeFormatter:fmt},timeScale:{tickMarkFormatter:tick}});this.hc.applyOptions({localization:{timeFormatter:fmt},timeScale:{tickMarkFormatter:tick}})};this.applyTz();
   /* синхронний курсор: графік ціни ↔ нижня панель */
   /* вертикальна лінія курсора одна на всі панелі: графік ціни, нижня панель і Hash Ribbons */
-  this.xTo=(ch,ser,map,time)=>{try{const v=time!=null&&map&&ser?map.get(time):null;if(v!=null)ch.setCrosshairPosition(v,time,ser);else ch.clearCrosshairPosition()}catch(e){}};
-  this.xHr=time=>{if(!this.hrOn||!this.hrs||!this.hrs.s30)return;this.hc.applyOptions({crosshair:{horzLine:{visible:false,labelVisible:false}}});this.xTo(this.hc,this.hrs.s30,this.hrMap,time)};
-  this.sc.subscribeCrosshairMove(p=>{if(this.xsync)return;this.xsync=true;const tm=p.time&&p.point?p.time:null;this.xTo(this.ch,this.cs,this.cmap,tm);this.xHr(tm);this.xsync=false});
-  this.hc.subscribeCrosshairMove(p=>{if(this.xsync)return;this.xsync=true;const tm=p.time&&p.point?p.time:null;if(tm)this.hc.applyOptions({crosshair:{horzLine:{visible:true,labelVisible:true}}});this.xTo(this.ch,this.cs,this.cmap,tm);if(this.osc!=='none')this.xTo(this.sc,this.subSer,this.subMap,tm);this.xsync=false});
+  [[this.main,'main'],[this.subEl,'sub'],[this.hrEl,'hr']].forEach(([e,k])=>{e.addEventListener('pointerenter',()=>{this.over=k});e.addEventListener('pointerdown',()=>{this.over=k},true)});
+  /* горизонтальна лінія й мітка ціни — лише в панелі, де мишка/палець; в інших — тільки вертикаль */
+  this.hz=(ch,on)=>{if(ch._hz===on)return;ch._hz=on;ch.applyOptions({crosshair:{horzLine:{visible:on,labelVisible:on}}})};
+  this.xTo=(ch,ser,map,time)=>{this.hz(ch,false);try{const v=time!=null&&map&&ser?map.get(time):null;if(v!=null)ch.setCrosshairPosition(v,time,ser);else ch.clearCrosshairPosition()}catch(e){}};
+  this.xHr=time=>{if(!this.hrOn||!this.hrs||!this.hrs.s30)return;this.xTo(this.hc,this.hrs.s30,this.hrMap,time)};
+  this.sc.subscribeCrosshairMove(p=>{if(this.xsync||this.over!=='sub')return;this.hz(this.sc,true);this.xsync=true;const tm=p.time&&p.point?p.time:null;this.xTo(this.ch,this.cs,this.cmap,tm);this.xHr(tm);this.xsync=false});
+  this.hc.subscribeCrosshairMove(p=>{if(this.xsync||this.over!=='hr')return;this.xsync=true;const tm=p.time&&p.point?p.time:null;this.hz(this.hc,true);this.xTo(this.ch,this.cs,this.cmap,tm);if(this.osc!=='none')this.xTo(this.sc,this.subSer,this.subMap,tm);this.xsync=false});
   let lock=false;
   const ALL=[this.ch,this.sc,this.hc];ALL.forEach(a=>a.timeScale().subscribeVisibleLogicalRangeChange(r=>{if(lock||!r)return;if(a===this.hc&&!this.hrOn)return;lock=true;for(const b of ALL)if(b!==a&&(b!==this.hc||this.hrOn))try{b.timeScale().setVisibleLogicalRange(r)}catch(e){}lock=false}));
   this.ch.timeScale().subscribeVisibleLogicalRangeChange(()=>this.updRt());
   /* малюнки перемальовуються в тому ж кадрі, що й графік (після автоскейлу), тож не відстають при русі й масштабуванні */
   {let busy=false;const paint=()=>{if(busy)return;busy=true;try{this.draw()}catch(e){}busy=false};this.cs.attachPrimitive({paneViews:()=>[{zOrder:()=>'bottom',renderer:()=>({draw:paint})}]})}
-  this.ch.subscribeCrosshairMove(p=>{if(!this.xsync){this.xsync=true;if(this.osc!=='none')this.xTo(this.sc,this.subSer,this.subMap,p.time||null);this.xHr(p.time||null);this.xsync=false}
+  this.ch.subscribeCrosshairMove(p=>{if(!this.xsync&&this.over==='main'){this.hz(this.ch,true);this.xsync=true;if(this.osc!=='none')this.xTo(this.sc,this.subSer,this.subMap,p.time||null);this.xHr(p.time||null);this.xsync=false}
    this.hover=p.point||null;if(p.point)HOV=this;this.plus(p.point);
    if(S.tool==='cursor'&&this.b.length){const pp=p.point,c=!pp?'':(this.handleAt(pp)>=0?'move':(this.hit(pp)||(this.badge&&Math.hypot(pp.x-this.badge.x,pp.y-this.badge.y)<13))?'pointer':'');if(c!==this.cur){this.cur=c;this.main.querySelectorAll('canvas').forEach(x=>x.style.cursor=c)}}
    this.legend(p.time?p.seriesData.get(this.cs):null);const lh=this.hover&&(this.liqHits||[]).some(z=>Math.hypot(z.x-this.hover.x,z.y-this.hover.y)<=z.r+3);if(this.pending||(S.magnet&&this.hover&&DR.TOOLS[S.tool])||lh||this.lh){this.lh=lh;this.draw()}});
