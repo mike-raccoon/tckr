@@ -116,11 +116,15 @@ function fvgs(b,a){const out=[];for(let i=Math.max(2,b.length-400);i<b.length;i+
  for(const g of out){g.e=null;for(let j=g.i+2;j<b.length;j++)if(g.bull?b[j].l<=g.bot:b[j].h>=g.top){g.e=j;break}}return out}
 /* Оцінка рівнів ліквідацій: кожна свічка "відкриває" лонги й шорти з різними плечима,
    рівень живе, доки ціна його не зачепила. Вага = обʼєм свічки × вага плеча. */
-function liqMap(b,levs){const lv=[],W={5:.5,10:1,20:.9,25:.9,50:.7,75:.55,100:.5,125:.4};
- for(let i=Math.max(0,b.length-500);i<b.length;i++){const x=b[i];
-  for(const L of levs){const w=x.v*x.c*(W[L]||.6);lv.push({i,p:x.c*(1+1/L),w,s:true});lv.push({i,p:x.c*(1-1/L),w,s:false})}}
+/* як Solo Heatmap: рівні ліквідацій беруться від свінгових екстремумів (там стоять стопи/ліквідації натовпу),
+   вага = об'єм навколо екстремуму × вага плеча; рівень живе, доки ціна його не зачепить */
+function liqMap(b,levs){const lv=[],W={5:.5,10:1,20:.9,25:.9,50:.7,75:.55,100:.5,125:.4},K=3,i0=Math.max(K,b.length-1000);
+ for(let i=i0;i<b.length;i++){const x=b[i];let ph=true,pl=true;
+  for(let k=1;k<=K;k++){const a=b[i-k],c=b[i+k];if(a.h>x.h||(c&&c.h>=x.h))ph=false;if(a.l<x.l||(c&&c.l<=x.l))pl=false}
+  if(!ph&&!pl)continue;let v=0;for(let k=-K;k<=K;k++){const y=b[i+k];if(y)v+=y.v*y.c}
+  for(const L of levs){const w=v*(W[L]||.6);if(ph)lv.push({i,p:x.h*(1+1/L),w,s:true});if(pl)lv.push({i,p:x.l*(1-1/L),w,s:false})}}
  for(const z of lv){z.e=null;for(let j=z.i+1;j<b.length;j++)if(z.s?b[j].h>=z.p:b[j].l<=z.p){z.e=j;break}}
- const ws=lv.map(z=>z.w).sort((a,c)=>a-c);return{lv,max:ws[Math.floor(ws.length*.97)]||1}}
+ return{lv}}
 function profile(b,i0,i1,bins){let lo=Infinity,hi=-Infinity;for(let i=i0;i<=i1;i++){lo=Math.min(lo,b[i].l);hi=Math.max(hi,b[i].h)}
  const st=(hi-lo)/bins||1,v=Array(bins).fill(0),up=Array(bins).fill(0);
  for(let i=i0;i<=i1;i++){const x=b[i],a=Math.min(bins-1,Math.floor((x.l-lo)/st)),z=Math.min(bins-1,Math.floor((x.h-lo)/st)),per=x.v/(z-a+1);
@@ -435,16 +439,16 @@ class Cell{
   g.save();g.beginPath();g.rect(0,0,W,H);g.clip();g.font=FONT;
   if(this.liq){/* градієнт: яскравість плавно росте з обсягом (16 відтінків, лінійно від найбільшого скупчення). рівні прив'язані до ціни і барів (а не до пікселів екрана) → рухаються разом з графіком без тремтіння */
    const p0=this.cs.coordinateToPrice(0),p1=this.cs.coordinateToPrice(H);
-   if(p0!=null&&p1!=null&&p0>p1){const want=(p0-p1)/(H/6),e=Math.pow(10,Math.floor(Math.log10(want))),m=want/e,nice=(m<1.5?1:m<3.5?2:m<7.5?5:10)*e;
+   if(p0!=null&&p1!=null&&p0>p1){const want=(p0-p1)/(H/4),e=Math.pow(10,Math.floor(Math.log10(want))),m=want/e,nice=(m<1.5?1:m<3.5?2:m<7.5?5:10)*e;
     if(!this.liqStep||this.liqStep/want>2.2||want/this.liqStep>2.2)this.liqStep=nice;
     const st=this.liqStep,i0=Math.max(0,Math.floor(r.from)-1),nb=n-i0,cells=new Map();
     for(const z of this.liq.lv){if(z.e!=null&&z.e<i0)continue;if(z.p<p1-st||z.p>p0+st)continue;const k=Math.floor(z.p/st)*2+(z.s?0:1);let D=cells.get(k);if(!D){D=new Float32Array(nb+1);cells.set(k,D)}
      const a1=Math.max(0,z.i-i0),a2=z.e==null?nb:Math.max(0,z.e-i0);if(a2<=a1)continue;D[a1]+=z.w;D[a2]-=z.w}
     const all=[];for(const D of cells.values()){let a=0;for(let j=0;j<nb;j++){a+=D[j];D[j]=a;if(a>0)all.push(a)}}
-    if(all.length){all.sort((x,y)=>x-y);const mx=all[Math.floor(all.length*.98)]||1,bs=this.ch.timeScale().options().barSpacing,
-     tier=v=>v<=0?0:1+Math.round(15*Math.min(1,v/mx)),A=[0,...Array.from({length:16},(_,i)=>.06+.84*Math.pow(i/15,1.3))],xe=j=>j>=nb-1?Math.min(W,X(n-1)+bs/2):X(i0+j)+bs/2;
+    if(all.length){all.sort((x,y)=>x-y);const mn=all[Math.floor(all.length*.35)]||0,mx=all[Math.floor(all.length*.98)]||1,bs=this.ch.timeScale().options().barSpacing,
+     tier=v=>v<=mn?0:1+Math.round(15*Math.min(1,(v-mn)/Math.max(1e-9,mx-mn))),A=[0,...Array.from({length:16},(_,i)=>.1+.8*Math.pow(i/15,1.2))],xe=j=>j>=nb-1?Math.min(W,X(n-1)+bs/2):X(i0+j)+bs/2;
      g.save();g.beginPath();g.rect(0,0,W,H);g.clip();
-     for(const[k,D]of cells){const s=k%2,b0=(k-s)/2,ya=Y((b0+1)*st),yb=Y(b0*st);if(ya==null||yb==null)continue;const hh=Math.max(1,yb-ya-1);if(ya>H||yb<0)continue;
+     for(const[k,D]of cells){const s=k%2,b0=(k-s)/2,ya=Y((b0+1)*st),yb=Y(b0*st);if(ya==null||yb==null)continue;const hh=Math.max(1,yb-ya-(yb-ya>=3?1:0));if(ya>H||yb<0)continue;
       let j=0;while(j<nb){const t0=tier(D[j]);let j2=j;while(j2+1<nb&&tier(D[j2+1])===t0)j2++;
        if(t0){g.fillStyle=`rgba(${s?LIQ_L:LIQ_S},${A[t0]})`;const xa=X(i0+j)-bs/2;g.fillRect(xa,ya,xe(j2)-xa,hh)}j=j2+1}}
      g.restore()}}}
