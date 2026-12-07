@@ -266,7 +266,12 @@
       o[mk] += p * q; tot[mk][side] += p * q;
     } };
     add(s, 'spot'); add(f, 'fut');
-    const top = side => [...lv[side].values()].sort((a, b) => (b.spot + b.fut) - (a.spot + a.fut)).slice(0, 10).map(o => ({ ...o, side: side === 'bids' ? 'bid' : 'ask' }));
+    // поблизу ціни (±5%) — лише топ-3 на кожен бік, щоб не захаращувати; далі (5–20%) — найбільші стіни, разом до 10 на бік
+    const top = side => {
+      const all = [...lv[side].values()].sort((a, b) => (b.spot + b.fut) - (a.spot + a.fut)), near = o => Math.abs(o.p - mid) / mid <= 0.05;
+      const n3 = all.filter(near).slice(0, 3), far = all.filter(o => !near(o)).slice(0, 10 - n3.length);
+      return [...n3, ...far].map(o => ({ ...o, side: side === 'bids' ? 'bid' : 'ask' }));
+    };
     return { mid, ms, mf, basis: ms && mf ? (mf / ms - 1) * 100 : null, levels: [...top('asks'), ...top('bids')], tot, hasFut: !!mf, hasSpot: !!ms };
   }
   function setCompare(on) {
