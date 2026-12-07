@@ -944,21 +944,26 @@ function wlOpens(mkt,syms){WL.day=utcDay();Promise.allSettled(syms.map(x=>SRC.bn
 setInterval(()=>{if(WL.day&&utcDay()!==WL.day){for(const mkt of ['spot','futures']){const syms=S.watch.filter(w=>!w.g&&w.mkt===mkt).map(w=>w.sym);if(syms.length)wlOpens(mkt,syms)}}},60000);
 const DH='<span class="dh" aria-hidden="true"><svg viewBox="0 0 8 14"><circle cx="2" cy="2" r="1.2"/><circle cx="6" cy="2" r="1.2"/><circle cx="2" cy="7" r="1.2"/><circle cx="6" cy="7" r="1.2"/><circle cx="2" cy="12" r="1.2"/><circle cx="6" cy="12" r="1.2"/></svg></span>';
 function wlBlock(i){const w=S.watch[i];if(!w||!w.g)return 1;let n=1;while(i+n<S.watch.length&&!S.watch[i+n].g)n++;return n}
+/* значення рядка (ціна, зміна, %) — окремо, щоб оновлювати лише текст, без перебудови рядків (інакше на iOS блимають логотипи) */
+function wlVals(w){const q=WL.q.get(wkey(w)),ix=w.mkt==='index',ok=q&&isFinite(q.o)&&q.o>0,ch=ok?q.c-q.o:null,pc=ok?ch/q.o*100:null,cls=ch==null?'':ch>=0?'up':'dn';
+ if(ix){const dom=/\.D$/.test(w.sym),fv=v=>dom?v.toFixed(2)+'%':capFmt(v);
+  return[q?fv(q.c):'—',ch==null?'':(ch>=0?'+':'−')+(dom?Math.abs(ch).toFixed(2):capFmt(Math.abs(ch))),pc==null?'':(pc>=0?'+':'')+pc.toFixed(2)+'%',cls]}
+ const d=q?prec(q.c):2;return[q?q.c.toFixed(d):'—',ch==null?'':(ch>=0?'+':'')+ch.toFixed(d),pc==null?'':(pc>=0?'+':'')+pc.toFixed(2)+'%',cls]}
 function renderWatch(){const box=$('#wlBody');if(!box)return;const c=cells[S.active],ak=c?c.cfg.mkt+':'+c.cfg.sym:'';
- if(!S.watch.length){box.innerHTML=`<p class="note">${esc(t('wl_empty'))}</p>`;return}
- let hide=false;
+ if(!S.watch.length){box.innerHTML=`<p class="note">${esc(t('wl_empty'))}</p>`;box._sk='';return}
+ const sk=JSON.stringify(S.watch)+'|'+ak+'|'+(c&&c.src)+'|'+LANG;
+ if(box._sk===sk){for(const r of box.querySelectorAll('.wr[data-i]')){const w=S.watch[+r.dataset.i];if(!w)continue;const v=wlVals(w),sp=r.children;
+   for(let k=0;k<3;k++){const e=sp[k+1];if(!e)continue;if(e.textContent!==v[k])e.textContent=v[k];const cl=k?v[3]:'';if(e.className!==cl)e.className=cl}}return}
+ box._sk=sk;let hide=false;
  box.innerHTML=S.watch.map((w,i)=>{
   if(w.g!=null){hide=!!w.c;const n=wlBlock(i)-1;
    return `<div class="wg" role="listitem" data-i="${i}" title="${esc(t('wl_drag'))}">${DH}<button type="button" class="gtg" data-tg="${i}" aria-expanded="${!w.c}" aria-label="${esc(t('wl_collapse'))}">${w.c?'▸':'▾'}</button><b class="gnm">${esc(w.g)}</b><span class="gc">${n}</span><button type="button" class="gb" data-ren="${i}" aria-label="${esc(t('wl_rename'))}" title="${esc(t('wl_rename'))}">✎</button><button type="button" class="gb" data-rm="${i}" aria-label="${esc(t('wl_del_group'))}" title="${esc(t('wl_del_group'))}">×</button></div>`}
   if(hide)return '';
-  const q=WL.q.get(wkey(w)),ix=w.mkt==='index',b=ix?w.sym:SRC.base(w.sym),ok=q&&isFinite(q.o)&&q.o>0,ch=ok?q.c-q.o:null,pc=ok?ch/q.o*100:null,cls=ch==null?'':ch>=0?'up':'dn',d=q?prec(q.c):2,qt=ix?'':SRC.quote(w.sym);
-  if(ix){const dom=/\.D$/.test(w.sym),fv=v=>dom?v.toFixed(2)+'%':capFmt(v);
-   return `<div class="wr${wkey(w)===ak?' act':''}" role="listitem" tabindex="0" data-i="${i}"><span class="sy">${DH}<i class="coin ix">${dom?'%':'Σ'}</i><b title="${esc(IDX().name(w.sym,LANG))}">${esc(w.sym)}</b><small>INDEX</small></span>`+
-   `<span>${q?fv(q.c):'—'}</span><span class="${cls}">${ch==null?'':(ch>=0?'+':'−')+(dom?Math.abs(ch).toFixed(2):capFmt(Math.abs(ch)))}</span><span class="${cls}">${pc==null?'':(pc>=0?'+':'')+pc.toFixed(2)+'%'}</span>`+
-   `<button type="button" class="rm" data-rm="${i}" aria-label="${esc(t('wl_rm'))}" title="${esc(t('wl_rm'))}">×</button></div>`}
-  return `<div class="wr${wkey(w)===ak&&c.src!=='dex'?' act':''}" role="listitem" tabindex="0" data-i="${i}"><span class="sy">${DH}${coinIcon(b)}<b title="${esc(w.sym)}">${esc(b)}${qt==='USDT'?'':`<em>/${esc(qt)}</em>`}</b>${w.mkt==='futures'?'<small>PERP</small>':''}</span>`+
-  `<span>${q?q.c.toFixed(d):'—'}</span><span class="${cls}">${ch==null?'':(ch>=0?'+':'')+ch.toFixed(d)}</span><span class="${cls}">${pc==null?'':(pc>=0?'+':'')+pc.toFixed(2)+'%'}</span>`+
-  `<button type="button" class="rm" data-rm="${i}" aria-label="${esc(t('wl_rm'))}" title="${esc(t('wl_rm'))}">×</button></div>`}).join('')}
+  const ix=w.mkt==='index',b=ix?w.sym:SRC.base(w.sym),qt=ix?'':SRC.quote(w.sym),v=wlVals(w),
+   nums=`<span>${v[0]}</span><span class="${v[3]}">${v[1]}</span><span class="${v[3]}">${v[2]}</span>`+`<button type="button" class="rm" data-rm="${i}" aria-label="${esc(t('wl_rm'))}" title="${esc(t('wl_rm'))}">×</button></div>`;
+  if(ix){const dom=/\.D$/.test(w.sym);
+   return `<div class="wr${wkey(w)===ak?' act':''}" role="listitem" tabindex="0" data-i="${i}"><span class="sy">${DH}<i class="coin ix">${dom?'%':'Σ'}</i><b title="${esc(IDX().name(w.sym,LANG))}">${esc(w.sym)}</b><small>INDEX</small></span>`+nums}
+  return `<div class="wr${wkey(w)===ak&&c.src!=='dex'?' act':''}" role="listitem" tabindex="0" data-i="${i}"><span class="sy">${DH}${coinIcon(b)}<b title="${esc(w.sym)}">${esc(b)}${qt==='USDT'?'':`<em>/${esc(qt)}</em>`}</b>${w.mkt==='futures'?'<small>PERP</small>':''}</span>`+nums}).join('')}
 /* перетягування: за «⋮⋮» (миша й палець); група переїжджає разом зі своїми монетами */
 const DG={on:false};
 $('#wlBody').addEventListener('pointerdown',e=>{const h=e.target.closest('.dh');if(!h)return;const r=h.closest('[data-i]');if(!r)return;e.preventDefault();
