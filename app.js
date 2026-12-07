@@ -55,11 +55,11 @@ const SPEC=[
  ['grp_trend'],['ema','ind_ema',[['p','p_periods','text']]],['ma','ind_ma',[['p','p_period']]],['st','ind_st',[['p','p_atr'],['m','p_mult']]],['ichi','ind_ichi',[]],
  ['grp_volat'],['bb','ind_bb',[['p','p_period'],['m','p_sigma']]],['kc','ind_kc',[['p','p_period'],['m','p_atrx']]],
  ['grp_volume'],['vol','ind_vol',[]],['vwap','ind_vwap',[]],['vp','ind_vp',[['n','p_rows']]],
- ['grp_liq'],['fvg','ind_fvg',[]],['liq','ind_liq',[['l','p_lev','text']]],['rliq','ind_rliq',[]],['walls','ind_walls',[['s','book_step','sel']]]];
+ ['grp_liq'],['fvg','ind_fvg',[]],['liq','ind_liq',[['l','p_lev','text'],['m','p_liqmin']]],['rliq','ind_rliq',[]],['walls','ind_walls',[['s','book_step','sel']]]];
 const DEF={theme:'light',layout:1,tool:'cursor',side:true,sideTab:'ind',magnet:false,fav:[],active:0,
  tfFav:['5m','15m','1h','4h','1D'],tfCustom:[],
  cells:[{sym:'BTCUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'ETHUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'EURUSDT',mkt:'spot',src:'all',tf:'4h',osc:'none'},{sym:'SOLUSDT',mkt:'futures',src:'all',tf:'15m',osc:'none'},{sym:'XRPUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'BNBUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'DOGEUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'ADAUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'TONUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'LTCUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'AVAXUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'LINKUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'TRXUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'DOTUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'SUIUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'PEPEUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'}],
- ind:{ema:{on:true,p:'21,50'},ma:{on:true,p:200},st:{on:false,p:10,m:3},ichi:{on:false},bb:{on:false,p:20,m:2},kc:{on:false,p:20,m:2},vol:{on:false},vwap:{on:false},vp:{on:false,n:48},fvg:{on:false},liq:{on:false,l:'10,25,50,100'},rliq:{on:false},walls:{on:false,s:2}},bookLive:false,
+ ind:{ema:{on:true,p:'21,50'},ma:{on:true,p:200},st:{on:false,p:10,m:3},ichi:{on:false},bb:{on:false,p:20,m:2},kc:{on:false,p:20,m:2},vol:{on:false},vwap:{on:false},vp:{on:false,n:48},fvg:{on:false},liq:{on:false,l:'10,25,50,100',m:0},rliq:{on:false},walls:{on:false,s:2}},bookLive:false,
  watch:[{sym:'BTCUSDT',mkt:'spot'},{sym:'ETHUSDT',mkt:'spot'},{sym:'SOLUSDT',mkt:'spot'},{sym:'XRPUSDT',mkt:'spot'},{sym:'BNBUSDT',mkt:'spot'},{sym:'DOGEUSDT',mkt:'spot'}],
  draw:{},alerts:[],drawStay:false,drawLock:false,drawHide:false,grp:{lines:'trend',shapes:'rect'},toolSt:{},tpl:null,dtb:null,tz:'local'};
 let S=null;try{S=JSON.parse(localStorage.getItem('myterm1'))}catch(e){}
@@ -118,7 +118,7 @@ function fvgs(b,a){const out=[];for(let i=Math.max(2,b.length-400);i<b.length;i+
    рівень живе, доки ціна його не зачепила. Вага = обʼєм свічки × вага плеча. */
 function liqMap(b,levs){const lv=[],W={5:.5,10:1,20:.9,25:.9,50:.7,75:.55,100:.5,125:.4};
  for(let i=Math.max(0,b.length-500);i<b.length;i++){const x=b[i];
-  for(const L of levs){const w=x.v*(W[L]||.6);lv.push({i,p:x.c*(1+1/L),w,s:true});lv.push({i,p:x.c*(1-1/L),w,s:false})}}
+  for(const L of levs){const w=x.v*x.c*(W[L]||.6);lv.push({i,p:x.c*(1+1/L),w,s:true});lv.push({i,p:x.c*(1-1/L),w,s:false})}}
  for(const z of lv){z.e=null;for(let j=z.i+1;j<b.length;j++)if(z.s?b[j].h>=z.p:b[j].l<=z.p){z.e=j;break}}
  const ws=lv.map(z=>z.w).sort((a,c)=>a-c);return{lv,max:ws[Math.floor(ws.length*.97)]||1}}
 function profile(b,i0,i1,bins){let lo=Infinity,hi=-Infinity;for(let i=i0;i<=i1;i++){lo=Math.min(lo,b[i].l);hi=Math.max(hi,b[i].h)}
@@ -433,14 +433,16 @@ class Cell{
   const W=w-this.ch.priceScale('right').width(),H=h-(this.osc==='none'?this.ch.timeScale().height():0),X=i=>this.X(i)??-1e4,Y=p=>this.Y(p),f=v=>v.toFixed(this.pr);
   if(W<=0||H<=0)return;
   g.save();g.beginPath();g.rect(0,0,W,H);g.clip();g.font=FONT;
-  if(this.liq){const xLast=Math.min(W,X(n-1)+Math.max(2,this.ch.timeScale().options().barSpacing/2)),CW=4,RH=3,cols=Math.max(0,Math.ceil(xLast/CW)),rows=Math.ceil(H/RH),gs=[new Float32Array(rows*(cols+1)),new Float32Array(rows*(cols+1))],side=[new Float32Array(rows),new Float32Array(rows)];
+  if(this.liq){const xLast=Math.min(W,X(n-1)+Math.max(2,this.ch.timeScale().options().barSpacing/2)),CW=4,RH=6,cols=Math.max(0,Math.ceil(xLast/CW)),rows=Math.ceil(H/RH),gs=[new Float32Array(rows*(cols+1)),new Float32Array(rows*(cols+1))],side=[new Float32Array(rows),new Float32Array(rows)];
    for(const z of this.liq.lv){if(z.e!=null&&z.e<r.from)continue;const y=Y(z.p);if(y==null||y<0||y>=H)continue;const c1=Math.max(0,Math.floor(X(z.i)/CW)),c2=z.e==null?cols:Math.min(cols,Math.floor(X(z.e)/CW));if(c2<=c1)continue;
     const row=Math.floor(y/RH),G=gs[z.s?0:1];G[row*(cols+1)+c1]+=z.w;G[row*(cols+1)+c2]-=z.w;if(z.e==null)side[z.s?0:1][row]+=z.w}
    for(const G of gs)for(let rr=0;rr<rows;rr++){let a=0;for(let c=0;c<=cols;c++){a+=G[rr*(cols+1)+c];G[rr*(cols+1)+c]=a}}
-   const vals=[];for(const G of gs)for(let i=0;i<G.length;i+=7)if(G[i]>0)vals.push(G[i]);vals.sort((a,c)=>a-c);const mx=vals[Math.floor(vals.length*.985)]||1;
-   /* інтенсивність: великі «полки» — насичені й яскраві, дрібні — ледь помітні; смуги закінчуються на останній свічці */
+   /* показуємо лише рівні, де очікуваних ліквідацій більше за поріг ($K у налаштуваннях); решта поля порожня.
+      Три ступені яскравості: блідий → насичений → яскравий (найбільші скупчення) */
+   const all=[];for(const G of gs)for(let i=0;i<G.length;i+=5)if(G[i]>0)all.push(G[i]);all.sort((a,c)=>a-c);
+   const mUser=+S.ind.liq.m>0?+S.ind.liq.m*1e3:0,minUsd=mUser||all[Math.floor(all.length*.85)]||1,vals=all.filter(v=>v>=minUsd),mx=vals[Math.floor(vals.length*.97)]||minUsd*2;
    g.save();g.beginPath();g.rect(0,0,xLast,H);g.clip();
-   gs.forEach((G,s)=>{const col=s?LIQ_L:LIQ_S;for(let rr=0;rr<rows;rr++)for(let c=0;c<cols;c++){const q=G[rr*(cols+1)+c]/mx;if(q<.05)continue;g.fillStyle=`rgba(${col},${Math.min(.9,.03+Math.pow(q,1.5)*.85).toFixed(3)})`;g.fillRect(c*CW,rr*RH,CW,RH)}});g.restore()}
+   gs.forEach((G,s)=>{const col=s?LIQ_L:LIQ_S;for(let rr=0;rr<rows;rr++)for(let c=0;c<cols;c++){const v=G[rr*(cols+1)+c];if(v<minUsd)continue;const q=Math.min(1,(v-minUsd)/Math.max(1,mx-minUsd)),a=q<.34?.22:q<.67?.5:.88;g.fillStyle=`rgba(${col},${a})`;g.fillRect(c*CW,rr*RH+.5,CW,RH-1)}});g.restore()}
   if(this.cloud){const{a,s}=this.cloud;for(let i=Math.max(1,Math.floor(r.from));i<=Math.min(n-1,Math.ceil(r.to));i++){if(a[i]==null||s[i]==null||a[i-1]==null||s[i-1]==null)continue;
     g.fillStyle=a[i]>=s[i]?'rgba(8,153,129,.13)':'rgba(242,54,69,.13)';g.beginPath();g.moveTo(X(i-1),Y(a[i-1]));g.lineTo(X(i),Y(a[i]));g.lineTo(X(i),Y(s[i]));g.lineTo(X(i-1),Y(s[i-1]));g.fill()}}
   if(this.fvg)for(const z of this.fvg){if(z.e!=null&&z.e<r.from)continue;const x1=X(z.i),x2=z.e==null?W:X(z.e),y1=Y(z.top),y2=Y(z.bot);if(y1==null||y2==null)continue;
