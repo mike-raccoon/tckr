@@ -23,7 +23,7 @@ try{if(localStorage.getItem('tckr_consent')==='granted'){gtag('consent','update'
 <meta name="apple-mobile-web-app-title" content="TCKR">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preload" href="/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/fonts/inter.css?v=20261207a">
+<link rel="stylesheet" href="/fonts/inter.css?v=20261207b">
 <title>tckr.trade — Free Crypto Trading Terminal &amp; Multi-Charting Tool</title>
 <meta name="description" content="Free multi-exchange crypto charting terminal and TradingView alternative: Binance, Bybit, OKX and DEX charts, Spot and Futures, up to 16 charts on one screen, market indices (TOTAL, BTC.D), price and RSI alerts, volume profile and liquidations.">
 <meta name="keywords" content="free crypto charting terminal, multi-exchange crypto charts, TradingView alternative, Binance Bybit OKX charts, crypto market indices, BTC dominance, fear and greed index, multi-chart layout, RSI alerts, price alerts, aggregated order book, liquidations feed, DEX charts, volume profile, crypto terminal">
@@ -480,9 +480,9 @@ body.m-acct #mAcctSheet{display:block;position:fixed;left:0;right:0;bottom:var(-
 <main id="grid" data-i18n-aria="charts_aria" aria-label="Charts"></main>
 <nav id="mbar" data-i18n-aria="m_bar" aria-label="Mobile navigation">
   <button type="button" id="mSym" class="gt"><b>BTCUSDT</b><small>SPOT</small></button>
-  <button type="button" data-mk="ind"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-6 4 4 8-9"/><path d="M3 21h18"/></svg><span data-i18n="m_ind">Indicators</span></button>
-  <button type="button" data-mk="draw"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="M14 6l4 4"/></svg><span data-i18n="m_draw">Draw</span></button>
   <button type="button" id="mTf" class="gt" aria-haspopup="menu"><b>1h</b><span data-i18n="m_tf">Timeframe</span></button>
+  <button type="button" data-mk="draw"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="M14 6l4 4"/></svg><span data-i18n="m_draw">Draw</span></button>
+  <button type="button" data-mk="ind"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-6 4 4 8-9"/><path d="M3 21h18"/></svg><span data-i18n="m_ind">Indicators</span></button>
   <button type="button" id="mAcct" data-mk="acct"><span class="mav"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><span data-i18n="m_acct">Account</span></button>
 </nav>
 <div id="mBg"></div>
@@ -490,7 +490,7 @@ body.m-acct #mAcctSheet{display:block;position:fixed;left:0;right:0;bottom:var(-
 <div id="mAcctSheet" role="dialog" aria-modal="false"></div>
 <div id="tzMenu" role="menu" hidden></div>
 <aside id="side" data-i18n-aria="side_aria" aria-label="Indicators and alerts">
-  <div id="sideTabs" role="tablist"><button type="button" role="tab" data-tab="ind" data-i18n="tab_ind">Indicators</button><button type="button" role="tab" data-tab="book" data-i18n="tab_book">Order book</button><button type="button" role="tab" data-tab="liq" data-i18n="tab_liq">Liquidations</button><button type="button" role="tab" data-tab="watch" data-i18n="tab_watch">Watchlist</button></div>
+  <div id="sideTabs" role="tablist"><button type="button" role="tab" data-tab="ind" data-i18n="tab_ind">Indicators</button><button type="button" role="tab" data-tab="watch" data-i18n="tab_watch">Watchlist</button><button type="button" role="tab" data-tab="liq" data-i18n="tab_liq">Liquidations</button><button type="button" role="tab" data-tab="book" data-i18n="tab_book">Order book</button></div>
   <div class="pane" data-pane="ind" role="tabpanel">
     <h3 data-i18n="layout_h">Layout / Grid</h3>
     <div class="seg" id="lay" role="group" data-i18n-aria="layout_h"><button type="button" data-l="1" data-i18n-title="layout_1">1</button><button type="button" data-l="2" data-i18n-title="layout_2">2</button><button type="button" data-l="4" data-i18n-title="layout_4">4</button><button type="button" data-l="8" data-i18n-title="layout_8">8</button><button type="button" data-l="16" data-i18n-title="layout_16">16</button></div>
@@ -708,16 +708,16 @@ body.m-acct #mAcctSheet{display:block;position:fixed;left:0;right:0;bottom:var(-
 </div>
 <datalist id="syms"></datalist>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="/analytics.js?v=20261207a"></script>
-<script src="/translations.js?v=20261207a"></script>
+<script src="/analytics.js?v=20261207b"></script>
+<script src="/translations.js?v=20261207b"></script>
 <script src="/vendor/lightweight-charts-4.1.3.js"></script>
-<script src="/tf.js?v=20261207a"></script>
-<script src="/sources.js?v=20261207a"></script>
-<script src="/book.js?v=20261207a"></script>
-<script src="/draw.js?v=20261207a"></script>
-<script src="/indices.js?v=20261207a"></script>
-<script src="/app.js?v=20261207a"></script>
-<script src="/pwa.js?v=20261207a"></script>
-<script src="/account.js?v=20261207a"></script>
+<script src="/tf.js?v=20261207b"></script>
+<script src="/sources.js?v=20261207b"></script>
+<script src="/book.js?v=20261207b"></script>
+<script src="/draw.js?v=20261207b"></script>
+<script src="/indices.js?v=20261207b"></script>
+<script src="/app.js?v=20261207b"></script>
+<script src="/pwa.js?v=20261207b"></script>
+<script src="/account.js?v=20261207b"></script>
 </body>
 </html>

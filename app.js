@@ -868,7 +868,10 @@ function wlRename(i){const row=$(`#wlBody .wg[data-i="${i}"]`),w=S.watch[i];if(!
  const fin=ok=>{if(done)return;done=true;if(ok){const v=inp.value.trim();if(v)w.g=v;save()}renderWatch()};
  inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')fin(true);else if(e.key==='Escape')fin(false)});inp.addEventListener('blur',()=>fin(true))}
 function wlNewGroup(){const n=S.watch.filter(w=>w.g!=null).length+1;S.watch.push({g:t('wl_group')+' '+n,c:false});save();renderWatch();wlRename(S.watch.length-1);track('watchlist_group_add',{})}
-setInterval(()=>{if(WL.dirty&&S.sideTab==='watch'){WL.dirty=false;renderWatch()}},500);
+/* поки кнопка миші/палець натиснуті в списку, не перемальовуємо його — інакше клік губився (рядок підмінявся між натисканням і відпусканням) */
+$('#wlBody').addEventListener('pointerdown',()=>{WL.hold=true});
+addEventListener('pointerup',()=>{if(WL.hold)setTimeout(()=>{WL.hold=false},0)},true);addEventListener('pointercancel',()=>{WL.hold=false},true);
+setInterval(()=>{if(WL.dirty&&!WL.hold&&!DG.on&&S.sideTab==='watch'&&!document.activeElement?.closest?.('#wlBody .gin')){WL.dirty=false;renderWatch()}},500);
 function wlOpen(i){const w=S.watch[i],c=cells[S.active];if(!w||w.g!=null||!c)return;const same=c.cfg.sym===w.sym&&c.cfg.mkt===w.mkt&&c.src!=='dex';if(same)return;
  c.cfg.sym=w.sym;c.cfg.mkt=w.mkt;if(c.cfg.src==='dex')c.cfg.src='all';c.cfg.dex=null;save();track('select_symbol',{symbol:w.sym,market_type:w.mkt,source:'watchlist'});c.load();renderWatch()}
 $('#wlBody').addEventListener('click',e=>{if(DG.moved){DG.moved=false;return}if(e.target.closest('.gin'))return;
