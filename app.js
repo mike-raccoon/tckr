@@ -83,7 +83,8 @@ if(!S.grp||typeof S.grp!=='object')S.grp={lines:'trend',shapes:'rect'};if(!S.too
 if(!['ind','book','liq','watch'].includes(S.sideTab))S.sideTab='ind';if(!Array.isArray(S.watch))S.watch=DEF.watch.slice();S.watch=S.watch.filter(w=>w&&(w.g!=null||w.sym));S.watch.forEach(w=>{if(w.g==null)w.mkt=mktOf(w.mkt)});
 const UNDO={st:[],rd:[],last:null,t:0,mute:false};
 const usnap=()=>{const full=JSON.stringify({d:S.draw,a:S.alerts});return{full,key:JSON.stringify({d:S.draw,a:S.alerts},(k,v)=>k==='fired'?undefined:v)}};
-function utrack(){const cur=usnap();if(UNDO.last&&cur.key!==UNDO.last.key&&!UNDO.mute){const now=Date.now();if(now-UNDO.t>200||!UNDO.st.length){UNDO.st.push(UNDO.last);if(UNDO.st.length>100)UNDO.st.shift()}UNDO.t=now;UNDO.rd=[]}UNDO.last=cur}
+function utrack(){const cur=usnap();if(UNDO.last&&cur.key!==UNDO.last.key&&!UNDO.mute){const now=Date.now();if(now-UNDO.t>200||!UNDO.st.length){UNDO.st.push(UNDO.last);if(UNDO.st.length>100)UNDO.st.shift()}UNDO.t=now;UNDO.rd=[]}UNDO.last=cur;updUndo()}
+function updUndo(){const u=document.getElementById('undoBtn'),r=document.getElementById('redoBtn');if(u)u.disabled=!UNDO.st.length;if(r)r.disabled=!UNDO.rd.length}
 const save=()=>{try{utrack()}catch(e){}try{localStorage.setItem('myterm1',JSON.stringify(S))}catch(e){}try{TK.onSave&&TK.onSave()}catch(e){}};
 UNDO.last=usnap();
 const allTfs=()=>{const a=[];TFM.GROUPS.forEach(g=>a.push(...g[1]));S.tfCustom.forEach(x=>{if(!a.includes(x))a.push(x)});return a};
@@ -687,7 +688,7 @@ $('#wallsTgl').onclick=()=>{S.bookLive=S.bookLive===false;save();updBookLive();t
 let actx=null;document.addEventListener('pointerdown',()=>{if(!actx)try{actx=new AudioContext()}catch(e){}},{once:true});
 function beep(){try{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;g.gain.setValueAtTime(.2,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+.6);o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+.6)}catch(e){}}
 function undo(redo){const A=redo?UNDO.rd:UNDO.st,B=redo?UNDO.st:UNDO.rd;if(!A.length){toast(t(redo?'redo_none':'undo_none'));return}
- const cur=usnap();B.push(cur);const o=JSON.parse(A.pop().full);S.draw=o.d||{};S.alerts=o.a||[];UNDO.mute=true;SEL=null;cells.forEach(c=>{c.pending=null});save();UNDO.mute=false;UNDO.last=usnap();
+ const cur=usnap();B.push(cur);const o=JSON.parse(A.pop().full);S.draw=o.d||{};S.alerts=o.a||[];UNDO.mute=true;SEL=null;cells.forEach(c=>{c.pending=null});save();UNDO.mute=false;UNDO.last=usnap();updUndo();
  renderAlerts();setHint();redraw();track('undo',{action:redo?'redo':'undo'})}
 function toast(m){const d=document.createElement('div');d.textContent=m;$('#toast').append(d);setTimeout(()=>d.remove(),8000)}
 function addAlert(sym,mkt,kind,v,tf){if(!sym||!isFinite(v))return;mkt=mktOf(mkt);S.alerts.push({id:Date.now()+Math.random(),sym,mkt,kind,v,tf,fired:false});
@@ -938,10 +939,11 @@ function mDraw(on){document.body.classList.toggle('m-draw',on);if(on)mOpen(null)
 function mAva(U){const el=$('#mAcct .mav');if(!el)return;if(!U){el.className='mav';el.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>';return}el.className='mav u';TK.acct.ava(el,U)}
 function renderMAcct(){const A=TK.acct,U=A&&A.user,sh=$('#mAcctSheet');
  sh.innerHTML=(U?`<div class="mah"><span class="mav u"></span><div><b>${esc(U.name||U.email.split('@')[0])}</b><small>${esc(U.email)}</small></div></div>
-   <button type="button" class="mi" data-a="settings">${esc(t('acct_settings'))}</button>${U.super?`<button type="button" class="mi" data-a="admin">${esc(t('acct_admin'))}</button><button type="button" class="mi" data-a="app">${esc(t('pwa_app'))}</button>`:''}<hr>`
+   <button type="button" class="mi" data-a="settings">${esc(t('acct_settings'))}</button>${U.super?`<button type="button" class="mi" data-a="admin">${esc(t('acct_admin'))}</button>`:''}<hr>`
   :`<div class="mah"><button type="button" class="pri" data-a="login">${esc(t('auth_login'))}</button></div>`)+
   `<div class="mi"><span>${esc(t('m_theme'))}</span><button type="button" class="sw${S.theme==='dark'?' on':''}" role="switch" aria-checked="${S.theme==='dark'}" aria-label="${esc(t('m_theme'))}" data-a="theme"></button></div>
   <div class="mi"><span>${esc(t('m_lang'))}</span><div class="seg"><button type="button" data-a="lang" data-l="en" class="${LANG==='en'?'on':''}">EN</button><button type="button" data-a="lang" data-l="uk" class="${LANG==='uk'?'on':''}">UA</button></div></div>
+  <button type="button" class="mi" data-a="app">${esc(t('pwa_app'))}</button>
   <button type="button" class="mi" data-a="tz">${esc(t('tz_title'))}<small>${esc(tzLabel(tzName()))}</small></button><hr>
   <button type="button" class="mi" data-a="about">${esc(t('btn_about'))}</button>
   <button type="button" class="mi" data-open-doc="privacy">${esc(t('btn_privacy'))}</button>
@@ -954,7 +956,7 @@ $('#mAcctSheet').addEventListener('click',e=>{const b=e.target.closest('[data-a]
  if(a==='lang'){setLang(b.dataset.l,'manual');renderMAcct();return}
  if(a==='tz'){renderTzMenu();const m=$('#tzMenu');m.hidden=false;m.style.bottom=(innerHeight-$('#mAcctSheet').getBoundingClientRect().top+6)+'px';m.style.right='8px';e.stopPropagation();return}
  mOpen(null);
- if(a==='login')A&&A.openAuth('button');else if(a==='settings')A.openSettings();else if(a==='admin')A.admin();else if(a==='app')A.app();else if(a==='logout')A.logout();else if(a==='about')$('#aboutBtn').click();else if(a==='cookie')showCookie(true)});
+ if(a==='login')A&&A.openAuth('button');else if(a==='settings')A.openSettings();else if(a==='admin')A.admin();else if(a==='app')A&&A.app();else if(a==='logout')A.logout();else if(a==='about')$('#aboutBtn').click();else if(a==='cookie')showCookie(true)});
 const MTF=['5m','15m','1h','4h','1W','1M'];
 function mTfMenu(on){const m=$('#mTfMenu');if(on===undefined)on=m.hidden;if(!on){m.hidden=true;$('#mTf').classList.remove('on');return}mOpen(null);const c=cells[S.active];
  m.innerHTML=`<div class="tzh">${esc(t('m_tf'))}</div>`+MTF.map(x=>`<button type="button" data-tf="${x}" class="${c&&c.cfg.tf===x?'on':''}">${esc(x)}</button>`).join('');m.hidden=false;$('#mTf').classList.add('on')}
@@ -987,6 +989,7 @@ function renderFng(){const d=FNG.d,el=$('#fng');if(!el)return;if(!d){el.innerHTM
   <p class="src">${esc(t('fng_30'))} · ${esc(t('fng_src'))} ${FNG.src==='alt'?'alternative.me':'CoinMarketCap'}</p>`}
 renderFng();loadFng();setInterval(loadFng,30*60*1000);
 symList('spot').catch(()=>{});
+$('#undoBtn').onclick=()=>undo(false);$('#redoBtn').onclick=()=>undo(true);updUndo();
 TK.app={redraw:()=>{cells.forEach(c=>c.draw());try{renderAlerts()}catch(e){}},get S(){return S},save,toast,t,applyLang,get LANG(){return LANG},dlgOpen,track,setLang:l=>setLang(l,'user'),consent,grant,deny,showCookie};
 }
 

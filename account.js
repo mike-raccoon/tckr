@@ -90,7 +90,7 @@
     const m = $('#acctMenu'); if (!USER) { m.hidden = true; return; }
     m.innerHTML = `<div class="who"><span class="ava"></span><div><b>${esc(USER.name || USER.email.split('@')[0])}</b><small>${esc(USER.email)}</small></div></div>
       <button type="button" role="menuitem" data-m="settings">${esc(t('acct_settings'))}</button>
-      ${USER.super ? `<button type="button" role="menuitem" data-m="admin">${esc(t('acct_admin'))}</button><button type="button" role="menuitem" data-m="app">${esc(t('pwa_app'))}</button>` : ''}
+      ${USER.super ? `<button type="button" role="menuitem" data-m="admin">${esc(t('acct_admin'))}</button>` : ''}<button type="button" role="menuitem" data-m="app">${esc(t('pwa_app'))}</button>
       <button type="button" role="menuitem" data-m="logout">${esc(t('acct_logout'))}</button>`;
     ava(m.querySelector('.ava'), USER);
   }
@@ -125,7 +125,6 @@
   }
   /* ---------- застосунок (PWA) — лише для адміністратора ---------- */
   function openAppDlg() {
-    if (!USER || !USER.super) return;
     let d = $('#appDlg');
     if (!d) { d = document.createElement('dialog'); d.id = 'appDlg'; d.className = 'dlg'; d.setAttribute('aria-labelledby', 'appDlgT'); document.body.appendChild(d); }
     const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -134,12 +133,17 @@
       <div class="appb"><h2 id="appDlgT">${esc(t('pwa_app'))}</h2>${inst ? `<p>${esc(t('pwa_already'))}</p>` : `
         <p>${esc(t('pwa_intro'))}</p>
         ${can ? `<button type="button" class="pri" data-inst>${esc(t('pwa_install_btn'))}</button>` : ''}
+        <h3>iPhone / iPad</h3>
         <ol class="steps">
-          <li>${esc(t(ios ? 'pwa_s1' : 'pwa_s1_other'))}</li>
+          <li>${esc(t('pwa_s1'))}</li>
           <li>${esc(t('pwa_s2'))} <span class="shr" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M10 13V2M6 6l4-4 4 4"/><path d="M5 9H3v9h14V9h-2"/></svg></span></li>
           <li>${esc(t('pwa_s3'))}</li>
           <li>${esc(t('pwa_s4'))}</li>
         </ol>
+        <h3>Android</h3>
+        <ol class="steps"><li>${esc(t('pwa_a1'))}</li><li>${esc(t('pwa_a2'))}</li></ol>
+        <h3>${esc(t('pwa_desk_h'))}</h3>
+        <ol class="steps"><li>${esc(t('pwa_d1'))}</li></ol>
         <p class="note">${esc(t('pwa_note'))}</p>`}</div>`;
     d.querySelector('[data-x]').onclick = () => d.close();
     const ib = d.querySelector('[data-inst]'); if (ib) ib.onclick = async () => { await TK.pwa.install(); d.close(); };
@@ -147,7 +151,7 @@
   }
   /* у встановленому застосунку пускаємо лише адміністратора */
   function pwaGate() {
-    const on = SERVER && TK.pwa && TK.pwa.standalone() && !(USER && USER.super);
+    const on = false; // застосунок доступний усім
     let g = $('#pwaGate');
     if (!on) { if (g) g.remove(); return; }
     if (!g) { g = document.createElement('div'); g.id = 'pwaGate'; g.setAttribute('role', 'dialog'); g.setAttribute('aria-modal', 'true'); document.body.appendChild(g); }
