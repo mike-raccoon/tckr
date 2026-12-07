@@ -127,7 +127,9 @@
     };
     // значення 24 години тому: капіталізація кожної монети з її зміною за добу
     const prev = cp => (cp.ch != null && isFinite(cp.ch) ? cp.cap / (1 + cp.ch / 100) : cp.cap);
-    const totP = m.chg != null ? tot / (1 + m.chg / 100) : null, capP = s => { const x = m.coins.find(c => c.s === s); return x ? prev(x) : 0; };
+    // загальна капа добу тому — за рухом топ-100 (так зміни індексів узгоджені між собою; глобальна зміна CoinGecko часто з іншою базою)
+    const sumN = m.coins.reduce((a, c) => a + c.cap, 0), sumP = m.coins.reduce((a, c) => a + prev(c), 0);
+    const totP = sumN > 0 && m.coins.some(c => c.ch != null) ? tot * sumP / sumN : null, capP = s => { const x = m.coins.find(c => c.s === s); return x ? prev(x) : 0; };
     const top10P = m.coins.slice(0, 10).reduce((a, c) => a + prev(c), 0);
     const p0 = totP == null ? {} : {
       'TOTAL': totP, 'TOTAL2': totP - capP('btc'), 'TOTAL3': totP - capP('btc') - capP('eth'), 'OTHERS': totP - top10P,
