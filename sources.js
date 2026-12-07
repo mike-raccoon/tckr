@@ -142,6 +142,8 @@
     const ct = fut ? await okxCtVal().catch(() => ({})) : {};
     const inst = okInst(sym, mkt);
     const conv = (arr, k = 1) => arr.map(x => [+x[0], +x[1] * k]);
+    const q = quote(sym), cbBase = /^(USDT|USDC|FDUSD)$/.test(q) ? base(sym).replace(/^1000+/, '') : null;
+    const cb = cbBase ? fetch('/api/deepbook/' + encodeURIComponent(cbBase)).then(r => (r.ok ? r.json() : null)).catch(() => null) : Promise.resolve(null);
     const [b, y, o] = await Promise.allSettled([
       bn(mkt, `/depth?symbol=${encodeURIComponent(sym)}&limit=${fut ? 1000 : 5000}`).then(x => ({ bids: conv(x.bids), asks: conv(x.asks) })),
       j(`https://api.bybit.com/v5/market/orderbook?category=${byCat(mkt)}&symbol=${encodeURIComponent(sym)}&limit=${fut ? 500 : 200}`).then(x => ({ bids: conv(x.result.b), asks: conv(x.result.a) })),
@@ -149,6 +151,7 @@
     ]);
     const out = {};
     [['Binance', b], ['Bybit', y], ['OKX', o]].forEach(([n, r]) => { if (r.status === 'fulfilled' && r.value.bids.length) out[n] = r.value; });
+    const c = await cb; if (c && c.bids && c.bids.length) out.Coinbase = { bids: c.bids, asks: c.asks };
     return out;
   }
   async function books(mkt, sym) {

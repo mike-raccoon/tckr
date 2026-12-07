@@ -312,6 +312,36 @@ async function coinLogo(ctx, sym) {
   ctx.wait(cache.put(key, miss.clone())); return miss;
 }
 
+/* ---------- повний стакан Coinbase (рівень 2 — уся книга), згрупований у ±20% від ціни, кеш 30 с ---------- */
+async function deepBook(ctx, base) {
+  const cache = caches.default, key = new Request('https://cache.tckr.internal/deepbook/v1/' + base);
+  const hit = await cache.match(key); if (hit) return hit;
+  let d;
+  try {
+    const r = await fetch(`https://api.exchange.coinbase.com/products/${base}-USD/book?level=2`, { headers: { 'user-agent': 'tckr.trade/1.0', accept: 'application/json' } });
+    if (!r.ok) throw new Error('cb ' + r.status);
+    d = await r.json();
+  } catch (e) {
+    const miss = json({ error: 'unavailable' }, 404, { 'Cache-Control': 'public, max-age=300' }); ctx.wait(cache.put(key, miss.clone())); return miss;
+  }
+  const bb = +(d.bids && d.bids[0] && d.bids[0][0]), ba = +(d.asks && d.asks[0] && d.asks[0][0]);
+  if (!(bb > 0 && ba > 0)) return json({ error: 'empty' }, 404, { 'Cache-Control': 'public, max-age=60' });
+  const mid = (bb + ba) / 2, raw = mid * 0.0005, p10 = Math.pow(10, Math.floor(Math.log10(raw))), mm = raw / p10;
+  const step = (mm < 1.5 ? 1 : mm < 3.5 ? 2 : mm < 7.5 ? 5 : 10) * p10;
+  const agg = (arr, side) => {
+    const m = new Map();
+    for (const x of arr || []) {
+      const p = +x[0], q = +x[1]; if (!(p > 0 && q > 0) || Math.abs(p - mid) / mid > 0.2) continue;
+      const k = side === 'b' ? Math.floor(p / step + 1e-9) * step : Math.ceil(p / step - 1e-9) * step;
+      m.set(k, (m.get(k) || 0) + q);
+    }
+    return [...m].map(([p, q]) => [+p.toPrecision(12), +q.toPrecision(8)]);
+  };
+  const res = json({ src: 'coinbase', mid, step, bids: agg(d.bids, 'b'), asks: agg(d.asks, 'a') }, 200, { 'Cache-Control': 'public, max-age=30' });
+  ctx.wait(cache.put(key, res.clone()));
+  return res;
+}
+
 /* ---------- сумарні ліквідації (Coinalyze, агреговано по біржах), кеш 5 хв ---------- */
 const LQ_COINS = ['BTC', 'ETH', 'SOL', 'XRP', 'DOGE', 'BNB', 'ADA', 'SUI', 'LINK', 'AVAX', 'LTC', 'TRX', 'DOT', 'BCH', 'NEAR', 'WIF', 'APT', 'ARB', 'OP', 'HYPE'];
 async function liqStats(ctx) {
@@ -380,6 +410,7 @@ export async function handle(context) {
   try {
     if (path === '/fng' && m === 'GET') return await fearGreed(ctx);
     if (path === '/liqstats' && m === 'GET') return await liqStats(ctx);
+    { const cm = path.match(/^\/deepbook\/([A-Z0-9]{2,12})$/); if (cm && m === 'GET') return await deepBook(ctx, cm[1]); }
     { const lm = path.match(/^\/logo\/([A-Za-z0-9]{1,15})$/); if (lm && m === 'GET') return await coinLogo(ctx, lm[1].toUpperCase()); }
     if (!env.DB) fail(503, 'db_not_configured');
     // CSRF: state-changing requests must come from our own pages
