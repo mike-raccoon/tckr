@@ -142,7 +142,7 @@
     const ct = fut ? await okxCtVal().catch(() => ({})) : {};
     const inst = okInst(sym, mkt);
     const conv = (arr, k = 1) => arr.map(x => [+x[0], +x[1] * k]);
-    const q = quote(sym), cbBase = /^(USDT|USDC|FDUSD)$/.test(q) ? base(sym).replace(/^1000+/, '') : null;
+    const q = quote(sym), cbBase = !fut && /^(USDT|USDC|FDUSD)$/.test(q) ? base(sym).replace(/^1000+/, '') : null; // Coinbase — лише спот
     const cb = cbBase ? fetch('/api/deepbook/' + encodeURIComponent(cbBase)).then(r => (r.ok ? r.json() : null)).catch(() => null) : Promise.resolve(null);
     const [b, y, o] = await Promise.allSettled([
       bn(mkt, `/depth?symbol=${encodeURIComponent(sym)}&limit=${fut ? 1000 : 5000}`).then(x => ({ bids: conv(x.bids), asks: conv(x.asks) })),
