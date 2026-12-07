@@ -136,6 +136,21 @@
   }
 
   /* ---------- стакани ---------- */
+  // глибокий стакан для «найбільших ордерів» (рідше, бо важкі запити): Binance до 5000 рівнів, OKX books-full до 5000
+  async function deepBooks(mkt, sym) {
+    const fut = mkt === 'futures';
+    const ct = fut ? await okxCtVal().catch(() => ({})) : {};
+    const inst = okInst(sym, mkt);
+    const conv = (arr, k = 1) => arr.map(x => [+x[0], +x[1] * k]);
+    const [b, y, o] = await Promise.allSettled([
+      bn(mkt, `/depth?symbol=${encodeURIComponent(sym)}&limit=${fut ? 1000 : 5000}`).then(x => ({ bids: conv(x.bids), asks: conv(x.asks) })),
+      j(`https://api.bybit.com/v5/market/orderbook?category=${byCat(mkt)}&symbol=${encodeURIComponent(sym)}&limit=${fut ? 500 : 200}`).then(x => ({ bids: conv(x.result.b), asks: conv(x.result.a) })),
+      j(`https://www.okx.com/api/v5/market/books-full?instId=${inst}&sz=5000`).then(x => { const k = fut ? ct[inst] || 0 : 1; if (!k) throw 0; const d = x.data[0]; return { bids: conv(d.bids, k), asks: conv(d.asks, k) }; })
+    ]);
+    const out = {};
+    [['Binance', b], ['Bybit', y], ['OKX', o]].forEach(([n, r]) => { if (r.status === 'fulfilled' && r.value.bids.length) out[n] = r.value; });
+    return out;
+  }
   async function books(mkt, sym) {
     const fut = mkt === 'futures';
     const ct = fut ? await okxCtVal().catch(() => ({})) : {};
@@ -195,5 +210,5 @@
   }
   const chainName = id => ({ ethereum: 'Ethereum', solana: 'Solana', base: 'Base', arbitrum: 'Arbitrum', bsc: 'BSC' }[id] || id);
 
-  T.src = { binanceBars, exBars, exLast, setQuotes, bn, extraVolume, tickers, books, okxCtVal, dexSearch, dexFind, matchPairs, dexStats, geckoBars, chainName, base, quote, isUsd, CH };
+  T.src = { deepBooks, binanceBars, exBars, exLast, setQuotes, bn, extraVolume, tickers, books, okxCtVal, dexSearch, dexFind, matchPairs, dexStats, geckoBars, chainName, base, quote, isUsd, CH };
 })();

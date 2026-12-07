@@ -23,6 +23,7 @@
   function setPaused(p) { p = !!p; if (p === paused) return; paused = p; const n = document.querySelector('#bookBody'); if (n) n.classList.toggle('paused', p); restart(); }
   function restart() {
     clearInterval(timer); timer = null;
+    deepRestart();
     if (!target) return render();
     if (target.src === 'dex') { walls = []; onWalls(); return render(); }
     if (paused) return render();
@@ -73,8 +74,8 @@
     const box = $('#bookBody'); if (!box) return;
     if (!target) { box.innerHTML = ''; return; }
     $('#bookSym').textContent = `${target.sym} · ${target.mkt === 'futures' ? 'PERP' : 'SPOT'}`;
-    if (target.src === 'dex') { box.innerHTML = `<p class="note">${esc(t(target.idx ? 'book_idx' : 'book_dex'))}</p>`; $('#bookStep').innerHTML = ''; renderTop(null); return; }
-    if (!view) { box.innerHTML = `<p class="note">${esc(t(raw ? 'book_none' : 'book_loading'))}</p>`; renderTop(null); return; }
+    if (target.src === 'dex') { box.innerHTML = `<p class="note">${esc(t(target.idx ? 'book_idx' : 'book_dex'))}</p>`; $('#bookStep').innerHTML = ''; renderTop(); return; }
+    if (!view) { box.innerHTML = `<p class="note">${esc(t(raw ? 'book_none' : 'book_loading'))}</p>`; renderTop(); return; }
     const v = view, d = dec(v.step), N = 14;
     const sel = $('#bookStep');
     const opts = steps.map((s, i) => `<option value="${i}" ${i === stepIdx ? 'selected' : ''}>${s.toFixed(d > 8 ? 8 : dec(s))}</option>`).join('');
@@ -96,18 +97,49 @@
       bids.map(l => row(l, 'bid')).join('') +
       `<div class="lg">${v.ex.map(n => `<span><i style="background:${EXC[n]}"></i>${n}</span>`).join('')}</div>` +
       (walls.length ? `<p class="note">${esc(t('book_walls'))}: ${walls.map(w => `${w.side === 'bid' ? '▲' : '▼'} ${w.p.toFixed(d)} (${usd(w.usd)})`).join(', ')}</p>` : '');
-    renderTop(v, d);
+    renderTop();
   }
-  /* найбільші заявки: топ-5 за обсягом вище й нижче поточної ціни (в межах ±10%) */
-  function renderTop(v, d) {
+  /* найбільші ордери: глибокий стакан (окремий запит раз на 30 с), групування по 0.1% ціни, топ-5 вище й нижче в межах ±20% */
+  const TOP_RANGE = 0.2;
+  let deep = null, deepT = null, deepKey = '', deepBusy = false;
+  async function pollDeep() {
+    if (!target || target.src === 'dex' || paused || !visible || document.hidden || deepBusy) return;
+    const tg = target; deepBusy = true;
+    try { const r = await T.src.deepBooks(tg.mkt, tg.sym); if (tg === target) { deep = r; renderTop(); } }
+    catch (e) {} finally { deepBusy = false; }
+  }
+  function deepRestart() {
+    clearInterval(deepT); deepT = null; const k = target ? target.mkt + ':' + target.sym + ':' + target.src : '';
+    if (k !== deepKey) { deep = null; deepKey = k; }
+    if (!target || target.src === 'dex' || paused || !visible) return renderTop();
+    pollDeep(); deepT = setInterval(pollDeep, 30000);
+  }
+  const niceStep = x => { const p = Math.pow(10, Math.floor(Math.log10(x))), m = x / p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; };
+  function renderTop() {
     const el = $('#bookTop'); if (!el) return;
-    if (!v) { el.hidden = true; return; }
-    const big = (arr) => arr.slice().sort((a, b) => b.p * b.q - a.p * a.q).slice(0, 5);
-    const A = big(v.asks).sort((a, b) => b.p - a.p), B = big(v.bids).sort((a, b) => b.p - a.p);
+    if (!target || target.src === 'dex' || paused || !view) { el.hidden = true; return; }
+    const EXN = { binance: 'Binance', bybit: 'Bybit', okx: 'OKX' }, src = deep || raw || {};
+    let ex = Object.keys(src); if (EXN[target.src]) ex = ex.filter(n => n === EXN[target.src]);
+    if (!ex.length) { el.hidden = true; return; }
+    const mid = view.mid, step = niceStep(mid * 0.001), d = dec(step);
+    let lo = mid, hi = mid;
+    const agg = side => {
+      const m = new Map();
+      for (const n of ex) for (const [p, q] of src[n][side] || []) {
+        if (Math.abs(p - mid) / mid > TOP_RANGE) continue;
+        if (p < lo) lo = p; if (p > hi) hi = p;
+        const k = side === 'bids' ? Math.floor(p / step + 1e-9) * step : Math.ceil(p / step - 1e-9) * step;
+        m.set(k, (m.get(k) || 0) + q);
+      }
+      return [...m].map(([p, q]) => ({ p, q }));
+    };
+    const big = arr => arr.sort((a, b) => b.p * b.q - a.p * a.q).slice(0, 5);
+    const A = big(agg('asks')).sort((a, b) => b.p - a.p), B = big(agg('bids')).sort((a, b) => b.p - a.p);
     const mx = Math.max(...A.map(l => l.p * l.q), ...B.map(l => l.p * l.q), 1);
-    const row = (l, s) => { const dist = (l.p - v.mid) / v.mid * 100; return `<div class="tr ${s}"><span>${l.p.toFixed(d)}</span><span class="d">${dist >= 0 ? '+' : ''}${dist.toFixed(2)}%</span><span>${usd(l.p * l.q)}</span><i style="width:${(l.p * l.q / mx * 100).toFixed(1)}%"></i></div>`; };
+    const row = (l, s) => { const dist = (l.p - mid) / mid * 100; return `<div class="tr ${s}"><span>${l.p.toFixed(d)}</span><span class="d">${dist >= 0 ? '+' : ''}${dist.toFixed(2)}%</span><span>${usd(l.p * l.q)}</span><i style="width:${(l.p * l.q / mx * 100).toFixed(1)}%"></i></div>`; };
+    const cov = `−${((mid - lo) / mid * 100).toFixed(1)}% / +${((hi - mid) / mid * 100).toFixed(1)}%`;
     el.hidden = false;
-    el.innerHTML = `<h3>${esc(t('book_top_h'))}<small>${esc(t('book_top_s'))}</small></h3>` + A.map(l => row(l, 'a')).join('') + `<div class="tm">${v.mid.toFixed(d + 1)}</div>` + B.map(l => row(l, 'b')).join('');
+    el.innerHTML = `<h3>${esc(t('book_top_h'))}<small>${esc(t('book_top_s', { cov }))}</small></h3>` + A.map(l => row(l, 'a')).join('') + `<div class="tm">${mid.toFixed(dec(view.step) + 1)}</div>` + B.map(l => row(l, 'b')).join('');
   }
   function setStep(i) { i = Math.max(0, Math.min(4, +i || 0)); if (i === stepIdx) return; stepIdx = i; if (raw) compute(); }
   const stepLabels = () => (steps || [null, null, null, null, null]).map((s, i) => (s ? s.toFixed(dec(s)) : ['×1', '×5', '×10', '×50', '×100'][i]));
