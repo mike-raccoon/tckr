@@ -403,12 +403,40 @@ async function fearGreed(ctx) {
   return res;
 }
 
+/* ---------- Хешрейт BTC (для Hash Ribbons), денні значення в EH/s, кеш 6 год ---------- */
+async function hashRate(ctx) {
+  const cache = caches.default, key = new Request('https://cache.tckr.internal/hashrate/v1');
+  const hit = await cache.match(key); if (hit) return hit;
+  let pts = null, src = 'mempool';
+  try {
+    const r = await fetch('https://mempool.space/api/v1/mining/hashrate/all', { headers: { accept: 'application/json' } });
+    const d = await r.json();
+    if (d && Array.isArray(d.hashrates)) pts = d.hashrates.map(x => [+x.timestamp, +x.avgHashrate / 1e18]);
+  } catch (e) { pts = null; }
+  if (!pts || pts.length < 100) {
+    try {
+      src = 'blockchain';
+      const r = await fetch('https://api.blockchain.info/charts/hash-rate?timespan=all&format=json&sampled=false&cors=true', { headers: { accept: 'application/json' } });
+      const d = await r.json();
+      if (d && Array.isArray(d.values)) pts = d.values.map(x => [+x.x, +x.y / 1e6]);
+    } catch (e) { pts = null; }
+  }
+  if (!pts || pts.length < 100) return json({ error: 'hashrate_unavailable' }, 502, { 'Cache-Control': 'no-store' });
+  /* одне значення на добу (UTC) */
+  const day = new Map(); for (const [t, v] of pts) if (t > 0 && isFinite(v) && v > 0) day.set(Math.floor(t / 86400) * 86400, Math.round(v * 1000) / 1000);
+  const data = [...day.entries()].sort((a, b) => a[0] - b[0]);
+  const res = json({ src, unit: 'EH/s', data }, 200, { 'Cache-Control': 'public, max-age=3600' });
+  ctx.wait(cache.put(key, new Response(res.clone().body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=21600' } })));
+  return res;
+}
+
 export async function handle(context) {
   const { request: req, env } = context, url = new URL(req.url);
   const ctx = { req, env, url, kind: hostKind(url.host), wait: p => context.waitUntil(Promise.resolve(p).catch(e => console.log('bg error', e && e.message))) };
   const path = url.pathname.replace(/^\/api/, '').replace(/\/+$/, '') || '/', m = req.method;
   try {
     if (path === '/fng' && m === 'GET') return await fearGreed(ctx);
+    if (path === '/hashrate' && m === 'GET') return await hashRate(ctx);
     if (path === '/liqstats' && m === 'GET') return await liqStats(ctx);
     { const cm = path.match(/^\/deepbook\/([A-Z0-9]{2,12})$/); if (cm && m === 'GET') return await deepBook(ctx, cm[1]); }
     { const lm = path.match(/^\/logo\/([A-Za-z0-9]{1,15})$/); if (lm && m === 'GET') return await coinLogo(ctx, lm[1].toUpperCase()); }

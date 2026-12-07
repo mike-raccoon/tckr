@@ -55,11 +55,12 @@ const SPEC=[
  ['grp_trend'],['ema','ind_ema',[['p','p_periods','text']]],['ma','ind_ma',[['p','p_period']]],['st','ind_st',[['p','p_atr'],['m','p_mult']]],['ichi','ind_ichi',[]],
  ['grp_volat'],['bb','ind_bb',[['p','p_period'],['m','p_sigma']]],['kc','ind_kc',[['p','p_period'],['m','p_atrx']]],
  ['grp_volume'],['vol','ind_vol',[]],['vwap','ind_vwap',[]],['vp','ind_vp',[['n','p_rows']]],
- ['grp_liq'],['fvg','ind_fvg',[]],['liq','ind_liq',[['l','p_lev','text']]],['rliq','ind_rliq',[]],['walls','ind_walls',[['s','book_step','sel']]]];
+ ['grp_liq'],['fvg','ind_fvg',[]],['liq','ind_liq',[['l','p_lev','text']]],['rliq','ind_rliq',[]],['walls','ind_walls',[['s','book_step','sel']]],
+ ['grp_chain'],['hr','ind_hr',[]]];
 const DEF={theme:'light',layout:1,tool:'cursor',side:true,sideTab:'ind',magnet:false,fav:[],active:0,
  tfFav:['5m','15m','1h','4h','1D'],tfCustom:[],
  cells:[{sym:'BTCUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'ETHUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'EURUSDT',mkt:'spot',src:'all',tf:'4h',osc:'none'},{sym:'SOLUSDT',mkt:'futures',src:'all',tf:'15m',osc:'none'},{sym:'XRPUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'BNBUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'DOGEUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'ADAUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'TONUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'LTCUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'AVAXUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'LINKUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'TRXUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'DOTUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'SUIUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'PEPEUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'}],
- ind:{ema:{on:true,p:'21,50'},ma:{on:true,p:200},st:{on:false,p:10,m:3},ichi:{on:false},bb:{on:false,p:20,m:2},kc:{on:false,p:20,m:2},vol:{on:false},vwap:{on:false},vp:{on:false,n:48},fvg:{on:false},liq:{on:false,l:'10,25,50,100'},rliq:{on:false},walls:{on:false,s:2}},bookLive:false,
+ ind:{ema:{on:true,p:'21,50'},ma:{on:true,p:200},st:{on:false,p:10,m:3},ichi:{on:false},bb:{on:false,p:20,m:2},kc:{on:false,p:20,m:2},vol:{on:false},vwap:{on:false},vp:{on:false,n:48},fvg:{on:false},liq:{on:false,l:'10,25,50,100'},rliq:{on:false},walls:{on:false,s:2},hr:{on:false}},bookLive:false,
  watch:[{sym:'BTCUSDT',mkt:'spot'},{sym:'ETHUSDT',mkt:'spot'},{sym:'SOLUSDT',mkt:'spot'},{sym:'XRPUSDT',mkt:'spot'},{sym:'BNBUSDT',mkt:'spot'},{sym:'DOGEUSDT',mkt:'spot'}],
  draw:{},alerts:[],drawStay:false,drawLock:false,drawHide:false,grp:{lines:'trend',shapes:'rect'},toolSt:{},tpl:null,dtb:null,tz:'local'};
 let S=null;try{S=JSON.parse(localStorage.getItem('myterm1'))}catch(e){}
@@ -118,6 +119,8 @@ function fvgs(b,a){const out=[];for(let i=Math.max(2,b.length-400);i<b.length;i+
    рівень живе, доки ціна його не зачепила. Вага = обʼєм свічки × вага плеча. */
 /* як Solo Heatmap: рівні ліквідацій беруться від свінгових екстремумів (там стоять стопи/ліквідації натовпу),
    вага = об'єм навколо екстремуму × вага плеча; рівень живе, доки ціна його не зачепить */
+const HR={data:null,p:null};
+function loadHr(){if(HR.p)return;HR.p=fetch('/api/hashrate').then(r=>r.ok?r.json():null).then(d=>{HR.data=d&&Array.isArray(d.data)?d.data:[]}).catch(()=>{HR.data=[]}).finally(()=>{try{cells.forEach(c=>c.hrOn&&c.compute())}catch(e){}})}
 function liqMap(b,levs){const lv=[],W={5:.5,10:1,20:.9,25:.9,50:.7,75:.55,100:.5,125:.4},K=3,i0=Math.max(K,b.length-1000);
  for(let i=i0;i<b.length;i++){const x=b[i];let ph=true,pl=true;
   for(let k=1;k<=K;k++){const a=b[i-k],c=b[i+k];if(a.h>x.h||(c&&c.h>=x.h))ph=false;if(a.l<x.l||(c&&c.l<=x.l))pl=false}
@@ -162,7 +165,7 @@ class Cell{
    `<select class="osc"></select>`;
   el.innerHTML=`<div class="info"></div>`+
    `<div class="main"><canvas class="ov"></canvas><div class="tl"><button class="cap" type="button"></button><span class="leg"></span></div><button class="rt" type="button" hidden>→</button><button class="addH" type="button" hidden><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 1v8M1 5h8"/></svg></button><div class="msg"></div>`+
-   `<div class="scl seg"><button type="button" data-sc="a">A</button><button type="button" data-sc="l">L</button></div></div><div class="split" role="separator" aria-orientation="horizontal"></div><div class="sub"></div>`;
+   `<div class="scl seg"><button type="button" data-sc="a">A</button><button type="button" data-sc="l">L</button></div></div><div class="split" role="separator" aria-orientation="horizontal"></div><div class="sub"></div><div class="sub2"><span class="hleg"></span></div>`;
   const q=s=>hd.querySelector(s)||el.querySelector(s);this.capEl=q('.cap');
   el.querySelector('.addH').addEventListener('click',e=>{e.stopPropagation();this.addH()});el.querySelector('.addH').addEventListener('mouseleave',()=>{this.plT=setTimeout(()=>{if(!this.hover)this.addEl.hidden=true},200)});
   this.main=q('.main');this.addEl=q('.addH');this.cv=q('.ov');this.subEl=q('.sub');this.leg=el.querySelector('.tl .leg');this.msgEl=q('.msg');this.rtBtn=q('.rt');this.symBtn=q('.symb');this.oscSel=q('.osc');this.infoEl=q('.info');this.tfsEl=q('.tfs');
@@ -190,15 +193,14 @@ class Cell{
   this.cs=this.ch.addCandlestickSeries({upColor:UP,downColor:DN,borderVisible:false,wickUpColor:UP,wickDownColor:DN});
   this.vs=this.ch.addHistogramSeries({priceScaleId:'vol',priceFormat:{type:'volume'},lastValueVisible:false,priceLineVisible:false});
   this.ch.priceScale('vol').applyOptions({scaleMargins:{top:.84,bottom:0}});
-  this.sc=LC.createChart(this.subEl,base());
+  this.sc=LC.createChart(this.subEl,base());this.hrEl=q('.sub2');this.hc=LC.createChart(this.hrEl,base());this.hc.applyOptions({rightPriceScale:{scaleMargins:{top:.15,bottom:.08}}});
   /* порожні точки в майбутньому: шкала часу підписана й праворуч від останньої свічки, як на TradingView */
-  {const po={visible:false,lastValueVisible:false,priceLineVisible:false,crosshairMarkerVisible:false};this.padM=this.ch.addLineSeries(po);this.padS=this.sc.addLineSeries(po)}
-  this.applyTz=()=>{const fmt=x=>fmtCross(x,this.tsec),tick=(x,type)=>fmtTick(x,type,this.tsec);this.ch.applyOptions({localization:{timeFormatter:fmt},timeScale:{tickMarkFormatter:tick}});this.sc.applyOptions({localization:{timeFormatter:fmt},timeScale:{tickMarkFormatter:tick}})};this.applyTz();
+  {const po={visible:false,lastValueVisible:false,priceLineVisible:false,crosshairMarkerVisible:false};this.padM=this.ch.addLineSeries(po);this.padS=this.sc.addLineSeries(po);this.padH=this.hc.addLineSeries(po)}
+  this.applyTz=()=>{const fmt=x=>fmtCross(x,this.tsec),tick=(x,type)=>fmtTick(x,type,this.tsec);this.ch.applyOptions({localization:{timeFormatter:fmt},timeScale:{tickMarkFormatter:tick}});this.sc.applyOptions({localization:{timeFormatter:fmt},timeScale:{tickMarkFormatter:tick}});this.hc.applyOptions({localization:{timeFormatter:fmt},timeScale:{tickMarkFormatter:tick}})};this.applyTz();
   /* синхронний курсор: графік ціни ↔ нижня панель */
   this.sc.subscribeCrosshairMove(p=>{if(this.xsync)return;this.xsync=true;try{if(p.time&&p.point&&this.cmap){const v=this.cmap.get(p.time);if(v!=null)this.ch.setCrosshairPosition(v,p.time,this.cs);else this.ch.clearCrosshairPosition()}else this.ch.clearCrosshairPosition()}catch(e){}this.xsync=false});
   let lock=false;
-  const sync=(a,b)=>a.timeScale().subscribeVisibleLogicalRangeChange(r=>{if(lock||!r)return;lock=true;b.timeScale().setVisibleLogicalRange(r);lock=false});
-  sync(this.ch,this.sc);sync(this.sc,this.ch);
+  const ALL=[this.ch,this.sc,this.hc];ALL.forEach(a=>a.timeScale().subscribeVisibleLogicalRangeChange(r=>{if(lock||!r)return;if(a===this.hc&&!this.hrOn)return;lock=true;for(const b of ALL)if(b!==a&&(b!==this.hc||this.hrOn))try{b.timeScale().setVisibleLogicalRange(r)}catch(e){}lock=false}));
   this.ch.timeScale().subscribeVisibleLogicalRangeChange(()=>this.updRt());
   /* малюнки перемальовуються в тому ж кадрі, що й графік (після автоскейлу), тож не відстають при русі й масштабуванні */
   {let busy=false;const paint=()=>{if(busy)return;busy=true;try{this.draw()}catch(e){}busy=false};this.cs.attachPrimitive({paneViews:()=>[{zOrder:()=>'bottom',renderer:()=>({draw:paint})}]})}
@@ -249,14 +251,14 @@ class Cell{
  get key(){return dkey(this.cfg.sym,this.cfg.mkt)}
  get osc(){return this.compact?'none':this.cfg.osc}
  setCompact(on){if(on===!!this.compact)return;this.compact=on;this.el.classList.toggle('compact',on);
-  this.ch.applyOptions({layout:{fontSize:on?10:11},rightPriceScale:{minimumWidth:on?60:78}});this.sc.applyOptions({layout:{fontSize:on?10:11},rightPriceScale:{minimumWidth:on?60:78}});
+  this.ch.applyOptions({layout:{fontSize:on?10:11},rightPriceScale:{minimumWidth:on?60:78}});this.sc.applyOptions({layout:{fontSize:on?10:11},rightPriceScale:{minimumWidth:on?60:78}});this.hc.applyOptions({layout:{fontSize:on?10:11},rightPriceScale:{minimumWidth:on?60:78}});
   this.resetSub();if(this.b.length){this.compute();this.fit()}this.updRt();this.draw()}
  get src(){const c=this.cfg;if(c.mkt==='index')return 'all';if(c.src==='dex'&&(c.mkt!=='spot'||!SRC.isUsd(c.sym)))return 'all';return SRCS.includes(c.src)?c.src:'all'}
  get dexOn(){const c=this.cfg;return this.src!=='dex'&&c.dx!==false&&c.mkt==='spot'&&SRC.isUsd(c.sym)}
  get tsec(){return TFM.sec(this.cfg.tf)}
  /* «+» біля ціни: горизонтальна лінія в один клік (на телефоні — після довгого тапу) */
  plus(pt){const b=this.addEl;if(!b)return;clearTimeout(this.plT);
-  const H=this.main.clientHeight-(this.osc==='none'?this.ch.timeScale().height():0),ok=pt&&this.b.length&&!this.pending&&S.tool==='cursor'&&this.cfg.mkt!=='index'&&pt.y>=0&&pt.y<=H;
+  const H=this.main.clientHeight-(this.mainTs?this.ch.timeScale().height():0),ok=pt&&this.b.length&&!this.pending&&S.tool==='cursor'&&this.cfg.mkt!=='index'&&pt.y>=0&&pt.y<=H;
   if(ok){const p=this.cs.coordinateToPrice(pt.y);if(p==null)return;this.plP=p;const W=this.main.clientWidth-this.ch.priceScale('right').width(),sz=b.offsetWidth||18;
    b.style.left=(W-sz-4)+'px';b.style.top=(pt.y-sz/2)+'px';b.title=t('add_h',{p:pxS(p)});b.setAttribute('aria-label',b.title);b.hidden=false;return}
   this.plT=setTimeout(()=>{if(!b.matches(':hover'))b.hidden=true},TOUCH?4000:200)}
@@ -283,7 +285,7 @@ class Cell{
   this.$q('.scl [data-sc=a]').title=t('scale_auto');this.$q('.scl [data-sc=l]').title=t('scale_log');this.uiScale();
   this.el.title=this.idx===S.active&&cells.length>1?t('active_t'):'';
   this.capEl.innerHTML=`${esc(dex?dex.base:c.sym)}${c.mkt==='futures'?' <span>PERP</span>':''} <span>· ${esc(c.tf)}</span>`;this.capEl.title=S.layout>=8?t('cap_title'):t('active_t');
-  const o=look();this.ch.applyOptions({localization:o.localization});this.sc.applyOptions({localization:o.localization});
+  const o=look();this.ch.applyOptions({localization:o.localization});this.sc.applyOptions({localization:o.localization});this.hc.applyOptions({localization:o.localization});
   if(this.msgEl.dataset.k)this.msg(this.msgEl.dataset.k,JSON.parse(this.msgEl.dataset.v||'null'));this.renderInfo();this.legend(null);this.draw();if(this.idx===S.active)mSync()}
  renderTfs(){const cur=this.cfg.tf,list=[...new Set([...S.tfFav,cur])].sort((a,b)=>TFM.sec(a)-TFM.sec(b));
   this.tfsEl.innerHTML=list.map(x=>`<button type="button" data-tf="${esc(x)}" class="${x===cur?'on':''}">${esc(x)}</button>`).join('')}
@@ -327,9 +329,9 @@ class Cell{
     const bt=TFM.bucket(x.t,this.cfg.tf);let o=null;for(let i=B.length-1;i>=0&&TFM.bucket(B[i].t,this.cfg.tf)===bt;i--){const y=B[i];if(!o)o={t:bt,o:y.o,h:y.h,l:y.l,c:y.c,v:y.v};else{o.o=y.o;o.h=Math.max(o.h,y.h);o.l=Math.min(o.l,y.l);o.v+=y.v}}x=o}
    this.apply(x)}
  async pollEx(tok){if(document.hidden)return;try{const a=await SRC.exLast(this.src,this.cfg.mkt,this.cfg.sym,this.pl.base);if(tok!==this.tok)return;a.forEach(x=>this.ingest(x))}catch(e){}}
- padFuture(){const b=this.b;if(!b||!b.length){this.padK=null;this.padM.setData([]);this.padS.setData([]);return}const last=b[b.length-1].t,s=this.tsec||3600,tf=String(this.cfg.tf),key=last+'|'+s+'|'+tf;if(this.padK===key)return;this.padK=key;
+ padFuture(){const b=this.b;if(!b||!b.length){this.padK=null;this.padM.setData([]);this.padS.setData([]);this.padH.setData([]);return}const last=b[b.length-1].t,s=this.tsec||3600,tf=String(this.cfg.tf),key=last+'|'+s+'|'+tf;if(this.padK===key)return;this.padK=key;
   const out=[];if(/M$/.test(tf)){const d=new Date(last*1000),k=parseInt(tf)||1;for(let i=1;i<=60;i++)out.push({time:Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+i*k,1)/1000})}else for(let i=1;i<=500;i++)out.push({time:last+i*s});
-  try{this.padM.setData(out);this.padS.setData(out)}catch(e){}}
+  try{this.padM.setData(out);this.padS.setData(out);this.padH.setData(out)}catch(e){}}
  apply(x){const b=this.b,last=b[b.length-1];if(!last||x.t<last.t)return;const prev=last.c;if(x.t===last.t)b[b.length-1]=x;else{b.push(x);this.padFuture()}
   this.cs.update({time:x.t,open:x.o,high:x.h,low:x.l,close:x.c});this.vs.update(this.vb(x));checkAlerts(this,prev,x.c);
   if(!this.pend)this.pend=setTimeout(()=>{this.pend=0;this.compute()},900)}
@@ -353,13 +355,16 @@ class Cell{
   if(inf.dex&&ref){const d=inf.dex,sp=(d.price-ref)/ref*100;p.push(`DEX <b>${pxS(d.price)}</b> (${esc(t('info_pools',{n:d.n}))})`,`${esc(t('info_spread'))} <b class="${sp>=0?'up':'dn'}">${sp>=0?'+':''}${sp.toFixed(2)}%</b>`,`DEX ${esc(t('info_vol24'))} ${usdS(d.vol)}`,`CEX+DEX ${usdS(cexV+d.vol)}`)}
   el.innerHTML=p.join('<span class="sep">·</span>');el.hidden=!p.length}
  stop(){clearTimeout(this.retry);clearTimeout(this.pend);this.pend=0;(this.timers||[]).forEach(clearInterval);this.timers=[];if(this.sock){const s=this.sock;this.sock=null;try{s.close()}catch(e){}}}
- retheme(){const o=look();this.ch.applyOptions(o);this.sc.applyOptions(o);for(const k in this.lines)this.ch.removeSeries(this.lines[k]);this.lines={};this.resetSub();this.compute();this.draw()}
- destroy(){this.stop();this.tok={};this.ro.disconnect();this.ch.remove();this.sc.remove();this.el.remove();this.chEl.remove();if(HOV===this)HOV=null}
+ retheme(){const o=look();this.ch.applyOptions(o);this.sc.applyOptions(o);this.hc.applyOptions(o);this.hc.applyOptions({rightPriceScale:{scaleMargins:{top:.15,bottom:.08}}});this.resetHr();for(const k in this.lines)this.ch.removeSeries(this.lines[k]);this.lines={};this.resetSub();this.compute();this.draw()}
+ destroy(){this.stop();this.tok={};this.ro.disconnect();this.ch.remove();this.sc.remove();this.hc.remove();this.el.remove();this.chEl.remove();if(HOV===this)HOV=null}
  resetSub(){for(const k in this.subs)this.sc.removeSeries(this.subs[k]);this.subs={}}
+ resetHr(){for(const k in this.hrs||{})this.hc.removeSeries(this.hrs[k]);this.hrs={}}
+ get hrOn(){return!this.compact&&S.ind.hr.on}
+ get mainTs(){return this.osc==='none'&&!this.hrOn}
  toLatest(){const ts=this.ch.timeScale(),r=ts.getVisibleLogicalRange(),n=this.b.length;if(!r||!n)return;const w=r.to-r.from,f0=r.from,f1=n-1+Math.max(3,Math.round(w*.12))-w,t0=performance.now(),D=matchMedia('(prefers-reduced-motion: reduce)').matches?0:350;
   const step=now=>{const k=D?1:Math.min(1,(now-t0)/D),e=1-(1-k)**3,f=f0+(f1-f0)*e;ts.setVisibleLogicalRange({from:f,to:f+w});if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
  updRt(){const r=this.ch.timeScale().getVisibleLogicalRange(),n=this.b.length,show=!!(r&&n&&r.to<n-3);this.rtBtn.hidden=!show;
-  if(show){this.rtBtn.style.right=(this.ch.priceScale('right').width()+10)+'px';this.rtBtn.style.bottom=(this.osc==='none'?this.ch.timeScale().height()+10:10)+'px'}}
+  if(show){this.rtBtn.style.right=(this.ch.priceScale('right').width()+10)+'px';this.rtBtn.style.bottom=(this.mainTs?this.ch.timeScale().height()+10:10)+'px'}}
  compute(){const b=this.b;if(!b.length)return;const t=b.map(x=>x.t),c=b.map(x=>x.c),I=S.ind,used=new Set();
   const L=(key,arr,opt)=>{used.add(key);let s=this.lines[key];if(!s)s=this.lines[key]=this.ch.addLineSeries({...LO,...opt});s.setData(ser(t,arr))};
   if(I.ema.on)String(I.ema.p).split(',').map(Number).filter(x=>x>0).slice(0,4).forEach((p,k)=>L('ema'+k,ema(c,p),{color:EC[k],title:''}));
@@ -377,14 +382,35 @@ class Cell{
   const levs=String(I.liq.l).split(',').map(Number).filter(x=>x>1&&x<=200);this.liq=I.liq.on&&levs.length?liqMap(b,levs):null;
   const r=rsi(c,14);this.lastRsi=r[r.length-1];this.cmap=new Map(b.map(x=>[x.t,x.c]));
   this.subChart(t,c,b,r);this.draw();this.updRt();this.legend(null)}
- subChart(t,c,b,r){const o=this.osc;this.el.classList.toggle('nosub',o==='none');this.ch.timeScale().applyOptions({visible:o==='none'});this.subSer=null;this.subMap=null;
+ /* Hash Ribbons: SMA30/SMA60 хешрейту BTC. 30 < 60 — капітуляція майнерів (червоний), перетин 30 вгору — сигнал Buy */
+ hrChart(tt){this.el.classList.toggle('hr',this.hrOn);if(!this.hrOn){this.resetHr();return}
+  /* часові точки свічок у нижній панелі — щоб логічні індекси збігались з основним графіком */
+  if(!this.hrs)this.hrs={};if(!this.hrs.base)this.hrs.base=this.hc.addLineSeries({visible:false,lastValueVisible:false,priceLineVisible:false,crosshairMarkerVisible:false});this.hrs.base.setData(tt.map(time=>({time})));requestAnimationFrame(()=>{const r=this.ch.timeScale().getVisibleLogicalRange();if(r)try{this.hc.timeScale().setVisibleLogicalRange(r)}catch(e){}});
+  const H=HR.data;if(!H){loadHr();this.hrLeg(t('hr_loading'));return}if(!H.length){this.hrLeg(t('hr_fail'));return}
+  const n=H.length,s30=[],s60=[];let a30=0,a60=0;for(let i=0;i<n;i++){a30+=H[i][1];a60+=H[i][1];if(i>=30)a30-=H[i-30][1];if(i>=60)a60-=H[i-60][1];s30.push(i>=29?a30/30:null);s60.push(i>=59?a60/60:null)}
+  const at=ts=>{let lo=0,hi=n-1;if(ts<H[0][0])return-1;while(lo<hi){const m=(lo+hi+1)>>1;if(H[m][0]<=ts)lo=m;else hi=m-1}return lo};
+  const d30=[],d60=[],mk=[];let prev=null;for(const time of tt){const k=at(time);if(k<0||s60[k]==null){d30.push({time});d60.push({time});continue}const up=s30[k]>=s60[k];
+   d30.push({time,value:s30[k],color:up?'#089981':'#f23645'});d60.push({time,value:s60[k]});if(prev===false&&up)mk.push({time,position:'belowBar',color:'#2962ff',shape:'arrowUp',text:'Buy'});prev=up}
+  const P={...LO,priceFormat:{type:'custom',formatter:v=>v.toFixed(0)+' EH/s',minMove:1}};
+  if(!this.hrs.s60)this.hrs.s60=this.hc.addLineSeries({...P,color:'#9598a1',lineWidth:1,lastValueVisible:false,priceLineVisible:false});
+  if(!this.hrs.s30)this.hrs.s30=this.hc.addLineSeries({...P,color:'#089981',lineWidth:2,lastValueVisible:true,priceLineVisible:false});
+  this.hrs.s60.setData(d60);this.hrs.s30.setData(d30);this.hrs.s30.setMarkers(mk);
+  const lk=at(tt[tt.length-1]);this.hrLeg(lk>=0&&s60[lk]!=null?`Hash Ribbons (BTC) <i style="color:${s30[lk]>=s60[lk]?'var(--up)':'var(--dn)'}">${s30[lk].toFixed(0)}</i> / <i>${s60[lk].toFixed(0)}</i> EH/s · ${esc(s30[lk]>=s60[lk]?t('hr_ok'):t('hr_cap'))}`:'Hash Ribbons (BTC)')}
+ hrLeg(h){const e=this.el.querySelector('.hleg');if(e)e.innerHTML=h}
+ subChart(t,c,b,r){const o=this.osc;this.el.classList.toggle('nosub',o==='none');this.ch.timeScale().applyOptions({visible:this.mainTs});this.sc.timeScale().applyOptions({visible:!this.hrOn});this.hrChart(t);this.subSer=null;this.subMap=null;
   if(o==='none'){this.resetSub();return}
   const prim=(s,arr)=>{this.subSer=s;this.subMap=new Map();t.forEach((x,i)=>{if(arr[i]!=null&&isFinite(arr[i]))this.subMap.set(x,arr[i])})};
   const SL=(key,data,opt,lv,hist)=>{let s=this.subs[key];if(!s){s=this.subs[key]=hist?this.sc.addHistogramSeries({...LO,...opt}):this.sc.addLineSeries({...LO,lastValueVisible:true,...opt});
    (lv||[]).forEach(p=>s.createPriceLine({price:p,color:th().lvl,lineStyle:2,lineWidth:1,axisLabelVisible:false}))}s.setData(data)};
   if(o==='rsi'){if(!this.subs.rsiBand)this.subs.rsiBand=this.sc.addBaselineSeries({...LO,lastValueVisible:false,baseValue:{type:'price',price:30},topFillColor1:'rgba(171,71,188,.09)',topFillColor2:'rgba(171,71,188,.09)',topLineColor:'rgba(0,0,0,0)',bottomFillColor1:'rgba(0,0,0,0)',bottomFillColor2:'rgba(0,0,0,0)',bottomLineColor:'rgba(0,0,0,0)',lineWidth:1,autoscaleInfoProvider:()=>({priceRange:{minValue:30,maxValue:70}})});
    this.subs.rsiBand.setData(t.map(time=>({time,value:70})));
-   const fresh=!this.subs.rsi;SL('rsi',ser(t,r),{color:'#ab47bc'});
+   /* заливка-градієнт там, де RSI виходить за 70 (зелена) або 30 (червона), як на TradingView */
+   const NA={autoscaleInfoProvider:()=>null,lastValueVisible:false,priceLineVisible:false,crosshairMarkerVisible:false,lineWidth:1,topLineColor:'rgba(0,0,0,0)',bottomLineColor:'rgba(0,0,0,0)'};
+   if(!this.subs.rsiOB)this.subs.rsiOB=this.sc.addBaselineSeries({...LO,...NA,baseValue:{type:'price',price:70},topFillColor1:'rgba(8,153,129,.75)',topFillColor2:'rgba(8,153,129,.05)',bottomFillColor1:'rgba(0,0,0,0)',bottomFillColor2:'rgba(0,0,0,0)'});
+   if(!this.subs.rsiOS)this.subs.rsiOS=this.sc.addBaselineSeries({...LO,...NA,baseValue:{type:'price',price:30},topFillColor1:'rgba(0,0,0,0)',topFillColor2:'rgba(0,0,0,0)',bottomFillColor1:'rgba(242,54,69,.05)',bottomFillColor2:'rgba(242,54,69,.75)'});
+   this.subs.rsiOB.setData(ser(t,r.map(v=>v==null?null:Math.max(70,v))));this.subs.rsiOS.setData(ser(t,r.map(v=>v==null?null:Math.min(30,v))));
+   const fresh=!this.subs.rsi;SL('rsi',ser(t,r),{color:'#7e57c2'});
+   {const L=14,ma=r.map((_,i)=>{if(i<L-1)return null;let a=0;for(let k=i-L+1;k<=i;k++){if(r[k]==null)return null;a+=r[k]}return a/L});SL('rsiMa',ser(t,ma),{color:'#f7c948',lineWidth:1,crosshairMarkerVisible:false})}
    if(fresh){const s=this.subs.rsi,c2=th().rsiL;[70,30].forEach(p=>s.createPriceLine({price:p,color:c2,lineStyle:2,lineWidth:1,axisLabelVisible:false}));s.createPriceLine({price:50,color:th().lvl,lineStyle:1,lineWidth:1,axisLabelVisible:false})}
    prim(this.subs.rsi,r)}
   if(o==='macd'){const m=macd(c);SL('h',t.map((time,i)=>m.h[i]==null?{time}:{time,value:m.h[i],color:m.h[i]>=0?'rgba(8,153,129,.6)':'rgba(242,54,69,.6)'}),{},[0],true);SL('m',ser(t,m.m),{color:'#42a5f5'});SL('s',ser(t,m.s),{color:'#ff9800'});prim(this.subs.m,m.m)}
@@ -421,7 +447,7 @@ class Cell{
   if(def.n===1){commitDraw(this,{type:tool,pts:[tool==='vline'?{t:P.t,p:null}:tool==='h'?{t:null,p:P.p}:P]});return}
   if(!this.pending)this.pending={type:tool,pts:[P]};else this.pending.pts.push(P);
   if(def.n>0&&this.pending.pts.length>=def.n){const d=this.pending;this.pending=null;commitDraw(this,{type:d.type,pts:d.pts})}else this.draw()}
- dims(){return[this.main.clientWidth-this.ch.priceScale('right').width(),this.main.clientHeight-(this.osc==='none'?this.ch.timeScale().height():0)]}
+ dims(){return[this.main.clientWidth-this.ch.priceScale('right').width(),this.main.clientHeight-(this.mainTs?this.ch.timeScale().height():0)]}
  view(W,H){const c=th();return{X:i=>this.X(i)??-1e4,Y:p=>this.Y(p),idx:t=>this.idxOf(t),b:this.b,W,H,f:v=>v.toFixed(this.pr),dur:fmtDur,barsW:t('bars'),bg:c.bg,ink:c.ma,font:FONT}}
  handleAt(p){if(!SEL||SEL.kind!=='d'||SEL.key!==this.key||S.drawHide||!this.b.length)return-1;const[W,H]=this.dims();let k=-1,bd=8;
   for(const[x,y,i]of DR.handles(SEL.obj,this.view(W,H))){const d=Math.hypot(p.x-x,p.y-y);if(d<bd){bd=d;k=i}}return k}
@@ -434,7 +460,7 @@ class Cell{
  draw(){const cv=this.cv,w=this.main.clientWidth,h=this.main.clientHeight,dpr=window.devicePixelRatio||1;
   if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);cv.style.width=w+'px';cv.style.height=h+'px'}
   const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);const b=this.b,n=b.length,r=this.ch.timeScale().getVisibleLogicalRange();if(!n||!r)return;
-  const W=w-this.ch.priceScale('right').width(),H=h-(this.osc==='none'?this.ch.timeScale().height():0),X=i=>this.X(i)??-1e4,Y=p=>this.Y(p),f=v=>v.toFixed(this.pr);
+  const W=w-this.ch.priceScale('right').width(),H=h-(this.mainTs?this.ch.timeScale().height():0),X=i=>this.X(i)??-1e4,Y=p=>this.Y(p),f=v=>v.toFixed(this.pr);
   if(W<=0||H<=0)return;
   g.save();g.beginPath();g.rect(0,0,W,H);g.clip();g.font=FONT;
   if(this.liq){/* градієнт: яскравість плавно росте з обсягом (16 відтінків, лінійно від найбільшого скупчення). рівні прив'язані до ціни і барів (а не до пікселів екрана) → рухаються разом з графіком без тремтіння */

@@ -1,7 +1,7 @@
 /* TCKR service worker — PWA shell.
    HTML: network-first (offline fallback). Same-origin static files: stale-while-revalidate.
    Never cached: /api/*, /admin/*, auth pages, and any cross-origin request (exchange APIs, websockets). */
-const VERSION = 'tckr-20261207x';
+const VERSION = 'tckr-20261207z';
 const SHELL = ['/', '/offline.html', '/logo.svg', '/favicon.svg', '/icon-192.png', '/icon-512.png', '/fonts/inter.css', '/site.webmanifest'];
 
 self.addEventListener('install', e => {
