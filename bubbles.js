@@ -116,6 +116,9 @@
 
   function renderSum(l) {
     const up = l.filter(d => d.ch >= 0).length, s = root.querySelector('.bsum');
+    // настрій ринку: більшість зелених — легкий зелений фон, більшість червоних — легкий червоний
+    const mood = l.length ? (up - (l.length - up)) / l.length : 0, k = Math.min(1, Math.abs(mood) * 1.4), col = mood >= 0 ? '34,197,94' : '239,68,68', tint = root.querySelector('.btint');
+    if (tint) { tint.style.background = `radial-gradient(ellipse at 50% 45%, rgba(${col},${(0.02 + 0.045 * k).toFixed(3)}) 0, rgba(${col},${(0.04 + 0.08 * k).toFixed(3)}) 65%, rgba(${col},${(0.07 + 0.11 * k).toFixed(3)}) 100%)`; tint.style.opacity = Math.abs(mood) < 0.08 ? '0' : '1'; }
     if (s) s.innerHTML = `<span class="u">▲ ${up}</span><span class="d">▼ ${l.length - up}</span>`;
   }
 
@@ -127,7 +130,7 @@
     root.innerHTML = `<div class="bhd"><b>🫧 ${esc(t('bub_title'))}</b><span class="bsum"></span>
       <div class="seg" role="group">${['1h', '24h', '7d'].map(p => `<button type="button" data-p="${p}" class="${p === per ? 'on' : ''}">${p}</button>`).join('')}</div>
       <span class="bst">${esc(t('bub_load'))}</span><button type="button" class="bx" aria-label="${esc(t('close'))}">✕</button></div>
-      <div class="bwrap"><canvas></canvas><div class="btip" hidden></div></div>`;
+      <div class="bwrap"><div class="btint"></div><canvas></canvas><div class="btip" hidden></div></div>`;
     document.getElementById('app').appendChild(root);
     cv = root.querySelector('canvas'); ctx = cv.getContext('2d');
     size(); ro = new ResizeObserver(size); ro.observe(root.querySelector('.bwrap'));
