@@ -16,11 +16,58 @@
   const isUsd = sym => /(USDT|USDC|FDUSD)$/.test(String(sym));
 
   /* ---------- Binance ---------- */
-  const BN = { spot: ['https://api.binance.com/api/v3', 'https://data-api.binance.vision/api/v3'], futures: ['https://fapi.binance.com/fapi/v1'] };
-  async function bn(mkt, path) {
+  const BN = { spot: ['https://api.binance.com/api/v3', 'https://data-api.binance.vision/api/v3', 'https://api-gcp.binance.com/api/v3', 'https://api4.binance.com/api/v3'], futures: ['https://fapi.binance.com/fapi/v1'] };
+  /* Binance недоступний або перевантажений (429/418/5xx/мережа) → ті самі дані з резервних бірж у форматі Binance:
+     спершу Bybit, потім OKX. Так графіки, список монет, індекси й бульбашки працюють далі. */
+  const FB = { via: null, at: 0 };
+  const noteFb = via => { const was = FB.via; FB.via = via; FB.at = Date.now(); if (was !== via) try { window.dispatchEvent(new CustomEvent('tckr-fallback', { detail: { via } })); } catch (e) {} };
+  async function bn(mkt, path, noFb) {
     let err;
-    for (const h of BN[mkt]) { try { return await j(h + path); } catch (e) { err = e; if (e.status === 400) break; } }
+    for (const h of BN[mkt]) {
+      try { const r = await j(h + path); if (FB.via && Date.now() - FB.at > 60000) { FB.via = null; } return r; }
+      catch (e) { err = e; if (e.status === 400) break; }
+    }
+    if (noFb || (err && err.status === 400)) throw err;
+    const alt = await bnFallback(mkt, path).catch(() => null);
+    if (alt) return alt;
     throw err;
+  }
+  const BN2BY = { '1m': '1', '3m': '3', '5m': '5', '15m': '15', '30m': '30', '1h': '60', '2h': '120', '4h': '240', '6h': '360', '12h': '720', '1d': 'D', '1w': 'W', '1M': 'M' };
+  const BN2OK = { '1m': '1m', '3m': '3m', '5m': '5m', '15m': '15m', '30m': '30m', '1h': '1H', '2h': '2H', '4h': '4H', '6h': '6Hutc', '12h': '12Hutc', '1d': '1Dutc', '1w': '1Wutc', '1M': '1Mutc' };
+  const tickRow = (symbol, last, open, vol) => ({ symbol, lastPrice: String(last), openPrice: String(open), priceChangePercent: String(open ? (last - open) / open * 100 : 0), quoteVolume: String(vol || 0), price: String(last) });
+  async function bnFallback(mkt, path) {
+    const u = new URL('https://x' + path), q = u.searchParams, p = u.pathname, cat = mkt === 'futures' ? 'linear' : 'spot';
+    if (p === '/klines') {
+      const sym = q.get('symbol'), iv = q.get('interval'), lim = Math.min(1000, +q.get('limit') || 500), end = q.get('endTime');
+      if (BN2BY[iv]) try {
+        const d = await j(`https://api.bybit.com/v5/market/kline?category=${cat}&symbol=${encodeURIComponent(sym)}&interval=${BN2BY[iv]}&limit=${lim}` + (end ? `&end=${end}` : ''));
+        if (d.retCode === 0 && d.result && d.result.list && d.result.list.length) { noteFb('Bybit'); return d.result.list.map(k => [+k[0], k[1], k[2], k[3], k[4], k[5]]).reverse(); }
+      } catch (e) {}
+      if (BN2OK[iv] && (mkt !== 'futures' || /USDT$/.test(sym))) {
+        const inst = okInst(sym, mkt), ep = end ? 'history-candles' : 'candles', l2 = end ? 100 : Math.min(300, lim);
+        const d = await j(`https://www.okx.com/api/v5/market/${ep}?instId=${inst}&bar=${BN2OK[iv]}&limit=${l2}` + (end ? `&after=${+end + 1}` : ''));
+        if (d.code === '0' && d.data && d.data.length) { noteFb('OKX'); return d.data.map(x => [+x[0], x[1], x[2], x[3], x[4], String(+(mkt === 'futures' ? x[6] : x[5]))]).reverse(); }
+      }
+      return null;
+    }
+    if (p === '/ticker/24hr' || p === '/ticker/price') {
+      const one = q.get('symbol'), many = q.get('symbols') ? JSON.parse(q.get('symbols')) : null;
+      try {
+        const d = await j(`https://api.bybit.com/v5/market/tickers?category=${cat}` + (one ? `&symbol=${encodeURIComponent(one)}` : ''));
+        if (d.retCode === 0 && d.result && d.result.list) {
+          let rows = d.result.list.map(x => tickRow(x.symbol, +x.lastPrice, +x.prevPrice24h, +x.turnover24h));
+          if (many) { const set = new Set(many); rows = rows.filter(r => set.has(r.symbol)); }
+          if (rows.length) { noteFb('Bybit'); return one ? rows[0] : rows; }
+        }
+      } catch (e) {}
+      const d = await j(`https://www.okx.com/api/v5/market/tickers?instType=${mkt === 'futures' ? 'SWAP' : 'SPOT'}`);
+      if (d.code !== '0' || !d.data) return null;
+      let rows = d.data.map(x => { const id = x.instId.split('-'), sym = id[0] + id[1]; return id[1] && (mkt !== 'futures' || (id[1] === 'USDT' && id[2] === 'SWAP')) ? tickRow(sym, +x.last, +x.open24h, mkt === 'futures' ? +x.volCcy24h * +x.last : +x.volCcy24h) : null; }).filter(Boolean);
+      if (one) rows = rows.filter(r => r.symbol === one); else if (many) { const set = new Set(many); rows = rows.filter(r => set.has(r.symbol)); }
+      if (!rows.length) return null;
+      noteFb('OKX'); return one ? rows[0] : rows;
+    }
+    return null;
   }
   // історія з кількох сторінок (для нестандартних таймфреймів потрібно більше базових свічок)
   async function binanceBars(mkt, sym, interval, need) {
@@ -127,7 +174,7 @@
   async function tickers(mkt, sym) {
     const fut = mkt === 'futures';
     const [b, y, o] = await Promise.allSettled([
-      bn(mkt, `/ticker/24hr?symbol=${encodeURIComponent(sym)}`).then(x => ({ p: +x.lastPrice, v: +x.quoteVolume })),
+      bn(mkt, `/ticker/24hr?symbol=${encodeURIComponent(sym)}`, true).then(x => ({ p: +x.lastPrice, v: +x.quoteVolume })),
       j(`https://api.bybit.com/v5/market/tickers?category=${byCat(mkt)}&symbol=${encodeURIComponent(sym)}`).then(x => { const r = x.result.list[0]; return { p: +r.lastPrice, v: +r.turnover24h }; }),
       j(`https://www.okx.com/api/v5/market/ticker?instId=${okInst(sym, mkt)}`).then(x => { const r = x.data[0]; return { p: +r.last, v: fut ? +r.volCcy24h * +r.last : +r.volCcy24h }; })
     ]);
@@ -213,5 +260,5 @@
   }
   const chainName = id => ({ ethereum: 'Ethereum', solana: 'Solana', base: 'Base', arbitrum: 'Arbitrum', bsc: 'BSC' }[id] || id);
 
-  T.src = { deepBooks, binanceBars, exBars, exLast, setQuotes, bn, extraVolume, tickers, books, okxCtVal, dexSearch, dexFind, matchPairs, dexStats, geckoBars, chainName, base, quote, isUsd, CH };
+  T.src = { FB, deepBooks, binanceBars, exBars, exLast, setQuotes, bn, extraVolume, tickers, books, okxCtVal, dexSearch, dexFind, matchPairs, dexStats, geckoBars, chainName, base, quote, isUsd, CH };
 })();

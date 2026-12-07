@@ -42,7 +42,21 @@
       META = { ts: Date.now(), coins, total: (g.total_market_cap || {}).usd || 0, dom: g.market_cap_percentage || {}, chg: g.market_cap_change_percentage_24h_usd };
       ls.set('tckr_idx_meta2', META);
       return META;
-    } catch (e) { if (c) return (META = c); throw e; }
+    } catch (e) {
+      /* резерв: CoinPaprika (топ монет і глобальна капіталізація) */
+      try {
+        const [tk, gl] = await Promise.all([j('https://api.coinpaprika.com/v1/tickers?quotes=USD&limit=150'), j('https://api.coinpaprika.com/v1/global')]);
+        const rows = (Array.isArray(tk) ? tk : []).filter(x => x.quotes && x.quotes.USD && x.quotes.USD.market_cap > 0).sort((a, b) => b.quotes.USD.market_cap - a.quotes.USD.market_cap);
+        const coins = rows.filter(x => !DUP.test(x.symbol) && !DUP.test(String(x.id).replace(/^[a-z0-9]+-/, ''))).slice(0, 100)
+          .map(x => { const u = x.quotes.USD; return { s: String(x.symbol).toLowerCase(), cap: u.market_cap, px: u.price, sup: u.market_cap / (u.price || 1), ch: u.market_cap_change_24h != null ? u.market_cap_change_24h : u.percent_change_24h }; });
+        const total = +gl.market_cap_usd || coins.reduce((a, x) => a + x.cap, 0);
+        if (!coins.length || !total) throw e;
+        const capOf = s => (coins.find(x => x.s === s) || {}).cap || 0;
+        META = { ts: Date.now(), src: 'paprika', coins, total, dom: { btc: +gl.bitcoin_dominance_percentage || capOf('btc') / total * 100, eth: capOf('eth') / total * 100, usdt: capOf('usdt') / total * 100 }, chg: +gl.market_cap_change_24h || null };
+        ls.set('tckr_idx_meta2', META);
+        return META;
+      } catch (e2) { if (c) return (META = c); throw e; }
+    }
   }
 
   /* свічки кожної монети (Binance USDT), спільна часова шкала по BTC */
