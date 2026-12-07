@@ -1,0 +1,53 @@
+digraph TCKR {
+  graph [rankdir=LR, compound=true, fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.7, pad=0.3, bgcolor="white"];
+  node  [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=10, color="#9aa4b2", fillcolor="#ffffff", margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=8, color="#7b8794", arrowsize=0.6];
+
+  subgraph cluster_users {
+    label="Користувачі"; style="rounded,dashed"; color="#c3cad4"; fontcolor="#52606d";
+    web  [label="Браузер (десктоп)\ntckr.trade", fillcolor="#eef4ff"];
+    pwa  [label="PWA / мобільна\nверсія", fillcolor="#eef4ff"];
+    wid  [label="iPhone віджет\n(Scriptable)", fillcolor="#eef4ff"];
+    adm  [label="Адмінка\nadmin.tckr.trade", fillcolor="#eef4ff"];
+  }
+
+  subgraph cluster_cf {
+    label="Cloudflare"; style="rounded,filled"; fillcolor="#fff7ed"; color="#f6ad55"; fontcolor="#9c4221";
+    pages [label="Cloudflare Pages\nстатика: index.html, app.js,\nsources.js, book.js…", fillcolor="#ffffff"];
+    mw    [label="functions/_middleware.js\nмаршрутизація хостів,\nзаголовки, noindex dev", fillcolor="#ffffff"];
+    api   [label="Pages Functions\n/api/* → server/api.js\nserver/admin.js", fillcolor="#ffffff"];
+    cache [label="Edge cache\n(caches.default)", fillcolor="#ffffff"];
+    d1    [label="D1 (SQLite)\ntckr-prod / tckr-dev", shape=cylinder, fillcolor="#ffffff"];
+  }
+
+  subgraph cluster_cex {
+    label="Біржі (напряму з браузера)"; style="rounded,filled"; fillcolor="#f0fdf4"; color="#68d391"; fontcolor="#276749";
+    bn  [label="Binance\nREST + WebSocket\n(основне джерело)"];
+    by  [label="Bybit\nREST + WS\n(резерв №1, обсяг, стакан)"];
+    ok  [label="OKX\nREST + WS\n(резерв №2, обсяг, стакан)"];
+    dex [label="DexScreener +\nGeckoTerminal (DEX)"];
+    cg  [label="CoinGecko\n(індекси)\nрезерв: CoinPaprika"];
+  }
+
+  subgraph cluster_ext {
+    label="Зовнішні сервіси (через /api; GTM — з браузера)"; style="rounded,filled"; fillcolor="#f5f3ff"; color="#b794f4"; fontcolor="#553c9a";
+    cmc  [label="CoinMarketCap\nFear & Greed"];
+    cz   [label="Coinalyze\nсумарні ліквідації"];
+    cb   [label="Coinbase\nглибокий стакан"];
+    mp   [label="mempool.space /\nblockchain.info\nхешрейт BTC"];
+    logo [label="CoinCap / jsDelivr\nлоготипи монет"];
+    brevo[label="Brevo\nлисти для входу"];
+    goog [label="Google OAuth\nвхід через Google"];
+    gtm  [label="Google Tag Manager\n(лише прод, за згодою)"];
+  }
+
+  web -> pages; pwa -> pages; adm -> mw;
+  pages -> mw [style=dotted, arrowhead=none];
+  web -> api [label="/api/*"]; pwa -> api;
+  mw -> api [style=dotted, arrowhead=none];
+  api -> d1 [label="користувачі, сесії,\nстан, аналітика"];
+  api -> cache;
+  api -> mp [lhead=cluster_ext, label="проксі + кеш"];
+  web -> dex [lhead=cluster_cex, label="свічки, ціни, стакани"];
+  wid -> dex [lhead=cluster_cex, label="ціни"];
+}

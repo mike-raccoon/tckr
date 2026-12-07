@@ -4,7 +4,7 @@
 //  - source folders are never served
 import { hostKind } from '../server/lib.js';
 
-const PRIVATE = /^\/(server|migrations|functions|tests?)\/|^\/wrangler\.toml$|^\/package(-lock)?\.json$/;
+const PRIVATE = /^\/(server|migrations|functions|docs|tests?)\/|^\/wrangler\.toml$|^\/package(-lock)?\.json$/;
 const ADMIN_OK = /^\/(api\/|admin\/|fonts\/|vendor\/|favicon|logo|apple-touch-icon|icon-|translations\.js|auth\.html)/;
 
 export async function onRequest(ctx) {
