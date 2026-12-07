@@ -288,6 +288,30 @@ async function cleanup(env) {
 }
 
 /* ---------- router ---------- */
+/* ---------- логотипи монет: тягнемо один раз із публічних наборів іконок і кешуємо на краю Cloudflare на 30 днів ---------- */
+async function coinLogo(ctx, sym) {
+  const cache = caches.default, key = new Request('https://cache.tckr.internal/logo/v1/' + sym);
+  const hit = await cache.match(key); if (hit) return hit;
+  const s = sym.replace(/^1000+/, '').replace(/^1M/, '').toLowerCase();
+  const srcs = [
+    `https://assets.coincap.io/assets/icons/${s}@2x.png`,
+    `https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/128/color/${s}.png`,
+    `https://cdn.jsdelivr.net/gh/ErikThiart/cryptocurrency-icons@master/64/${s}.png`,
+  ];
+  for (const u of srcs) {
+    try {
+      const r = await fetch(u, { cf: { cacheTtl: 2592000, cacheEverything: true } });
+      const ct = r.headers.get('content-type') || '';
+      if (!r.ok || !/^image\//.test(ct)) continue;
+      const buf = await r.arrayBuffer(); if (buf.byteLength < 100 || buf.byteLength > 200000) continue;
+      const res = new Response(buf, { headers: { 'Content-Type': ct, 'Cache-Control': 'public, max-age=2592000, immutable', 'X-Content-Type-Options': 'nosniff' } });
+      ctx.wait(cache.put(key, res.clone())); return res;
+    } catch (e) {}
+  }
+  const miss = new Response('', { status: 404, headers: { 'Cache-Control': 'public, max-age=86400' } });
+  ctx.wait(cache.put(key, miss.clone())); return miss;
+}
+
 /* ---------- Fear & Greed (CoinMarketCap), кеш 15 хв на краю ---------- */
 async function fearGreed(ctx) {
   const cache = caches.default, key = new Request('https://cache.tckr.internal/fng/v2');
@@ -319,6 +343,7 @@ export async function handle(context) {
   const path = url.pathname.replace(/^\/api/, '').replace(/\/+$/, '') || '/', m = req.method;
   try {
     if (path === '/fng' && m === 'GET') return await fearGreed(ctx);
+    { const lm = path.match(/^\/logo\/([A-Za-z0-9]{1,15})$/); if (lm && m === 'GET') return await coinLogo(ctx, lm[1].toUpperCase()); }
     if (!env.DB) fail(503, 'db_not_configured');
     // CSRF: state-changing requests must come from our own pages
     if (m !== 'GET' && m !== 'HEAD') {

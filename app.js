@@ -733,7 +733,7 @@ async function tickers(mkt){const c=SR.tick[mkt];if(c&&Date.now()-c.ts<30000)ret
  SR.tick[mkt]={ts:Date.now(),m};return m}
 const favKey=(mkt,s)=>mkt+':'+s;
 function openSearch(cell,mode){SR.cell=cell;SR.mode=mode||'chart';SR.mkt=SR.mode==='watch'?'spot':cell.src==='dex'?'dex':cell.cfg.mkt;SR.q='';SR.act=0;const d=$('#symDlg');$('#symQ').value='';
- $('#symMk [data-m=dex]').hidden=SR.mode==='watch';$('#symMk [data-m=index]').hidden=SR.mode==='watch';$('#symT').textContent=SR.mode==='watch'?t('wl_title'):t('search_title');
+ $('#symMk [data-m=dex]').hidden=SR.mode==='watch';$('#symMk [data-m=index]').hidden=false;$('#symT').textContent=SR.mode==='watch'?t('wl_title'):t('search_title');
  try{d.showModal()}catch(e){d.setAttribute('open','')}setTimeout(()=>$('#symQ').focus(),0);renderSearch();loadSearch()}
 async function loadSearch(){const mkt=SR.mkt;if(mkt==='dex'){renderSearch();return}$('#symMsg').textContent=SR.list[mkt]?'':t('search_loading');
  try{await symList(mkt);if(SR.mkt===mkt)renderSearch();await tickers(mkt);if(SR.mkt===mkt)renderSearch()}
@@ -826,7 +826,14 @@ const utcDay=()=>new Date().toISOString().slice(0,10);
 const COIN={BTC:'#F7931A',ETH:'#627EEA',SOL:'#9945FF',XRP:'#23292F',BNB:'#F3BA2F',DOGE:'#C2A633',ADA:'#0033AD',TON:'#0098EA',LTC:'#345D9D',AVAX:'#E84142',LINK:'#2A5ADA',TRX:'#EB0029',DOT:'#E6007A',SUI:'#4DA2FF',PEPE:'#3D8130',EUR:'#003399'};
 const coinCol=b=>{if(COIN[b])return COIN[b];let h=0;for(const ch of b)h=(h*31+ch.charCodeAt(0))%360;return `hsl(${h} 55% 42%)`};
 const wkey=w=>w.mkt+':'+w.sym;
-function wlConnect(){const k=S.watch.filter(w=>!w.g).map(wkey).sort().join(',');if(k===WL.key)return;WL.key=k;
+/* логотипи монет: /api/logo/BTC (кеш Cloudflare 30 днів + кеш браузера); якщо логотипа немає — кольорова літера */
+const LOGO_BAD=new Set((()=>{try{return JSON.parse(localStorage.getItem('tckr_logo_bad')||'[]')}catch(e){return[]}})());
+function coinIcon(b){const s=String(b).toUpperCase().replace(/^1000+/,'');return `<i class="coin" style="background:${coinCol(b)}">${esc(s.slice(0,1))}${LOGO_BAD.has(s)?'':`<img class="clg" src="/api/logo/${encodeURIComponent(s)}" alt="" loading="lazy" decoding="async" data-s="${esc(s)}">`}</i>`}
+document.addEventListener('error',e=>{const im=e.target;if(im&&im.classList&&im.classList.contains('clg')){LOGO_BAD.add(im.dataset.s);try{localStorage.setItem('tckr_logo_bad',JSON.stringify([...LOGO_BAD].slice(-300)))}catch(_){}im.remove()}},true);
+/* індекси в списку: значення й зміна за 24 год із CoinGecko, раз на хвилину */
+function wlIdx(){const ids=S.watch.filter(w=>!w.g&&w.mkt==='index').map(w=>w.sym);if(!ids.length)return;IDX().snapshot().then(v=>{ids.forEach(id=>{const x=v[id];if(x&&x.p!=null)WL.q.set('index:'+id,{c:x.p,o:x.o!=null?x.o:NaN})});WL.dirty=true;renderWatch()}).catch(()=>{})}
+setInterval(wlIdx,60000);
+function wlConnect(){wlIdx();const k=S.watch.filter(w=>!w.g).map(wkey).sort().join(',');if(k===WL.key)return;WL.key=k;
  for(const m in WL.socks){try{WL.socks[m].close()}catch(e){}}WL.socks={};
  for(const mkt of ['spot','futures']){const syms=S.watch.filter(w=>!w.g&&w.mkt===mkt).map(w=>w.sym);if(!syms.length)continue;
   const base=mkt==='spot'?'wss://stream.binance.com:9443/stream?streams=':'wss://fstream.binance.com/market/stream?streams=';
@@ -847,8 +854,12 @@ function renderWatch(){const box=$('#wlBody');if(!box)return;const c=cells[S.act
   if(w.g!=null){hide=!!w.c;const n=wlBlock(i)-1;
    return `<div class="wg" role="listitem" data-i="${i}" title="${esc(t('wl_drag'))}">${DH}<button type="button" class="gtg" data-tg="${i}" aria-expanded="${!w.c}" aria-label="${esc(t('wl_collapse'))}">${w.c?'▸':'▾'}</button><b class="gnm">${esc(w.g)}</b><span class="gc">${n}</span><button type="button" class="gb" data-ren="${i}" aria-label="${esc(t('wl_rename'))}" title="${esc(t('wl_rename'))}">✎</button><button type="button" class="gb" data-rm="${i}" aria-label="${esc(t('wl_del_group'))}" title="${esc(t('wl_del_group'))}">×</button></div>`}
   if(hide)return '';
-  const q=WL.q.get(wkey(w)),b=SRC.base(w.sym),ok=q&&isFinite(q.o)&&q.o>0,ch=ok?q.c-q.o:null,pc=ok?ch/q.o*100:null,cls=ch==null?'':ch>=0?'up':'dn',d=q?prec(q.c):2,qt=SRC.quote(w.sym);
-  return `<div class="wr${wkey(w)===ak&&c.src!=='dex'?' act':''}" role="listitem" tabindex="0" data-i="${i}"><span class="sy">${DH}<i class="coin" style="background:${coinCol(b)}">${esc(b.slice(0,1))}</i><b title="${esc(w.sym)}">${esc(b)}${qt==='USDT'?'':`<em>/${esc(qt)}</em>`}</b>${w.mkt==='futures'?'<small>PERP</small>':''}</span>`+
+  const q=WL.q.get(wkey(w)),ix=w.mkt==='index',b=ix?w.sym:SRC.base(w.sym),ok=q&&isFinite(q.o)&&q.o>0,ch=ok?q.c-q.o:null,pc=ok?ch/q.o*100:null,cls=ch==null?'':ch>=0?'up':'dn',d=q?prec(q.c):2,qt=ix?'':SRC.quote(w.sym);
+  if(ix){const dom=/\.D$/.test(w.sym),fv=v=>dom?v.toFixed(2)+'%':capFmt(v);
+   return `<div class="wr${wkey(w)===ak?' act':''}" role="listitem" tabindex="0" data-i="${i}"><span class="sy">${DH}<i class="coin ix">${dom?'%':'Σ'}</i><b title="${esc(IDX().name(w.sym,LANG))}">${esc(w.sym)}</b><small>INDEX</small></span>`+
+   `<span>${q?fv(q.c):'—'}</span><span class="${cls}">${ch==null?'':(ch>=0?'+':'−')+(dom?Math.abs(ch).toFixed(2):capFmt(Math.abs(ch)))}</span><span class="${cls}">${pc==null?'':(pc>=0?'+':'')+pc.toFixed(2)+'%'}</span>`+
+   `<button type="button" class="rm" data-rm="${i}" aria-label="${esc(t('wl_rm'))}" title="${esc(t('wl_rm'))}">×</button></div>`}
+  return `<div class="wr${wkey(w)===ak&&c.src!=='dex'?' act':''}" role="listitem" tabindex="0" data-i="${i}"><span class="sy">${DH}${coinIcon(b)}<b title="${esc(w.sym)}">${esc(b)}${qt==='USDT'?'':`<em>/${esc(qt)}</em>`}</b>${w.mkt==='futures'?'<small>PERP</small>':''}</span>`+
   `<span>${q?q.c.toFixed(d):'—'}</span><span class="${cls}">${ch==null?'':(ch>=0?'+':'')+ch.toFixed(d)}</span><span class="${cls}">${pc==null?'':(pc>=0?'+':'')+pc.toFixed(2)+'%'}</span>`+
   `<button type="button" class="rm" data-rm="${i}" aria-label="${esc(t('wl_rm'))}" title="${esc(t('wl_rm'))}">×</button></div>`}).join('')}
 /* перетягування: за «⋮⋮» (миша й палець); група переїжджає разом зі своїми монетами */

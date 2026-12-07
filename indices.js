@@ -29,7 +29,7 @@
   let META = null;
   async function meta() {
     if (META && Date.now() - META.ts < 3600e3) return META;
-    const c = ls.get('tckr_idx_meta');
+    const c = ls.get('tckr_idx_meta2');
     if (c && Date.now() - c.ts < 3600e3) return (META = c);
     try {
       const [mk, gl] = await Promise.all([
@@ -37,10 +37,10 @@
         j(`${CG}/global`),
       ]);
       const coins = mk.filter(x => x.market_cap > 0 && !DUP.test(x.id) && !DUP.test(x.symbol))
-        .map(x => ({ s: String(x.symbol).toLowerCase(), cap: x.market_cap, px: x.current_price, sup: x.market_cap / (x.current_price || 1) }));
+        .map(x => ({ s: String(x.symbol).toLowerCase(), cap: x.market_cap, px: x.current_price, sup: x.market_cap / (x.current_price || 1), ch: x.market_cap_change_percentage_24h }));
       const g = gl.data || {};
       META = { ts: Date.now(), coins, total: (g.total_market_cap || {}).usd || 0, dom: g.market_cap_percentage || {}, chg: g.market_cap_change_percentage_24h_usd };
-      ls.set('tckr_idx_meta', META);
+      ls.set('tckr_idx_meta2', META);
       return META;
     } catch (e) { if (c) return (META = c); throw e; }
   }
@@ -125,7 +125,15 @@
       'TOTAL': tot, 'TOTAL2': tot - capOf('btc'), 'TOTAL3': tot - capOf('btc') - capOf('eth'), 'OTHERS': tot - top10,
       'BTC.D': d.btc, 'ETH.D': d.eth, 'USDT.D': d.usdt, 'OTHERS.D': tot ? (tot - top10) / tot * 100 : null,
     };
-    return Object.fromEntries(LIST.map(x => [x.id, { p: v[x.id], c: x.kind === 'cap' && x.id === 'TOTAL' ? m.chg : null }]));
+    // значення 24 години тому: капіталізація кожної монети з її зміною за добу
+    const prev = cp => (cp.ch != null && isFinite(cp.ch) ? cp.cap / (1 + cp.ch / 100) : cp.cap);
+    const totP = m.chg != null ? tot / (1 + m.chg / 100) : null, capP = s => { const x = m.coins.find(c => c.s === s); return x ? prev(x) : 0; };
+    const top10P = m.coins.slice(0, 10).reduce((a, c) => a + prev(c), 0);
+    const p0 = totP == null ? {} : {
+      'TOTAL': totP, 'TOTAL2': totP - capP('btc'), 'TOTAL3': totP - capP('btc') - capP('eth'), 'OTHERS': totP - top10P,
+      'BTC.D': capP('btc') / totP * 100, 'ETH.D': capP('eth') / totP * 100, 'USDT.D': capP('usdt') / totP * 100, 'OTHERS.D': (totP - top10P) / totP * 100,
+    };
+    return Object.fromEntries(LIST.map(x => { const p = v[x.id], o = p0[x.id]; return [x.id, { p, o: o > 0 ? o : null, c: o > 0 && p != null ? (p / o - 1) * 100 : null }]; }));
   }
 
   T.idx = { LIST, isIndex, bars, live, snapshot, name: (id, lang) => (BY[id] || {})[lang === 'uk' ? 'uk' : 'en'] || id };
