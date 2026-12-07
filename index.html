@@ -23,7 +23,7 @@ try{if(localStorage.getItem('tckr_consent')==='granted'){gtag('consent','update'
 <meta name="apple-mobile-web-app-title" content="TCKR">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preload" href="/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/fonts/inter.css?v=20261207e">
+<link rel="stylesheet" href="/fonts/inter.css?v=20261207f">
 <title>tckr.trade — Free Crypto Trading Terminal &amp; Multi-Charting Tool</title>
 <meta name="description" content="Free multi-exchange crypto charting terminal and TradingView alternative: Binance, Bybit, OKX and DEX charts, Spot and Futures, up to 16 charts on one screen, market indices (TOTAL, BTC.D), price and RSI alerts, volume profile and liquidations.">
 <meta name="keywords" content="free crypto charting terminal, multi-exchange crypto charts, TradingView alternative, Binance Bybit OKX charts, crypto market indices, BTC dominance, fear and greed index, multi-chart layout, RSI alerts, price alerts, aggregated order book, liquidations feed, DEX charts, volume profile, crypto terminal">
@@ -394,6 +394,28 @@ body>#tzBtn{position:fixed;right:0;bottom:0;z-index:6;height:28px;background:var
 #pwaGate .pg{max-width:320px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px}
 #pwaGate .pgl{width:56px;height:56px;fill:var(--ink)}#pwaGate b{font-size:20px;font-weight:800;letter-spacing:.04em}
 #pwaGate p{color:var(--mute);font-size:14px;line-height:1.5;margin:0}#pwaGate .pri{width:100%;height:46px;font-size:15px}
+#liqStats{border-top:1px solid var(--line);padding:10px 12px 12px;flex:none}
+#liqStats h3{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 8px}#liqStats h3 small{font-weight:400;color:var(--mute);text-transform:none;letter-spacing:0;font-size:10.5px}
+#liqStats .lg4{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#liqStats .lc{border:1px solid var(--line);padding:7px 8px 8px;background:var(--bg);min-width:0}
+#liqStats .lc .h{display:flex;justify-content:space-between;align-items:baseline;gap:6px}#liqStats .lc .h span{font-size:10.5px;color:var(--mute);white-space:nowrap}#liqStats .lc .h b{font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#liqStats .lc .r{display:flex;justify-content:space-between;font-size:11px;font-variant-numeric:tabular-nums;margin-top:2px}#liqStats .lc .r span:first-child{color:var(--mute)}
+#liqStats .lb{display:flex;height:3px;margin-top:6px;gap:2px}#liqStats .lb i{display:block;background:#2e9e6b}#liqStats .lb i+i{background:#e0464f}
+#liqStats .gl{color:#1f8a5b}#liqStats .rs{color:#d1343e}
+#liqStats .bd{margin-top:10px;font-size:11px}#liqStats .bd .h{display:flex;justify-content:space-between;align-items:baseline}#liqStats .bd b{font-size:15px}
+#liqStats .bd .lb{height:6px;margin:5px 0 8px}
+#liqStats .tc{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11px;color:var(--mute)}#liqStats .tc b{color:var(--ink);font-weight:600}
+#liqStats .src{font-size:10.5px;color:var(--mute);margin:8px 0 0}
+#bub{grid-row:2;grid-column:2;position:relative;z-index:8;background:#fff;color:#111;display:flex;flex-direction:column;min-width:0;min-height:0;border-left:1px solid var(--line)}
+#bub .bhd{display:flex;align-items:center;gap:10px;height:44px;padding:0 10px 0 14px;border-bottom:1px solid #e6e6e6;flex:none}
+#bub .bhd b{font-size:14px}#bub .bsum{display:flex;gap:8px;font-size:12px;font-weight:600}#bub .bsum .u,#bub .btip .u{color:#15803d}#bub .bsum .d,#bub .btip .d{color:#b91c1c}
+#bub .seg{margin-left:auto}#bub .seg button{background:#fff;color:#111;border-color:#ddd}#bub .seg button.on{background:#111;color:#fff;border-color:#111}
+#bub .bst{font-size:11px;color:#777}#bub .bx{width:32px;height:32px;border:1px solid #ddd;background:#fff;color:#111}
+#bub .bwrap{position:relative;flex:1;min-height:0;overflow:hidden;background:radial-gradient(circle at 50% 40%,#fff 0,#fafafa 70%,#f3f4f6 100%)}
+#bub canvas{display:block;touch-action:none}
+#bub .btip{position:absolute;z-index:2;pointer-events:none;background:#111;color:#fff;font-size:12px;line-height:1.45;padding:7px 9px;max-width:200px;box-shadow:0 6px 18px rgba(0,0,0,.18)}#bub .btip small{color:#bbb}
+#bub .btip .u{color:#4ade80}#bub .btip .d{color:#f87171}
+@media (max-width:760px){#bub{grid-column:1 / -1}#bub .bsum{display:none}}
 #mbar,#mBg,#mAcctSheet,#mTfMenu{display:none}
 @media (max-width:760px){
 :root{--mb0:calc(58px + env(safe-area-inset-bottom));--mbh:var(--mb0)}
@@ -514,6 +536,7 @@ body.m-acct #mAcctSheet{display:block;position:fixed;left:0;right:0;bottom:var(-
     <div id="liqSum"></div>
     <div id="liqBody"></div>
     <p class="note" data-i18n="liq_note">Live from Binance Futures, Bybit and OKX.</p>
+    <section id="liqStats" aria-live="polite" hidden></section>
   </div>
   <div class="pane wl" data-pane="watch" role="tabpanel" hidden>
     <div class="wl-top"><b data-i18n="tab_watch">Watchlist</b><span class="wl-act"><button type="button" id="wlGrp" class="ib" data-i18n-title="wl_add_group" data-i18n-aria="wl_add_group"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 3.5h5l1.5 1.5h6.5v8h-13z"/><path d="M8 7.5v4M6 9.5h4"/></svg></button><button type="button" id="wlAdd" class="ib" data-i18n-title="wl_add" data-i18n-aria="wl_add">+</button></span></div>
@@ -714,16 +737,17 @@ body.m-acct #mAcctSheet{display:block;position:fixed;left:0;right:0;bottom:var(-
 </div>
 <datalist id="syms"></datalist>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="/analytics.js?v=20261207e"></script>
-<script src="/translations.js?v=20261207e"></script>
+<script src="/analytics.js?v=20261207f"></script>
+<script src="/translations.js?v=20261207f"></script>
 <script src="/vendor/lightweight-charts-4.1.3.js"></script>
-<script src="/tf.js?v=20261207e"></script>
-<script src="/sources.js?v=20261207e"></script>
-<script src="/book.js?v=20261207e"></script>
-<script src="/draw.js?v=20261207e"></script>
-<script src="/indices.js?v=20261207e"></script>
-<script src="/app.js?v=20261207e"></script>
-<script src="/pwa.js?v=20261207e"></script>
-<script src="/account.js?v=20261207e"></script>
+<script src="/tf.js?v=20261207f"></script>
+<script src="/sources.js?v=20261207f"></script>
+<script src="/book.js?v=20261207f"></script>
+<script src="/draw.js?v=20261207f"></script>
+<script src="/indices.js?v=20261207f"></script>
+<script src="/bubbles.js?v=20261207f"></script>
+<script src="/app.js?v=20261207f"></script>
+<script src="/pwa.js?v=20261207f"></script>
+<script src="/account.js?v=20261207f"></script>
 </body>
 </html>

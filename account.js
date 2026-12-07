@@ -90,7 +90,7 @@
     const m = $('#acctMenu'); if (!USER) { m.hidden = true; return; }
     m.innerHTML = `<div class="who"><span class="ava"></span><div><b>${esc(USER.name || USER.email.split('@')[0])}</b><small>${esc(USER.email)}</small></div></div>
       <button type="button" role="menuitem" data-m="settings">${esc(t('acct_settings'))}</button>
-      ${USER.super ? `<button type="button" role="menuitem" data-m="admin">${esc(t('acct_admin'))}</button>` : ''}<button type="button" role="menuitem" data-m="app">${esc(t('pwa_app'))}</button>
+      ${USER.super ? `<button type="button" role="menuitem" data-m="admin">${esc(t('acct_admin'))}</button><button type="button" role="menuitem" data-m="bubbles">🫧 ${esc(t('bub_title'))}</button>` : ''}<button type="button" role="menuitem" data-m="app">${esc(t('pwa_app'))}</button>
       <button type="button" role="menuitem" data-m="logout">${esc(t('acct_logout'))}</button>`;
     ava(m.querySelector('.ava'), USER);
   }
@@ -103,6 +103,7 @@
     else if (k === 'logout') logout();
     else if (k === 'install') TK.pwa.install();
     else if (k === 'app') openAppDlg();
+    else if (k === 'bubbles' && USER && USER.super) TK.bubbles && TK.bubbles.open();
     else if (k === 'admin') location.href = IS_DEV ? '/admin/' : 'https://admin.' + host.replace(/^www\./, '') + '/';
   };
   document.addEventListener('pointerdown', e => { if (!$('#acctMenu').hidden && !e.target.closest('#acct')) openMenu(false); });

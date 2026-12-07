@@ -312,6 +312,42 @@ async function coinLogo(ctx, sym) {
   ctx.wait(cache.put(key, miss.clone())); return miss;
 }
 
+/* ---------- сумарні ліквідації (Coinalyze, агреговано по біржах), кеш 5 хв ---------- */
+const LQ_COINS = ['BTC', 'ETH', 'SOL', 'XRP', 'DOGE', 'BNB', 'ADA', 'SUI', 'LINK', 'AVAX', 'LTC', 'TRX', 'DOT', 'BCH', 'NEAR', 'WIF', 'APT', 'ARB', 'OP', 'HYPE'];
+async function liqStats(ctx) {
+  const key = ctx.env.COINALYZE_API_KEY;
+  if (!key) return json({ error: 'not_configured' }, 503, { 'Cache-Control': 'no-store' });
+  const cache = caches.default, ck = new Request('https://cache.tckr.internal/liqstats/v1');
+  const hit = await cache.match(ck); if (hit) return hit;
+  const to = Math.floor(Date.now() / 1000), from = to - 25 * 3600;
+  const get = async coins => {
+    const u = `https://api.coinalyze.net/v1/liquidation-history?symbols=${coins.map(c => c + 'USDT_PERP.A').join(',')}&interval=1hour&from=${from}&to=${to}&convert_to_usd=true`;
+    const r = await fetch(u, { headers: { api_key: key, accept: 'application/json' } });
+    if (!r.ok) { const e = new Error('cz ' + r.status); e.status = r.status; throw e; }
+    return r.json();
+  };
+  let rows;
+  try { rows = await get(LQ_COINS); }
+  catch (e) { if (e.status === 401 || e.status === 403) return json({ error: 'bad_key' }, 502, { 'Cache-Control': 'no-store' }); try { rows = await get(LQ_COINS.slice(0, 5)); } catch (e2) { return json({ error: 'unavailable' }, 502, { 'Cache-Control': 'no-store' }); } }
+  if (!Array.isArray(rows)) return json({ error: 'unavailable' }, 502, { 'Cache-Control': 'no-store' });
+  const hour0 = Math.floor(to / 3600) * 3600, wins = { '1h': 1, '4h': 4, '12h': 12, '24h': 24 }, out = {};
+  for (const k in wins) out[k] = { l: 0, s: 0 };
+  const coins = [];
+  for (const row of rows) {
+    const c = String(row.symbol || '').replace(/USDT_PERP\.A$/, ''); let cl = 0, cs = 0;
+    for (const h of row.history || []) {
+      const l = +h.l || 0, s = +h.s || 0;
+      for (const k in wins) if (h.t >= hour0 - (wins[k] - 1) * 3600) { out[k].l += l; out[k].s += s; }
+      if (h.t >= hour0 - 23 * 3600) { cl += l; cs += s; }
+    }
+    coins.push({ c, l: Math.round(cl), s: Math.round(cs) });
+  }
+  coins.sort((a, b) => (b.l + b.s) - (a.l + a.s));
+  const res = json({ ts: to, src: 'coinalyze', n: coins.length, win: out, coins: coins.slice(0, 6) }, 200, { 'Cache-Control': 'public, max-age=120' });
+  ctx.wait(cache.put(ck, new Response(res.clone().body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300' } })));
+  return res;
+}
+
 /* ---------- Fear & Greed (CoinMarketCap), кеш 15 хв на краю ---------- */
 async function fearGreed(ctx) {
   const cache = caches.default, key = new Request('https://cache.tckr.internal/fng/v2');
@@ -343,6 +379,7 @@ export async function handle(context) {
   const path = url.pathname.replace(/^\/api/, '').replace(/\/+$/, '') || '/', m = req.method;
   try {
     if (path === '/fng' && m === 'GET') return await fearGreed(ctx);
+    if (path === '/liqstats' && m === 'GET') return await liqStats(ctx);
     { const lm = path.match(/^\/logo\/([A-Za-z0-9]{1,15})$/); if (lm && m === 'GET') return await coinLogo(ctx, lm[1].toUpperCase()); }
     if (!env.DB) fail(503, 'db_not_configured');
     // CSRF: state-changing requests must come from our own pages

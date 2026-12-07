@@ -533,7 +533,7 @@ $$('#lay button').forEach(b=>b.onclick=()=>{const l=+b.dataset.l;if(l!==S.layout
 $$('#tools button[data-t]').forEach(b=>b.onclick=()=>pickTool(b.dataset.t));
 $('#magBtn').onclick=()=>{setMagnet(!S.magnet);track('use_drawing_tool',{tool_name:'magnet',state:S.magnet?'on':'off'})};
 $('#sideBtn').onclick=()=>{S.side=!S.side;save();$('#app').classList.toggle('noside',!S.side);$('#side').classList.toggle('hide',!S.side)};
-function setSideTab(tab){S.sideTab=tab;save();if(tab==='watch'){wlConnect();renderWatch()}$$('#sideTabs button').forEach(b=>{b.classList.toggle('on',b.dataset.tab===tab);b.setAttribute('aria-selected',b.dataset.tab===tab)});$$('#side .pane').forEach(p=>p.hidden=p.dataset.pane!==tab)}
+function setSideTab(tab){S.sideTab=tab;save();if(tab==='watch'){wlConnect();renderWatch()}if(tab==='liq')setTimeout(()=>loadLiqStats(),0);$$('#sideTabs button').forEach(b=>{b.classList.toggle('on',b.dataset.tab===tab);b.setAttribute('aria-selected',b.dataset.tab===tab)});$$('#side .pane').forEach(p=>p.hidden=p.dataset.pane!==tab)}
 $$('#sideTabs button').forEach(b=>b.onclick=()=>{setSideTab(b.dataset.tab);track('side_tab',{tab:b.dataset.tab})});
 
 /* ---------- меню таймфреймів ---------- */
@@ -950,7 +950,7 @@ function mDraw(on){document.body.classList.toggle('m-draw',on);if(on)mOpen(null)
 function mAva(U){const el=$('#mAcct .mav');if(!el)return;if(!U){el.className='mav';el.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>';return}el.className='mav u';TK.acct.ava(el,U)}
 function renderMAcct(){const A=TK.acct,U=A&&A.user,sh=$('#mAcctSheet');
  sh.innerHTML=(U?`<div class="mah"><span class="mav u"></span><div><b>${esc(U.name||U.email.split('@')[0])}</b><small>${esc(U.email)}</small></div></div>
-   <button type="button" class="mi" data-a="settings">${esc(t('acct_settings'))}</button>${U.super?`<button type="button" class="mi" data-a="admin">${esc(t('acct_admin'))}</button>`:''}<hr>`
+   <button type="button" class="mi" data-a="settings">${esc(t('acct_settings'))}</button>${U.super?`<button type="button" class="mi" data-a="admin">${esc(t('acct_admin'))}</button><button type="button" class="mi" data-a="bubbles">🫧 ${esc(t('bub_title'))}</button>`:''}<hr>`
   :`<div class="mah"><button type="button" class="pri" data-a="login">${esc(t('auth_login'))}</button></div>`)+
   `<div class="mi"><span>${esc(t('m_theme'))}</span><button type="button" class="sw${S.theme==='dark'?' on':''}" role="switch" aria-checked="${S.theme==='dark'}" aria-label="${esc(t('m_theme'))}" data-a="theme"></button></div>
   <div class="mi"><span>${esc(t('m_lang'))}</span><div class="seg"><button type="button" data-a="lang" data-l="en" class="${LANG==='en'?'on':''}">EN</button><button type="button" data-a="lang" data-l="uk" class="${LANG==='uk'?'on':''}">UA</button></div></div>
@@ -967,7 +967,7 @@ $('#mAcctSheet').addEventListener('click',e=>{const b=e.target.closest('[data-a]
  if(a==='lang'){setLang(b.dataset.l,'manual');renderMAcct();return}
  if(a==='tz'){renderTzMenu();const m=$('#tzMenu');m.hidden=false;m.style.bottom=(innerHeight-$('#mAcctSheet').getBoundingClientRect().top+6)+'px';m.style.right='8px';e.stopPropagation();return}
  mOpen(null);
- if(a==='login')A&&A.openAuth('button');else if(a==='settings')A.openSettings();else if(a==='admin')A.admin();else if(a==='app')A&&A.app();else if(a==='logout')A.logout();else if(a==='about')$('#aboutBtn').click();else if(a==='cookie')showCookie(true)});
+ if(a==='login')A&&A.openAuth('button');else if(a==='settings')A.openSettings();else if(a==='admin')A.admin();else if(a==='bubbles')TK.bubbles&&TK.bubbles.open();else if(a==='app')A&&A.app();else if(a==='logout')A.logout();else if(a==='about')$('#aboutBtn').click();else if(a==='cookie')showCookie(true)});
 const MTF=['5m','15m','1h','4h','1W','1M'];
 function mTfMenu(on){const m=$('#mTfMenu');if(on===undefined)on=m.hidden;if(!on){m.hidden=true;$('#mTf').classList.remove('on');return}mOpen(null);const c=cells[S.active];
  m.innerHTML=`<div class="tzh">${esc(t('m_tf'))}</div>`+MTF.map(x=>`<button type="button" data-tf="${x}" class="${c&&c.cfg.tf===x?'on':''}">${esc(x)}</button>`).join('');m.hidden=false;$('#mTf').classList.add('on')}
@@ -980,7 +980,7 @@ $('#mbar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 $('#mBg').addEventListener('click',()=>mOpen(null));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&MS)mOpen(null)});
 MQ.addEventListener('change',()=>{if(!MQ.matches){mOpen(null);mDraw(false)}cells.forEach(c=>c.draw())});
-TK.onAcct=U=>{mAva(U);if(MS==='acct')renderMAcct()};
+TK.onAcct=U=>{mAva(U);if(MS==='acct')renderMAcct();try{renderLiqStats()}catch(e){}};
 mSync();
 /* ---------- Fear & Greed Index (alternative.me) ---------- */
 const FNG={d:null,err:false};
@@ -1001,6 +1001,22 @@ function renderFng(){const d=FNG.d,el=$('#fng');if(!el)return;if(!d){el.innerHTM
 renderFng();loadFng();setInterval(loadFng,30*60*1000);
 symList('spot').catch(()=>{});
 $('#undoBtn').onclick=()=>undo(false);$('#redoBtn').onclick=()=>undo(true);updUndo();
-TK.app={redraw:()=>{cells.forEach(c=>c.draw());try{renderAlerts()}catch(e){}},get S(){return S},save,toast,t,applyLang,get LANG(){return LANG},dlgOpen,track,setLang:l=>setLang(l,'user'),consent,grant,deny,showCookie};
+/* ---------- сумарні ліквідації (Coinalyze) внизу вкладки «Ліквідації» ---------- */
+const LQS={d:null,err:null,t:0};
+const lqU=v=>{const a=Math.abs(v);return '$'+(a>=1e9?(v/1e9).toFixed(2)+'B':a>=1e6?(v/1e6).toFixed(2)+'M':a>=1e3?(v/1e3).toFixed(1)+'K':Math.round(v))};
+async function loadLiqStats(force){if(!force&&Date.now()-LQS.t<110000)return renderLiqStats();LQS.t=Date.now();
+ try{const r=await fetch('/api/liqstats');const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||'x'),{code:j.error||'x'});LQS.d=j;LQS.err=null}catch(e){LQS.err=e.code||'x'}renderLiqStats()}
+function renderLiqStats(){const el=$('#liqStats');if(!el)return;const d=LQS.d,U=TK.acct&&TK.acct.user;
+ if(!d){el.hidden=!(LQS.err&&U&&U.super);if(!el.hidden)el.innerHTML=`<h3>${esc(t('lqs_h'))}</h3><p class="src">${esc(t(LQS.err==='not_configured'?'lqs_nokey':LQS.err==='bad_key'?'lqs_badkey':'lqs_err'))}</p>`;return}
+ el.hidden=false;const bar=(l,s)=>{const tt=l+s||1;return `<div class="lb"><i style="width:${(l/tt*100).toFixed(1)}%"></i><i style="flex:1"></i></div>`};
+ const card=k=>{const w=d.win[k];return `<div class="lc"><div class="h"><span>${k} ${esc(t('lqs_rekt'))}</span><b>${lqU(w.l+w.s)}</b></div><div class="r"><span>Long</span><span class="gl">${lqU(w.l)}</span></div><div class="r"><span>Short</span><span class="rs">${lqU(w.s)}</span></div>${bar(w.l,w.s)}</div>`};
+ const w=d.win['24h'],tt=w.l+w.s||1,lp=w.l/tt*100;
+ el.innerHTML=`<h3>${esc(t('lqs_h'))}<small>${esc(t('lqs_scope',{n:d.n}))}</small></h3><div class="lg4">${['1h','4h','12h','24h'].map(card).join('')}</div>
+  <div class="bd"><div class="h"><span><span class="gl">● Long</span> <b class="gl">${lp.toFixed(1)}%</b></span><span><span class="rs">● Short</span> <b class="rs">${(100-lp).toFixed(1)}%</b></span></div>${bar(w.l,w.s).replace('class="lb"','class="lb"')}
+  <div class="tc">${d.coins.map(c=>`<span>${esc(c.c)} <b>${lqU(c.l+c.s)}</b></span>`).join('')}</div></div>
+  <p class="src">${esc(t('lqs_src'))}</p>`}
+setInterval(()=>{if(S.sideTab==='liq'&&!document.hidden)loadLiqStats()},30000);
+if(S.sideTab==='liq')setTimeout(()=>loadLiqStats(),500);
+TK.app={openSym:(sym,mkt)=>{const c=cells[S.active];if(!c)return;c.cfg.sym=sym;c.cfg.mkt=mktOf(mkt||'spot');if(c.cfg.src==='dex')c.cfg.src='all';c.cfg.dex=null;save();c.load();try{renderWatch()}catch(e){}},redraw:()=>{cells.forEach(c=>c.draw());try{renderAlerts()}catch(e){}},get S(){return S},save,toast,t,applyLang,get LANG(){return LANG},dlgOpen,track,setLang:l=>setLang(l,'user'),consent,grant,deny,showCookie};
 }
 
