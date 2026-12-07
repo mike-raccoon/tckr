@@ -118,13 +118,15 @@ function fvgs(b,a){const out=[];for(let i=Math.max(2,b.length-400);i<b.length;i+
    рівень живе, доки ціна його не зачепила. Вага = обʼєм свічки × вага плеча. */
 /* як Solo Heatmap: рівні ліквідацій беруться від свінгових екстремумів (там стоять стопи/ліквідації натовпу),
    вага = об'єм навколо екстремуму × вага плеча; рівень живе, доки ціна його не зачепить */
-function liqMap(b,levs){const lv=[],W={5:.5,10:1,20:.9,25:.9,50:.7,75:.55,100:.5,125:.4},K=3,i0=Math.max(K,b.length-1000);
+/* для кожного ТФ — свій діапазон від ціни (±%) і свій мінімум ліквідацій (частка найслабших, що ховаємо) */
+function liqCfg(sec){return sec<=300?{r:.07,q:.82}:sec<=900?{r:.10,q:.78}:sec<=3600?{r:.15,q:.68}:sec<=14400?{r:.25,q:.58}:sec<=86400?{r:.5,q:.48}:{r:1,q:.4}}
+function liqMap(b,levs,sec){const C=liqCfg(sec||3600),last=b.length?b[b.length-1].c:0,lv=[],W={5:.5,10:1,20:.9,25:.9,50:.7,75:.55,100:.5,125:.4},K=3,i0=Math.max(K,b.length-1000);
  for(let i=i0;i<b.length;i++){const x=b[i];let ph=true,pl=true;
   for(let k=1;k<=K;k++){const a=b[i-k],c=b[i+k];if(a.h>x.h||(c&&c.h>=x.h))ph=false;if(a.l<x.l||(c&&c.l<=x.l))pl=false}
   if(!ph&&!pl)continue;let v=0;for(let k=-K;k<=K;k++){const y=b[i+k];if(y)v+=y.v*y.c}
   for(const L of levs){const w=v*(W[L]||.6);if(ph)lv.push({i,p:x.h*(1+1/L),w,s:true});if(pl)lv.push({i,p:x.l*(1-1/L),w,s:false})}}
- for(const z of lv){z.e=null;for(let j=z.i+1;j<b.length;j++)if(z.s?b[j].h>=z.p:b[j].l<=z.p){z.e=j;break}}
- return{lv}}
+ const lv2=lv.filter(z=>Math.abs(z.p/last-1)<=C.r);for(const z of lv2){z.e=null;for(let j=z.i+1;j<b.length;j++)if(z.s?b[j].h>=z.p:b[j].l<=z.p){z.e=j;break}}
+ return{lv:lv2,q:C.q}}
 function profile(b,i0,i1,bins){let lo=Infinity,hi=-Infinity;for(let i=i0;i<=i1;i++){lo=Math.min(lo,b[i].l);hi=Math.max(hi,b[i].h)}
  const st=(hi-lo)/bins||1,v=Array(bins).fill(0),up=Array(bins).fill(0);
  for(let i=i0;i<=i1;i++){const x=b[i],a=Math.min(bins-1,Math.floor((x.l-lo)/st)),z=Math.min(bins-1,Math.floor((x.h-lo)/st)),per=x.v/(z-a+1);
@@ -374,7 +376,7 @@ class Cell{
   for(const k in this.lines)if(!used.has(k)){this.ch.removeSeries(this.lines[k]);delete this.lines[k]}
   this.vs.applyOptions({visible:!!I.vol.on});
   const a14=atr(b,14);this.fvg=I.fvg.on?fvgs(b,a14):null;
-  const levs=String(I.liq.l).split(',').map(Number).filter(x=>x>1&&x<=200);this.liq=I.liq.on&&levs.length?liqMap(b,levs):null;
+  const levs=String(I.liq.l).split(',').map(Number).filter(x=>x>1&&x<=200);this.liq=I.liq.on&&levs.length?liqMap(b,levs,TFM.sec(this.cfg.tf)):null;
   const r=rsi(c,14);this.lastRsi=r[r.length-1];this.cmap=new Map(b.map(x=>[x.t,x.c]));
   this.subChart(t,c,b,r);this.draw();this.updRt();this.legend(null)}
  subChart(t,c,b,r){const o=this.osc;this.el.classList.toggle('nosub',o==='none');this.ch.timeScale().applyOptions({visible:o==='none'});this.subSer=null;this.subMap=null;
@@ -445,7 +447,7 @@ class Cell{
     for(const z of this.liq.lv){if(z.e!=null&&z.e<i0)continue;if(z.p<p1-st||z.p>p0+st)continue;const k=Math.floor(z.p/st)*2+(z.s?0:1);let D=cells.get(k);if(!D){D=new Float32Array(nb+1);cells.set(k,D)}
      const a1=Math.max(0,z.i-i0),a2=z.e==null?nb:Math.max(0,z.e-i0);if(a2<=a1)continue;D[a1]+=z.w;D[a2]-=z.w}
     const all=[];for(const D of cells.values()){let a=0;for(let j=0;j<nb;j++){a+=D[j];D[j]=a;if(a>0)all.push(a)}}
-    if(all.length){all.sort((x,y)=>x-y);const mn=all[Math.floor(all.length*.35)]||0,mx=all[Math.floor(all.length*.98)]||1,bs=this.ch.timeScale().options().barSpacing,
+    if(all.length){all.sort((x,y)=>x-y);const mn=all[Math.floor(all.length*(this.liq.q||.4))]||0,mx=all[Math.floor(all.length*.98)]||1,bs=this.ch.timeScale().options().barSpacing,
      tier=v=>v<=0?0:1+Math.round(15*Math.max(0,Math.min(1,(v-mn)/Math.max(1e-9,mx-mn)))),A=[0,...Array.from({length:16},(_,i)=>.07+.73*Math.pow(i/15,1.4))],xe=j=>j>=nb-1?Math.min(W,X(n-1)+bs/2):X(i0+j)+bs/2;
      /* вертикальне розмиття: сусідні рівні зливаються в одну полку з градієнтом до країв (ширше і м'якше) */
      const KR=[1,.55,.22],SM=new Map();for(const[k,D]of cells){const s=k%2,b0=(k-s)/2;for(let d=-2;d<=2;d++){const k2=(b0+d)*2+s,f=KR[Math.abs(d)];let T=SM.get(k2);if(!T){T=new Float32Array(nb);SM.set(k2,T)}for(let j=0;j<nb;j++){if(D[j]<=mn)continue;const v=D[j]*f;if(v>T[j])T[j]=v}}}
