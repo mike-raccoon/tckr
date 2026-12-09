@@ -347,7 +347,7 @@ const LQ_COINS = ['BTC', 'ETH', 'SOL', 'XRP', 'DOGE', 'BNB', 'ADA', 'SUI', 'LINK
 /* Сумарні ліквідації. Якщо є COINGLASS_API_KEY — беремо CoinGlass (усі монети, усі біржі, ті самі цифри, що на coinglass.com);
    інакше — Coinalyze (топ-20 монет, менше бірж). Вікна 1h/4h/12h/24h — ковзні (останні 60 хв тощо), а не календарні години. */
 async function liqStats(ctx) {
-  const cache = caches.default, ck = new Request('https://cache.tckr.internal/liqstats/v3');
+  const cache = caches.default, ck = new Request('https://cache.tckr.internal/liqstats/v4');
   const hit = await cache.match(ck); if (hit) return hit;
   let res = null;
   if (ctx.env.COINGLASS_API_KEY) { try { res = await liqCoinglass(ctx.env.COINGLASS_API_KEY); } catch (e) { res = null; } }
@@ -374,32 +374,38 @@ async function liqCoinglass(key) {
   coins.sort((a, b) => (b.l + b.s) - (a.l + a.s));
   return { ts: Math.floor(Date.now() / 1000), src: 'coinglass', n: 0, win, coins, ex: ex24 };
 }
+/* Coinalyze: USDT-маржинальні (CEX) + USDC-перпи (сюди входить DEX Hyperliquid, а також USDC-ринки CEX) + coin-margined USD.
+   ~30 символів за оновлення (ліміт API 40/хв), кеш 5 хв. Ковзні вікна за 5-хвилинними даними. */
+const LQ_USDC = ['BTC', 'ETH', 'SOL', 'HYPE', 'XRP', 'DOGE'], LQ_USD = ['BTC', 'ETH', 'SOL', 'XRP'];
 async function liqCoinalyze(key) {
   const to = Math.floor(Date.now() / 1000), from = to - 24 * 3600 - 600;
-  const get = async coins => {
-    const u = `https://api.coinalyze.net/v1/liquidation-history?symbols=${coins.map(c => c + 'USDT_PERP.A').join(',')}&interval=5min&from=${from}&to=${to}&convert_to_usd=true`;
+  const get = async syms => {
+    const u = `https://api.coinalyze.net/v1/liquidation-history?symbols=${syms.join(',')}&interval=5min&from=${from}&to=${to}&convert_to_usd=true`;
     const r = await fetch(u, { headers: { api_key: key, accept: 'application/json' } });
     if (!r.ok) { const e = new Error('cz ' + r.status); e.status = r.status; throw e; }
-    return r.json();
+    const d = await r.json(); return Array.isArray(d) ? d : [];
   };
   let rows;
-  try { rows = await get(LQ_COINS); }
-  catch (e) { if (e.status === 401 || e.status === 403) return { error: 'bad_key' }; try { rows = await get(LQ_COINS.slice(0, 5)); } catch (e2) { return { error: 'unavailable' }; } }
-  if (!Array.isArray(rows)) return { error: 'unavailable' };
+  try { rows = await get(LQ_COINS.map(c => c + 'USDT_PERP.A')); }
+  catch (e) { if (e.status === 401 || e.status === 403) return { error: 'bad_key' }; try { rows = await get(LQ_COINS.slice(0, 5).map(c => c + 'USDT_PERP.A')); } catch (e2) { return { error: 'unavailable' }; } }
+  const extra = await Promise.all([get(LQ_USDC.map(c => c + 'USDC_PERP.A')).catch(() => []), get(LQ_USD.map(c => c + 'USD_PERP.A')).catch(() => [])]);
+  const dex = extra[0].length > 0;
+  rows = rows.concat(extra[0], extra[1]);
   const wins = { '1h': 1, '4h': 4, '12h': 12, '24h': 24 }, out = {};
   for (const k in wins) out[k] = { l: 0, s: 0 };
-  const coins = [];
+  const per = new Map();
   for (const row of rows) {
-    const c = String(row.symbol || '').replace(/USDT_PERP\.A$/, ''); let cl = 0, cs = 0;
+    const c = String(row.symbol || '').replace(/(USDT|USDC|USD)_PERP\.A$/, ''); const acc = per.get(c) || { c, l: 0, s: 0 };
     for (const h of row.history || []) {
       const l = +h.l || 0, s = +h.s || 0;
       for (const k in wins) if (h.t > to - wins[k] * 3600 - 300) { out[k].l += l; out[k].s += s; }
-      if (h.t > to - 24 * 3600 - 300) { cl += l; cs += s; }
+      if (h.t > to - 24 * 3600 - 300) { acc.l += l; acc.s += s; }
     }
-    coins.push({ c, l: Math.round(cl), s: Math.round(cs) });
+    per.set(c, acc);
   }
-  coins.sort((a, b) => (b.l + b.s) - (a.l + a.s));
-  return { ts: to, src: 'coinalyze', n: coins.length, win: out, coins: coins.slice(0, 6) };
+  for (const k in out) { out[k].l = Math.round(out[k].l); out[k].s = Math.round(out[k].s); }
+  const coins = [...per.values()].map(x => ({ c: x.c, l: Math.round(x.l), s: Math.round(x.s) })).sort((a, b) => (b.l + b.s) - (a.l + a.s));
+  return { ts: to, src: 'coinalyze', n: per.size, dex, win: out, coins: coins.slice(0, 6) };
 }
 
 /* ---------- Fear & Greed (CoinMarketCap), кеш 15 хв на краю ---------- */
