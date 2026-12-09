@@ -55,12 +55,12 @@ const SPEC=[
  ['grp_trend'],['ema','ind_ema',[['p','p_periods','text']]],['ma','ind_ma',[['p','p_period']]],['st','ind_st',[['p','p_atr'],['m','p_mult']]],['ichi','ind_ichi',[]],
  ['grp_volat'],['bb','ind_bb',[['p','p_period'],['m','p_sigma']]],['kc','ind_kc',[['p','p_period'],['m','p_atrx']]],
  ['grp_volume'],['vol','ind_vol',[]],['vwap','ind_vwap',[]],['vp','ind_vp',[['n','p_rows']]],
- ['grp_liq'],['fvg','ind_fvg',[]],['liq','ind_liq',[['l','p_lev','text']]],['rliq','ind_rliq',[]],['walls','ind_walls',[['s','book_step','sel']]],
+ ['grp_liq'],['cmp','ind_cmp',[]],['fvg','ind_fvg',[]],['liq','ind_liq',[['l','p_lev','text']]],['rliq','ind_rliq',[]],['walls','ind_walls',[['s','book_step','sel']]],
  ['grp_chain'],['hr','ind_hr',[]]];
 const DEF={theme:'light',layout:1,tool:'cursor',side:true,sideTab:'ind',magnet:false,fav:[],active:0,
  tfFav:['5m','15m','1h','4h','1D'],tfCustom:[],
  cells:[{sym:'BTCUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'ETHUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'EURUSDT',mkt:'spot',src:'all',tf:'4h',osc:'none'},{sym:'SOLUSDT',mkt:'futures',src:'all',tf:'15m',osc:'none'},{sym:'XRPUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'BNBUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'DOGEUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'ADAUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'TONUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'LTCUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'AVAXUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'LINKUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'TRXUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'DOTUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'SUIUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'PEPEUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'}],
- ind:{ema:{on:true,p:'21,50'},ma:{on:true,p:200},st:{on:false,p:10,m:3},ichi:{on:false},bb:{on:false,p:20,m:2},kc:{on:false,p:20,m:2},vol:{on:false},vwap:{on:false},vp:{on:false,n:48},fvg:{on:false},liq:{on:false,l:'10,25,50,100'},rliq:{on:false},walls:{on:false,s:2},hr:{on:false}},bookLive:false,
+ ind:{ema:{on:true,p:'21,50'},ma:{on:true,p:200},st:{on:false,p:10,m:3},ichi:{on:false},bb:{on:false,p:20,m:2},kc:{on:false,p:20,m:2},vol:{on:false},vwap:{on:false},vp:{on:false,n:48},fvg:{on:false},liq:{on:false,l:'10,25,50,100'},rliq:{on:false},walls:{on:false,s:2},hr:{on:false},cmp:{on:false}},bookLive:false,
  watch:[{sym:'BTCUSDT',mkt:'spot'},{sym:'ETHUSDT',mkt:'spot'},{sym:'SOLUSDT',mkt:'spot'},{sym:'XRPUSDT',mkt:'spot'},{sym:'BNBUSDT',mkt:'spot'},{sym:'DOGEUSDT',mkt:'spot'}],
  draw:{},alerts:[],drawStay:false,drawLock:false,drawHide:false,grp:{lines:'trend',shapes:'rect'},toolSt:{},tpl:null,dtb:null,tz:'local'};
 let S=null;try{S=JSON.parse(localStorage.getItem('myterm1'))}catch(e){}
@@ -68,6 +68,7 @@ S=Object.assign(structuredClone(DEF),S||{});
 for(const k in DEF.ind)S.ind[k]=Object.assign({},DEF.ind[k],(S.ind||{})[k]);
 if(![1,2,4,8,16].includes(S.layout))S.layout=1;
 // одноразово (v2): у всіх, хто вже заходив, лишаємо увімкненими тільки MA та EMA; параметри зберігаються
+if(S.bookCmp!=null){S.ind.cmp={on:!!S.bookCmp};delete S.bookCmp}
 if(S.indV!==2){for(const k in S.ind)if(S.ind[k]&&typeof S.ind[k]==='object')S.ind[k].on=k==='ema'||k==='ma';S.bookLive=false;S.indV=2;try{localStorage.setItem('myterm1',JSON.stringify(S))}catch(e){}}
 S.cells=DEF.cells.map((d,i)=>Object.assign({},d,(S.cells||[])[i]||{}));
 const SRCS=['all','binance','bybit','okx','dex'],SRCN={binance:'Binance',bybit:'Bybit',okx:'OKX',dex:'DEX'};
@@ -556,7 +557,7 @@ class Cell{
    for(const wl of BOOK.walls){const y=Y(wl.p);if(y==null)continue;const col=wl.side==='bid'?UP:DN;g.strokeStyle=col;g.globalAlpha=.75;g.lineWidth=Math.min(4,1+wl.usd/2e6);g.setLineDash([2,3]);g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke();g.setLineDash([]);g.globalAlpha=1;
     const txt=`${usdS(wl.usd)} ${t('wall_lbl')}`,tw=g.measureText(txt).width+8;g.fillStyle=col;g.fillRect(4,y-8,tw,16);g.fillStyle='#fff';g.fillText(txt,8,y+4)}}}
   /* Spot vs Futures: топ-10 рівнів на продаж і на купівлю з обох ринків, смуги від правого краю (spot + futures) */
-  if(this.idx===S.active&&BOOK&&S.bookCmp){const cm=BOOK.cmp,dd=cm&&cm.d;if(dd&&cm.sym===this.cfg.sym&&this.cfg.mkt!=='index'){g.save();g.font=FONT;
+  if(this.idx===S.active&&BOOK&&S.ind.cmp.on){const cm=BOOK.cmp,dd=cm&&cm.d;if(dd&&cm.sym===this.cfg.sym&&this.cfg.mkt!=='index'){g.save();g.font=FONT;
    const CF='#3b82f6',mx=Math.max(...dd.levels.map(l=>l.spot+l.fut),1),L=Math.min(260,W*.32);
    const used=[];for(const l of dd.levels.slice().sort((a,b)=>(b.spot+b.fut)-(a.spot+a.fut))){const y=Y(l.p);if(y==null||y<0||y>H)continue;const ls=l.spot/mx*L,lf=l.fut/mx*L,x0=W-ls-lf-2;
     g.globalAlpha=.8;g.fillStyle=l.side==='bid'?UP:DN;g.fillRect(x0,y-4,ls,8);g.fillStyle=CF;g.fillRect(x0+ls,y-4,lf,8);g.globalAlpha=1;
@@ -767,11 +768,10 @@ function renderInd(){
  $('#ind').innerHTML=SPEC.map(s=>s.length===1?`<h3>${esc(t(s[0]))}</h3>`:`<div class="row"><label><input type="checkbox" data-k="${s[0]}" ${S.ind[s[0]].on?'checked':''}>${esc(t(s[1]))}</label>${s[2].map(([f,lab,ty])=>ty==='sel'?`<select data-k="${s[0]}" data-f="${f}" title="${esc(t(lab))}" aria-label="${esc(t(s[1])+': '+t(lab))}">${stepOpts()}</select>`:`<input type="${ty||'number'}" data-k="${s[0]}" data-f="${f}" title="${esc(t(lab))}" aria-label="${esc(t(s[1])+': '+t(lab))}">`).join('')}</div>`).join('');
  $$('#ind input,#ind select').forEach(inp=>{const k=inp.dataset.k,f=inp.dataset.f;if(f)inp.value=S.ind[k][f];
   inp.addEventListener('change',()=>{if(k==='walls'&&f){S.ind.walls.s=+inp.value;save();BOOK&&BOOK.setStep(+inp.value);return}
-   if(f)S.ind[k][f]=inp.type==='number'?+inp.value:inp.value;else S.ind[k].on=inp.checked;save();if(k==='walls'){updWalls();return}cells.forEach(c=>c.compute())})})}
+   if(f)S.ind[k][f]=inp.type==='number'?+inp.value:inp.value;else S.ind[k].on=inp.checked;save();if(k==='walls'){updWalls();return}if(k==='cmp'){BOOK&&BOOK.setCompare(S.ind.cmp.on);const c=cells[S.active];c&&c.draw();track('spot_futures_compare',{on:S.ind.cmp.on});return}cells.forEach(c=>c.compute())})})}
 const stepOpts=()=>(BOOK?BOOK.stepLabels():['×1','×5','×10','×50','×100']).map((l,i)=>`<option value="${i}">${esc(l)}</option>`).join('');
-function updBookMk(){const tg=BOOK&&BOOK.target,m=tg?tg.mkt:'spot';$$('#bookMk button').forEach(b=>{b.classList.toggle('on',b.dataset.m===m);b.setAttribute('aria-pressed',b.dataset.m===m)});$('#bookMk').hidden=!!(tg&&(tg.idx||tg.src==='dex'));const cb=$('#cmpBtn');cb.setAttribute('aria-pressed',!!S.bookCmp);cb.hidden=!!(tg&&(tg.idx||tg.src==='dex'))}
+function updBookMk(){const tg=BOOK&&BOOK.target,m=tg?tg.mkt:'spot';$$('#bookMk button').forEach(b=>{b.classList.toggle('on',b.dataset.m===m);b.setAttribute('aria-pressed',b.dataset.m===m)});$('#bookMk').hidden=!!(tg&&(tg.idx||tg.src==='dex'));}
 $('#bookMk').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;const c=cells[S.active],m=b.dataset.m;S.bookMkt=c&&c.cfg.mkt===m?null:m;save();BOOK&&BOOK.setMkt(S.bookMkt);updBookMk();track('order_book_market',{market_type:m})};
-$('#cmpBtn').onclick=()=>{S.bookCmp=!S.bookCmp;save();BOOK&&BOOK.setCompare(S.bookCmp);updBookMk();const c=cells[S.active];c&&c.draw();track('spot_futures_compare',{on:S.bookCmp})};
 function updBookLive(){const b=$('#wallsTgl'),on=S.bookLive!==false;$('#bookPaused').hidden=on;$('#bookBody').classList.toggle('paused',!on);b.setAttribute('aria-checked',on);b.title=t(on?'book_live_on':'book_live_off');BOOK&&BOOK.setPaused(!on)}
 function updWalls(){const cb=$('#ind input[data-k=walls]:not([data-f])');if(cb)cb.checked=!!S.ind.walls.on;const c=cells[S.active];c&&c.draw()}
 function syncStepSel(){const sel=$('#ind select[data-k=walls]');if(sel){sel.innerHTML=stepOpts();sel.value=S.ind.walls.s}}
@@ -1026,7 +1026,7 @@ $('#side').classList.toggle('hide',!S.side);$('#app').classList.toggle('noside',
 setLang(DET.lang,'init');
 if(DET.src==='auto')autoEvent(DET.lang);
 if(!consent())showCookie(true);else runGeo();
-if(LC&&TFM&&SRC){BOOK&&BOOK.init({t,track,step:S.ind.walls.s,onStep:()=>{S.ind.walls.s=BOOK.step;save();syncStepSel()},onWalls:()=>{const c=cells[S.active];c&&c.draw()},onLiq:sym=>{if(!S.ind.rliq.on)return;cells.forEach(c=>{if(c.cfg.sym===sym&&!c.lq){c.lq=setTimeout(()=>{c.lq=0;c.draw()},500)}})}});BOOK&&(BOOK.setMkt(S.bookMkt||null),BOOK.setVisible(S.sideTab==='book'),S.bookCmp&&setTimeout(()=>BOOK.setCompare(true),800));
+if(LC&&TFM&&SRC){BOOK&&BOOK.init({t,track,step:S.ind.walls.s,onStep:()=>{S.ind.walls.s=BOOK.step;save();syncStepSel()},onWalls:()=>{const c=cells[S.active];c&&c.draw()},onLiq:sym=>{if(!S.ind.rliq.on)return;cells.forEach(c=>{if(c.cfg.sym===sym&&!c.lq){c.lq=setTimeout(()=>{c.lq=0;c.draw()},500)}})}});BOOK&&(BOOK.setMkt(S.bookMkt||null),BOOK.setVisible(S.sideTab==='book'),S.ind.cmp.on&&setTimeout(()=>BOOK.setCompare(true),800));
  layout();setTool(S.tool==='measure'?'cursor':S.tool);setMagnet(!!S.magnet)}
 else $('#grid').textContent=t('lib_fail');
 /* ---------- годинник і часовий пояс (як на TradingView) ---------- */
