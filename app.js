@@ -1118,10 +1118,10 @@ function renderLiqStats(){const el=$('#liqStats');if(!el)return;const d=LQS.d,U=
  el.hidden=false;const bar=(l,s)=>{const tt=l+s||1;return `<div class="lb"><i style="width:${(l/tt*100).toFixed(1)}%"></i><i style="flex:1"></i></div>`};
  const card=k=>{const w=d.win[k];return `<div class="lc"><div class="h"><span>${k} ${esc(t('lqs_rekt'))}</span><b>${lqU(w.l+w.s)}</b></div><div class="r"><span>Long</span><span class="gl">${lqU(w.l)}</span></div><div class="r"><span>Short</span><span class="rs">${lqU(w.s)}</span></div>${bar(w.l,w.s)}</div>`};
  const w=d.win['24h'],tt=w.l+w.s||1,lp=w.l/tt*100;
- el.innerHTML=`<h3>${esc(t('lqs_h'))}<small>${esc(t('lqs_scope',{n:d.n}))}</small></h3><div class="lg4">${['1h','4h','12h','24h'].map(card).join('')}</div>
+ el.innerHTML=`<h3>${esc(t('lqs_h'))}<small>${esc(d.src==='coinglass'?t('lqs_scope_all'):t('lqs_scope',{n:d.n}))}</small></h3><div class="lg4">${['1h','4h','12h','24h'].map(card).join('')}</div>
   <div class="bd"><div class="h"><span><span class="gl">● Long</span> <b class="gl">${lp.toFixed(1)}%</b></span><span><span class="rs">● Short</span> <b class="rs">${(100-lp).toFixed(1)}%</b></span></div>${bar(w.l,w.s).replace('class="lb"','class="lb"')}
   <div class="tc">${d.coins.map(c=>`<span>${esc(c.c)} <b>${lqU(c.l+c.s)}</b></span>`).join('')}</div></div>
-  <p class="src">${esc(t('lqs_src'))}</p>`}
+  ${d.ex?`<div class="tc"><span>${esc(t('lqs_exshare'))}: ${esc(d.ex.n)} <b>${d.ex.p}%</b></span></div>`:''}<p class="src">${esc(t(d.src==='coinglass'?'lqs_src_cg':'lqs_src'))}</p>`}
 setInterval(()=>{if(S.sideTab==='liq'&&!document.hidden)loadLiqStats()},30000);
 if(S.sideTab==='liq')setTimeout(()=>loadLiqStats(),500);
 TK.app={openSym:(sym,mkt)=>{const c=cells[S.active];if(!c)return;c.cfg.sym=sym;c.cfg.mkt=mktOf(mkt||'spot');if(c.cfg.src==='dex')c.cfg.src='all';c.cfg.dex=null;save();c.load();try{renderWatch()}catch(e){}},redraw:()=>{cells.forEach(c=>c.draw());try{renderAlerts()}catch(e){}},get S(){return S},save,toast,t,applyLang,get LANG(){return LANG},dlgOpen,track,setLang:l=>setLang(l,'user'),consent,grant,deny,showCookie};

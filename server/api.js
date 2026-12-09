@@ -344,38 +344,62 @@ async function deepBook(ctx, base) {
 
 /* ---------- сумарні ліквідації (Coinalyze, агреговано по біржах), кеш 5 хв ---------- */
 const LQ_COINS = ['BTC', 'ETH', 'SOL', 'XRP', 'DOGE', 'BNB', 'ADA', 'SUI', 'LINK', 'AVAX', 'LTC', 'TRX', 'DOT', 'BCH', 'NEAR', 'WIF', 'APT', 'ARB', 'OP', 'HYPE'];
+/* Сумарні ліквідації. Якщо є COINGLASS_API_KEY — беремо CoinGlass (усі монети, усі біржі, ті самі цифри, що на coinglass.com);
+   інакше — Coinalyze (топ-20 монет, менше бірж). Вікна 1h/4h/12h/24h — ковзні (останні 60 хв тощо), а не календарні години. */
 async function liqStats(ctx) {
-  const key = ctx.env.COINALYZE_API_KEY;
-  if (!key) return json({ error: 'not_configured' }, 503, { 'Cache-Control': 'no-store' });
-  const cache = caches.default, ck = new Request('https://cache.tckr.internal/liqstats/v1');
+  const cache = caches.default, ck = new Request('https://cache.tckr.internal/liqstats/v3');
   const hit = await cache.match(ck); if (hit) return hit;
-  const to = Math.floor(Date.now() / 1000), from = to - 25 * 3600;
+  let res = null;
+  if (ctx.env.COINGLASS_API_KEY) { try { res = await liqCoinglass(ctx.env.COINGLASS_API_KEY); } catch (e) { res = null; } }
+  if (!res) {
+    if (!ctx.env.COINALYZE_API_KEY) return json({ error: 'not_configured' }, 503, { 'Cache-Control': 'no-store' });
+    res = await liqCoinalyze(ctx.env.COINALYZE_API_KEY);
+    if (res.error) return json(res, 502, { 'Cache-Control': 'no-store' });
+  }
+  const out = json(res, 200, { 'Cache-Control': 'public, max-age=60' });
+  ctx.wait(cache.put(ck, new Response(out.clone().body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=' + (res.src === 'coinglass' ? 120 : 300) } })));
+  return out;
+}
+async function liqCoinglass(key) {
+  const H = { 'CG-API-KEY': key, accept: 'application/json' };
+  const get = async q => { const r = await fetch('https://open-api-v4.coinglass.com/api/futures/liquidation/exchange-list?' + q, { headers: H }); const d = await r.json(); if (String(d.code) !== '0' || !Array.isArray(d.data)) throw new Error('cg ' + (d.msg || r.status)); return d.data; };
+  const win = {}, ranges = ['1h', '4h', '12h', '24h'];
+  const all = await Promise.all(ranges.map(r => get('range=' + r)));
+  let ex24 = null;
+  ranges.forEach((r, i) => { const rows = all[i], tot = rows.find(x => String(x.exchange).toLowerCase() === 'all') || rows[0];
+    win[r] = { l: Math.round(+tot.longLiquidation_usd || 0), s: Math.round(+tot.shortLiquidation_usd || 0) };
+    if (r === '24h') { const ex = rows.filter(x => String(x.exchange).toLowerCase() !== 'all').sort((a, b) => (+b.liquidation_usd || 0) - (+a.liquidation_usd || 0))[0]; if (ex && +tot.liquidation_usd > 0) ex24 = { n: ex.exchange, p: Math.round(+ex.liquidation_usd / +tot.liquidation_usd * 1000) / 10 }; } });
+  const top = ['BTC', 'ETH', 'SOL', 'XRP', 'DOGE', 'HYPE'];
+  const coins = (await Promise.all(top.map(c => get('range=24h&symbol=' + c).then(rows => { const t = rows.find(x => String(x.exchange).toLowerCase() === 'all') || rows[0]; return { c, l: Math.round(+t.longLiquidation_usd || 0), s: Math.round(+t.shortLiquidation_usd || 0) }; }).catch(() => null)))).filter(Boolean);
+  coins.sort((a, b) => (b.l + b.s) - (a.l + a.s));
+  return { ts: Math.floor(Date.now() / 1000), src: 'coinglass', n: 0, win, coins, ex: ex24 };
+}
+async function liqCoinalyze(key) {
+  const to = Math.floor(Date.now() / 1000), from = to - 24 * 3600 - 600;
   const get = async coins => {
-    const u = `https://api.coinalyze.net/v1/liquidation-history?symbols=${coins.map(c => c + 'USDT_PERP.A').join(',')}&interval=1hour&from=${from}&to=${to}&convert_to_usd=true`;
+    const u = `https://api.coinalyze.net/v1/liquidation-history?symbols=${coins.map(c => c + 'USDT_PERP.A').join(',')}&interval=5min&from=${from}&to=${to}&convert_to_usd=true`;
     const r = await fetch(u, { headers: { api_key: key, accept: 'application/json' } });
     if (!r.ok) { const e = new Error('cz ' + r.status); e.status = r.status; throw e; }
     return r.json();
   };
   let rows;
   try { rows = await get(LQ_COINS); }
-  catch (e) { if (e.status === 401 || e.status === 403) return json({ error: 'bad_key' }, 502, { 'Cache-Control': 'no-store' }); try { rows = await get(LQ_COINS.slice(0, 5)); } catch (e2) { return json({ error: 'unavailable' }, 502, { 'Cache-Control': 'no-store' }); } }
-  if (!Array.isArray(rows)) return json({ error: 'unavailable' }, 502, { 'Cache-Control': 'no-store' });
-  const hour0 = Math.floor(to / 3600) * 3600, wins = { '1h': 1, '4h': 4, '12h': 12, '24h': 24 }, out = {};
+  catch (e) { if (e.status === 401 || e.status === 403) return { error: 'bad_key' }; try { rows = await get(LQ_COINS.slice(0, 5)); } catch (e2) { return { error: 'unavailable' }; } }
+  if (!Array.isArray(rows)) return { error: 'unavailable' };
+  const wins = { '1h': 1, '4h': 4, '12h': 12, '24h': 24 }, out = {};
   for (const k in wins) out[k] = { l: 0, s: 0 };
   const coins = [];
   for (const row of rows) {
     const c = String(row.symbol || '').replace(/USDT_PERP\.A$/, ''); let cl = 0, cs = 0;
     for (const h of row.history || []) {
       const l = +h.l || 0, s = +h.s || 0;
-      for (const k in wins) if (h.t >= hour0 - (wins[k] - 1) * 3600) { out[k].l += l; out[k].s += s; }
-      if (h.t >= hour0 - 23 * 3600) { cl += l; cs += s; }
+      for (const k in wins) if (h.t > to - wins[k] * 3600 - 300) { out[k].l += l; out[k].s += s; }
+      if (h.t > to - 24 * 3600 - 300) { cl += l; cs += s; }
     }
     coins.push({ c, l: Math.round(cl), s: Math.round(cs) });
   }
   coins.sort((a, b) => (b.l + b.s) - (a.l + a.s));
-  const res = json({ ts: to, src: 'coinalyze', n: coins.length, win: out, coins: coins.slice(0, 6) }, 200, { 'Cache-Control': 'public, max-age=120' });
-  ctx.wait(cache.put(ck, new Response(res.clone().body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300' } })));
-  return res;
+  return { ts: to, src: 'coinalyze', n: coins.length, win: out, coins: coins.slice(0, 6) };
 }
 
 /* ---------- Fear & Greed (CoinMarketCap), кеш 15 хв на краю ---------- */
