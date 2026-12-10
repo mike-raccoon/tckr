@@ -56,11 +56,12 @@ const SPEC=[
  ['grp_volat'],['bb','ind_bb',[['p','p_period'],['m','p_sigma']]],['kc','ind_kc',[['p','p_period'],['m','p_atrx']]],
  ['grp_volume'],['vol','ind_vol',[]],['vwap','ind_vwap',[]],['vp','ind_vp',[['n','p_rows']]],
  ['grp_liq'],['cmp','ind_cmp',[]],['fvg','ind_fvg',[]],['liq','ind_liq',[['l','p_lev','text']]],['rliq','ind_rliq',[]],['walls','ind_walls',[['s','book_step','sel']]],
+ ['grp_deriv'],['fr','ind_fr',[]],
  ['grp_chain'],['hr','ind_hr',[]]];
 const DEF={theme:'light',layout:1,tool:'cursor',side:true,sideTab:'ind',magnet:false,fav:[],active:0,
  tfFav:['5m','15m','1h','4h','1D'],tfCustom:[],
  cells:[{sym:'BTCUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'ETHUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'EURUSDT',mkt:'spot',src:'all',tf:'4h',osc:'none'},{sym:'SOLUSDT',mkt:'futures',src:'all',tf:'15m',osc:'none'},{sym:'XRPUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'BNBUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'DOGEUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'ADAUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'TONUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'LTCUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'AVAXUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'LINKUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'TRXUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'DOTUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'SUIUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'},{sym:'PEPEUSDT',mkt:'spot',src:'all',tf:'1h',osc:'none'}],
- ind:{ema:{on:true,p:'21,50'},ma:{on:true,p:200},st:{on:false,p:10,m:3},ichi:{on:false},bb:{on:false,p:20,m:2},kc:{on:false,p:20,m:2},vol:{on:false},vwap:{on:false},vp:{on:false,n:48},fvg:{on:false},liq:{on:false,l:'10,25,50,100'},rliq:{on:false},walls:{on:false,s:2},hr:{on:false},cmp:{on:false}},bookLive:false,
+ ind:{ema:{on:true,p:'21,50'},ma:{on:true,p:200},st:{on:false,p:10,m:3},ichi:{on:false},bb:{on:false,p:20,m:2},kc:{on:false,p:20,m:2},vol:{on:false},vwap:{on:false},vp:{on:false,n:48},fvg:{on:false},liq:{on:false,l:'10,25,50,100'},rliq:{on:false},walls:{on:false,s:2},hr:{on:false},cmp:{on:false},fr:{on:false}},bookLive:false,
  watch:[{sym:'BTCUSDT',mkt:'spot'},{sym:'ETHUSDT',mkt:'spot'},{sym:'SOLUSDT',mkt:'spot'},{sym:'XRPUSDT',mkt:'spot'},{sym:'BNBUSDT',mkt:'spot'},{sym:'DOGEUSDT',mkt:'spot'}],
  draw:{},alerts:[],drawStay:false,drawLock:false,drawHide:false,grp:{lines:'trend',shapes:'rect'},toolSt:{},tpl:null,dtb:null,tz:'local'};
 let S=null;try{S=JSON.parse(localStorage.getItem('myterm1'))}catch(e){}
@@ -166,7 +167,7 @@ class Cell{
    `<select class="osc"></select>`;
   el.innerHTML=`<div class="info"></div>`+
    `<div class="main"><canvas class="ov"></canvas><div class="tl"><button class="cap" type="button"></button><span class="leg"></span></div><button class="rt" type="button" hidden>→</button><div class="cdn" aria-hidden="true"></div><button class="addH" type="button" hidden><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 1v8M1 5h8"/></svg></button><div class="msg"></div>`+
-   `<div class="scl seg"><button type="button" data-sc="a">A</button><button type="button" data-sc="l">L</button></div></div><div class="split" role="separator" aria-orientation="horizontal"></div><div class="sub"></div><div class="sub2"><span class="hleg"></span></div>`;
+   `<div class="scl seg"><button type="button" data-sc="a">A</button><button type="button" data-sc="l">L</button></div></div><div class="split" role="separator" aria-orientation="horizontal"></div><div class="subF"><span class="fleg"></span></div><div class="sub"></div><div class="sub2"><span class="hleg"></span></div>`;
   const q=s=>hd.querySelector(s)||el.querySelector(s);this.capEl=q('.cap');
   el.querySelector('.addH').addEventListener('click',e=>{e.stopPropagation();this.addH()});el.querySelector('.addH').addEventListener('mouseleave',()=>{this.plT=setTimeout(()=>{if(!this.hover)this.addEl.hidden=true},200)});
   this.main=q('.main');this.addEl=q('.addH');this.cdEl=q('.cdn');this.cv=q('.ov');this.subEl=q('.sub');this.leg=el.querySelector('.tl .leg');this.msgEl=q('.msg');this.rtBtn=q('.rt');this.symBtn=q('.symb');this.oscSel=q('.osc');this.infoEl=q('.info');this.tfsEl=q('.tfs');
@@ -194,25 +195,27 @@ class Cell{
   this.cs=this.ch.addCandlestickSeries({upColor:UP,downColor:DN,borderVisible:false,wickUpColor:UP,wickDownColor:DN,lastValueVisible:false});
   this.vs=this.ch.addHistogramSeries({priceScaleId:'vol',priceFormat:{type:'volume'},lastValueVisible:false,priceLineVisible:false});
   this.ch.priceScale('vol').applyOptions({scaleMargins:{top:.84,bottom:0}});
-  this.sc=LC.createChart(this.subEl,base());this.hrEl=q('.sub2');this.hc=LC.createChart(this.hrEl,base());this.hc.applyOptions({rightPriceScale:{scaleMargins:{top:.18,bottom:.32}}});
+  this.sc=LC.createChart(this.subEl,base());this.hrEl=q('.sub2');this.hc=LC.createChart(this.hrEl,base());this.frEl=q('.subF');this.fc=LC.createChart(this.frEl,base());this.fc.applyOptions({rightPriceScale:{scaleMargins:{top:.2,bottom:.08}}});this.hc.applyOptions({rightPriceScale:{scaleMargins:{top:.18,bottom:.32}}});
   /* порожні точки в майбутньому: шкала часу підписана й праворуч від останньої свічки, як на TradingView */
-  {const po={visible:false,lastValueVisible:false,priceLineVisible:false,crosshairMarkerVisible:false};this.padM=this.ch.addLineSeries(po);this.padS=this.sc.addLineSeries(po);this.padH=this.hc.addLineSeries(po)}
-  this.applyTz=()=>{const fmt=x=>fmtCross(x,this.tsec),tick=(x,type)=>fmtTick(x,type,this.tsec);this.ch.applyOptions({localization:{timeFormatter:fmt},timeScale:{tickMarkFormatter:tick}});this.sc.applyOptions({localization:{timeFormatter:fmt},timeScale:{tickMarkFormatter:tick}});this.hc.applyOptions({localization:{timeFormatter:fmt},timeScale:{tickMarkFormatter:tick}})};this.applyTz();
+  {const po={visible:false,lastValueVisible:false,priceLineVisible:false,crosshairMarkerVisible:false};this.padM=this.ch.addLineSeries(po);this.padS=this.sc.addLineSeries(po);this.padH=this.hc.addLineSeries(po);this.padF=this.fc.addLineSeries({...po,priceFormat:{type:'custom',formatter:v=>(v>0?'+':'')+v.toFixed(4)+'%',minMove:.0001}})}
+  this.applyTz=()=>{const fmt=x=>fmtCross(x,this.tsec),tick=(x,type)=>fmtTick(x,type,this.tsec);this.ch.applyOptions({localization:{timeFormatter:fmt},timeScale:{tickMarkFormatter:tick}});this.sc.applyOptions({localization:{timeFormatter:fmt},timeScale:{tickMarkFormatter:tick}});this.hc.applyOptions({localization:{timeFormatter:fmt},timeScale:{tickMarkFormatter:tick}});this.fc.applyOptions({localization:{timeFormatter:fmt},timeScale:{tickMarkFormatter:tick}})};this.applyTz();
   /* синхронний курсор: графік ціни ↔ нижня панель */
   /* вертикальна лінія курсора одна на всі панелі: графік ціни, нижня панель і Hash Ribbons */
-  [[this.main,'main'],[this.subEl,'sub'],[this.hrEl,'hr']].forEach(([e,k])=>{e.addEventListener('pointerenter',()=>{this.over=k});e.addEventListener('pointerdown',()=>{this.over=k},true)});
+  [[this.main,'main'],[this.subEl,'sub'],[this.hrEl,'hr'],[this.frEl,'fr']].forEach(([e,k])=>{e.addEventListener('pointerenter',()=>{this.over=k});e.addEventListener('pointerdown',()=>{this.over=k},true)});
   /* горизонтальна лінія й мітка ціни — лише в панелі, де мишка/палець; в інших — тільки вертикаль */
   this.hz=(ch,on)=>{if(ch._hz===on)return;ch._hz=on;ch.applyOptions({crosshair:{horzLine:{visible:on,labelVisible:on}}})};
   this.xTo=(ch,ser,map,time)=>{this.hz(ch,false);try{const v=time!=null&&map&&ser?map.get(time):null;if(v!=null)ch.setCrosshairPosition(v,time,ser);else ch.clearCrosshairPosition()}catch(e){}};
   this.xHr=time=>{if(!this.hrOn||!this.hrs||!this.hrs.s30)return;this.xTo(this.hc,this.hrs.s30,this.hrMap,time)};
-  this.sc.subscribeCrosshairMove(p=>{if(this.xsync||this.over!=='sub')return;this.hz(this.sc,true);this.xsync=true;const tm=p.time&&p.point?p.time:null;this.xTo(this.ch,this.cs,this.cmap,tm);this.xHr(tm);this.xsync=false});
-  this.hc.subscribeCrosshairMove(p=>{if(this.xsync||this.over!=='hr')return;this.xsync=true;const tm=p.time&&p.point?p.time:null;this.hz(this.hc,true);this.xTo(this.ch,this.cs,this.cmap,tm);if(this.osc!=='none')this.xTo(this.sc,this.subSer,this.subMap,tm);this.xsync=false});
+  this.xFr=time=>{if(!this.frOn||!this.frs||!this.frs.h)return;this.xTo(this.fc,this.frs.h,this.frMap,time)};
+  this.fc.subscribeCrosshairMove(p=>{if(this.xsync||this.over!=='fr')return;this.xsync=true;const tm=p.time&&p.point?p.time:null;this.hz(this.fc,true);this.xTo(this.ch,this.cs,this.cmap,tm);if(this.osc!=='none')this.xTo(this.sc,this.subSer,this.subMap,tm);this.xHr(tm);this.xsync=false});
+  this.sc.subscribeCrosshairMove(p=>{if(this.xsync||this.over!=='sub')return;this.hz(this.sc,true);this.xsync=true;const tm=p.time&&p.point?p.time:null;this.xTo(this.ch,this.cs,this.cmap,tm);this.xHr(tm);this.xFr(tm);this.xsync=false});
+  this.hc.subscribeCrosshairMove(p=>{if(this.xsync||this.over!=='hr')return;this.xsync=true;const tm=p.time&&p.point?p.time:null;this.hz(this.hc,true);this.xTo(this.ch,this.cs,this.cmap,tm);if(this.osc!=='none')this.xTo(this.sc,this.subSer,this.subMap,tm);this.xFr(tm);this.xsync=false});
   let lock=false;
-  const ALL=[this.ch,this.sc,this.hc];ALL.forEach(a=>a.timeScale().subscribeVisibleLogicalRangeChange(r=>{if(lock||!r)return;if(a===this.hc&&!this.hrOn)return;lock=true;for(const b of ALL)if(b!==a&&(b!==this.hc||this.hrOn))try{b.timeScale().setVisibleLogicalRange(r)}catch(e){}lock=false}));
+  const ALL=[this.ch,this.sc,this.hc,this.fc],live=c=>c===this.hc?this.hrOn:c===this.fc?this.frOn:true;ALL.forEach(a=>a.timeScale().subscribeVisibleLogicalRangeChange(r=>{if(lock||!r)return;if(!live(a))return;lock=true;for(const b of ALL)if(b!==a&&live(b))try{b.timeScale().setVisibleLogicalRange(r)}catch(e){}lock=false}));
   this.ch.timeScale().subscribeVisibleLogicalRangeChange(()=>this.updRt());
   /* малюнки перемальовуються в тому ж кадрі, що й графік (після автоскейлу), тож не відстають при русі й масштабуванні */
   {let busy=false;const paint=()=>{if(busy)return;busy=true;try{this.draw()}catch(e){}busy=false};this.cs.attachPrimitive({paneViews:()=>[{zOrder:()=>'bottom',renderer:()=>({draw:paint})}]})}
-  this.ch.subscribeCrosshairMove(p=>{if(!this.xsync&&this.over==='main'){this.hz(this.ch,true);this.xsync=true;if(this.osc!=='none')this.xTo(this.sc,this.subSer,this.subMap,p.time||null);this.xHr(p.time||null);this.xsync=false}
+  this.ch.subscribeCrosshairMove(p=>{if(!this.xsync&&this.over==='main'){this.hz(this.ch,true);this.xsync=true;if(this.osc!=='none')this.xTo(this.sc,this.subSer,this.subMap,p.time||null);this.xHr(p.time||null);this.xFr(p.time||null);this.xsync=false}
    this.hover=p.point||null;if(p.point)HOV=this;this.plus(p.point);
    if(S.tool==='cursor'&&this.b.length){const pp=p.point,c=!pp?'':(this.handleAt(pp)>=0?'move':(this.hit(pp)||(this.badge&&Math.hypot(pp.x-this.badge.x,pp.y-this.badge.y)<13))?'pointer':'');if(c!==this.cur){this.cur=c;this.main.querySelectorAll('canvas').forEach(x=>x.style.cursor=c)}}
    this.legend(p.time?p.seriesData.get(this.cs):null);const lh=this.hover&&(this.liqHits||[]).some(z=>Math.hypot(z.x-this.hover.x,z.y-this.hover.y)<=z.r+3);if(this.pending||(S.magnet&&this.hover&&DR.TOOLS[S.tool])||lh||this.lh){this.lh=lh;this.draw()}});
@@ -259,7 +262,7 @@ class Cell{
  get key(){return dkey(this.cfg.sym,this.cfg.mkt)}
  get osc(){return this.compact?'none':this.cfg.osc}
  setCompact(on){if(on===!!this.compact)return;this.compact=on;this.el.classList.toggle('compact',on);
-  this.ch.applyOptions({layout:{fontSize:on?10:11},rightPriceScale:{minimumWidth:on?60:78}});this.sc.applyOptions({layout:{fontSize:on?10:11},rightPriceScale:{minimumWidth:on?60:78}});this.hc.applyOptions({layout:{fontSize:on?10:11},rightPriceScale:{minimumWidth:on?60:78}});
+  this.ch.applyOptions({layout:{fontSize:on?10:11},rightPriceScale:{minimumWidth:on?60:78}});this.sc.applyOptions({layout:{fontSize:on?10:11},rightPriceScale:{minimumWidth:on?60:78}});this.hc.applyOptions({layout:{fontSize:on?10:11},rightPriceScale:{minimumWidth:on?60:78}});this.fc.applyOptions({layout:{fontSize:on?10:11},rightPriceScale:{minimumWidth:on?60:78}});
   this.resetSub();if(this.b.length){this.compute();this.fit()}this.updRt();this.draw()}
  get src(){const c=this.cfg;if(c.mkt==='index')return 'all';if(c.src==='dex'&&(c.mkt!=='spot'||!SRC.isUsd(c.sym)))return 'all';return SRCS.includes(c.src)?c.src:'all'}
  get dexOn(){const c=this.cfg;return this.src!=='dex'&&c.dx!==false&&c.mkt==='spot'&&SRC.isUsd(c.sym)}
@@ -293,7 +296,7 @@ class Cell{
   this.$q('.scl [data-sc=a]').title=t('scale_auto');this.$q('.scl [data-sc=l]').title=t('scale_log');this.uiScale();
   this.el.title=this.idx===S.active&&cells.length>1?t('active_t'):'';
   this.capEl.innerHTML=`${esc(dex?dex.base:c.sym)}${c.mkt==='futures'?' <span>PERP</span>':''} <span>· ${esc(c.tf)}</span>`;this.capEl.title=S.layout>=8?t('cap_title'):t('active_t');
-  const o=look();this.ch.applyOptions({localization:o.localization});this.sc.applyOptions({localization:o.localization});this.hc.applyOptions({localization:o.localization});
+  const o=look();this.ch.applyOptions({localization:o.localization});this.sc.applyOptions({localization:o.localization});this.hc.applyOptions({localization:o.localization});this.fc.applyOptions({localization:o.localization});
   if(this.msgEl.dataset.k)this.msg(this.msgEl.dataset.k,JSON.parse(this.msgEl.dataset.v||'null'));this.renderInfo();this.legend(null);this.draw();if(this.idx===S.active)mSync()}
  renderTfs(){const cur=this.cfg.tf,list=[...new Set([...S.tfFav,cur])].sort((a,b)=>TFM.sec(a)-TFM.sec(b));
   this.tfsEl.innerHTML=list.map(x=>`<button type="button" data-tf="${esc(x)}" class="${x===cur?'on':''}">${esc(x)}</button>`).join('')}
@@ -353,9 +356,9 @@ class Cell{
   const k=px+'|'+cd;if(e._k!==k){e._k=k;e.innerHTML=`<b>${esc(px)}</b>`+(cd?`<i>${cd}</i>`:'')}
   const W=this.ch.priceScale('right').width(),top=Math.max(0,Math.min(H-(cd?34:18),Math.round(y-9)));
   e.hidden=false;e.style.width=(W-2)+'px';e.style.top=top+'px';e.style.background=L.c>=L.o?UP:DN}
- padFuture(){const b=this.b;if(!b||!b.length){this.padK=null;this.padM.setData([]);this.padS.setData([]);this.padH.setData([]);return}const last=b[b.length-1].t,s=this.tsec||3600,tf=String(this.cfg.tf),key=last+'|'+s+'|'+tf;if(this.padK===key)return;this.padK=key;
+ padFuture(){const b=this.b;if(!b||!b.length){this.padK=null;this.padM.setData([]);this.padS.setData([]);this.padH.setData([]);this.padF.setData([]);return}const last=b[b.length-1].t,s=this.tsec||3600,tf=String(this.cfg.tf),key=last+'|'+s+'|'+tf;if(this.padK===key)return;this.padK=key;
   const out=[];if(/M$/.test(tf)){const d=new Date(last*1000),k=parseInt(tf)||1;for(let i=1;i<=60;i++)out.push({time:Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+i*k,1)/1000})}else for(let i=1;i<=500;i++)out.push({time:last+i*s});
-  try{this.padM.setData(out);this.padS.setData(out);this.padH.setData(out)}catch(e){}}
+  try{this.padM.setData(out);this.padS.setData(out);this.padH.setData(out);this.padF.setData(out)}catch(e){}}
  apply(x){const b=this.b,last=b[b.length-1];if(!last||x.t<last.t)return;const prev=last.c;if(x.t===last.t)b[b.length-1]=x;else{b.push(x);this.padFuture()}
   this.cs.update({time:x.t,open:x.o,high:x.h,low:x.l,close:x.c});this.vs.update(this.vb(x));checkAlerts(this,prev,x.c);
   if(!this.pend)this.pend=setTimeout(()=>{this.pend=0;this.compute()},900)}
@@ -379,12 +382,14 @@ class Cell{
   if(inf.dex&&ref){const d=inf.dex,sp=(d.price-ref)/ref*100;p.push(`DEX <b>${pxS(d.price)}</b> (${esc(t('info_pools',{n:d.n}))})`,`${esc(t('info_spread'))} <b class="${sp>=0?'up':'dn'}">${sp>=0?'+':''}${sp.toFixed(2)}%</b>`,`DEX ${esc(t('info_vol24'))} ${usdS(d.vol)}`,`CEX+DEX ${usdS(cexV+d.vol)}`)}
   el.innerHTML=p.join('<span class="sep">·</span>');el.hidden=!p.length}
  stop(){this.pollT=0;this.wsFail=0;clearTimeout(this.retry);clearTimeout(this.pend);this.pend=0;(this.timers||[]).forEach(clearInterval);this.timers=[];if(this.sock){const s=this.sock;this.sock=null;try{s.close()}catch(e){}}}
- retheme(){const o=look();this.ch.applyOptions(o);this.sc.applyOptions(o);this.hc.applyOptions(o);this.hc.applyOptions({rightPriceScale:{scaleMargins:{top:.18,bottom:.32}}});this.resetHr();for(const k in this.lines)this.ch.removeSeries(this.lines[k]);this.lines={};this.resetSub();this.compute();this.draw()}
- destroy(){this.stop();this.tok={};this.ro.disconnect();this.ch.remove();this.sc.remove();this.hc.remove();this.el.remove();this.chEl.remove();if(HOV===this)HOV=null}
+ retheme(){const o=look();this.ch.applyOptions(o);this.sc.applyOptions(o);this.hc.applyOptions(o);this.hc.applyOptions({rightPriceScale:{scaleMargins:{top:.18,bottom:.32}}});this.resetHr();this.fc.applyOptions(o);this.fc.applyOptions({rightPriceScale:{scaleMargins:{top:.2,bottom:.08}}});this.resetFr();for(const k in this.lines)this.ch.removeSeries(this.lines[k]);this.lines={};this.resetSub();this.compute();this.draw()}
+ destroy(){this.stop();this.tok={};this.ro.disconnect();this.ch.remove();this.sc.remove();this.hc.remove();this.fc.remove();this.el.remove();this.chEl.remove();if(HOV===this)HOV=null}
  resetSub(){for(const k in this.subs)this.sc.removeSeries(this.subs[k]);this.subs={}}
  resetHr(){for(const k in this.hrs||{})this.hc.removeSeries(this.hrs[k]);this.hrs={};this.hrF=null}
  get hrOn(){return!this.compact&&S.ind.hr.on}
- get mainTs(){return this.osc==='none'&&!this.hrOn}
+ get frOn(){return!this.compact&&S.ind.fr.on&&this.cfg.mkt!=='index'&&this.src!=='dex'}
+ get mainTs(){return this.osc==='none'&&!this.hrOn&&!this.frOn}
+ resetFr(){for(const k in this.frs||{})this.fc.removeSeries(this.frs[k]);this.frs={};this.frMap=null}
  toLatest(){const ts=this.ch.timeScale(),r=ts.getVisibleLogicalRange(),n=this.b.length;if(!r||!n)return;const w=r.to-r.from,f0=r.from,f1=n-1+Math.max(3,Math.round(w*.12))-w,t0=performance.now(),D=matchMedia('(prefers-reduced-motion: reduce)').matches?0:350;
   const step=now=>{const k=D?1:Math.min(1,(now-t0)/D),e=1-(1-k)**3,f=f0+(f1-f0)*e;ts.setVisibleLogicalRange({from:f,to:f+w});if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
  updRt(){const r=this.ch.timeScale().getVisibleLogicalRange(),n=this.b.length,show=!!(r&&n&&r.to<n-3);this.rtBtn.hidden=!show;
@@ -437,8 +442,21 @@ class Cell{
   for(let k=1;k<F.length;k++){const p=F[k-1],q=F[k];if(q.i<r.from-1||p.i>r.to+1)continue;const x1=ts.logicalToCoordinate(p.i),x2=ts.logicalToCoordinate(q.i);if(x1==null||x2==null)continue;
    const a1=s.priceToCoordinate(p.a),b1=s.priceToCoordinate(p.b),a2=s.priceToCoordinate(q.a),b2=s.priceToCoordinate(q.b);if(a1==null||b1==null||a2==null||b2==null)continue;
    g.fillStyle=q.up?'rgba(8,153,129,.16)':'rgba(242,54,69,.2)';g.beginPath();g.moveTo(x1,a1);g.lineTo(x2,a2);g.lineTo(x2,b2);g.lineTo(x1,b1);g.closePath();g.fill()}}
+ /* Фандінг (між графіком і RSI): гістограма % за 8 год, зважена на OI Binance/Bybit/OKX; зелений — лонги платять шортам, червоний — навпаки */
+ frChart(tt){this.el.classList.toggle('fr',this.frOn);if(!this.frOn){this.resetFr();return}
+  if(!this.frs)this.frs={};if(!this.frs.base)this.frs.base=this.fc.addLineSeries({visible:false,lastValueVisible:false,priceLineVisible:false,crosshairMarkerVisible:false,priceFormat:{type:'custom',formatter:v=>(v>0?'+':'')+v.toFixed(4)+'%',minMove:.0001}});this.frs.base.setData(tt.map(time=>({time})));
+  const base=SRC.base(this.cfg.sym),tok=this.tok,leg=h=>{const e=this.el.querySelector('.fleg');if(e)e.innerHTML=h};
+  if(!this.frD||this.frD.b!==base){leg(esc(t('fr_loading')));SRC.funding(base).then(d=>{if(tok!==this.tok)return;this.frD={b:base,d};this.compute()}).catch(()=>{if(tok!==this.tok)return;this.frD={b:base,d:{data:[],used:[]}};this.compute()});if(!this.frD||this.frD.b!==base)return}
+  const F=this.frD.d.data;if(!F.length){leg(esc(t('fr_none')));if(this.frs.h)this.frs.h.setData([]);return}
+  const W8=28800,M=new Map(F),sec=this.tsec||3600,val=time=>{if(sec<=W8)return M.get(Math.floor(time/W8)*W8);let a=0,n=0;for(let x=Math.floor(time/W8)*W8;x<time+sec;x+=W8){const v=M.get(x);if(v!=null){a+=v;n++}}return n?a/n:undefined};
+  const data=tt.map(time=>{const v=val(time);return v==null?{time}:{time,value:v*100,color:v>=0?UP:DN}});
+  if(!this.frs.h)this.frs.h=this.fc.addHistogramSeries({priceFormat:{type:'custom',formatter:v=>(v>=0?'+':'')+v.toFixed(4)+'%',minMove:.0001},lastValueVisible:true,priceLineVisible:false,base:0});
+  this.frs.h.setData(data);this.frMap=new Map(data.filter(x=>x.value!=null).map(x=>[x.time,x.value]));
+  const lv=data.filter(x=>x.value!=null),last=lv.length?lv[lv.length-1].value:F[F.length-1][1]*100,ex=this.frD.d.used.map(x=>({bn:'Binance',by:'Bybit',ok:'OKX'})[x]).join('+');
+  leg(`${esc(t('fr_name'))} <span class="fm">${esc(t('fr_sub'))} · ${esc(ex)}</span> <i style="color:${last>=0?'var(--up)':'var(--dn)'}">${last>=0?'+':''}${last.toFixed(4)}%</i>`);
+  requestAnimationFrame(()=>{const r=this.ch.timeScale().getVisibleLogicalRange();if(r)try{this.fc.timeScale().setVisibleLogicalRange(r)}catch(e){}})}
  hrLeg(h){const e=this.el.querySelector('.hleg');if(e)e.innerHTML=h}
- subChart(t,c,b,r){const o=this.osc;this.el.classList.toggle('nosub',o==='none');this.ch.timeScale().applyOptions({visible:this.mainTs});this.sc.timeScale().applyOptions({visible:!this.hrOn});this.hrChart(t,c);this.subSer=null;this.subMap=null;
+ subChart(t,c,b,r){const o=this.osc;this.el.classList.toggle('nosub',o==='none');this.ch.timeScale().applyOptions({visible:this.mainTs});this.sc.timeScale().applyOptions({visible:!this.hrOn});this.fc.timeScale().applyOptions({visible:o==='none'&&!this.hrOn});this.hrChart(t,c);this.frChart(t);this.subSer=null;this.subMap=null;
   if(o==='none'){this.resetSub();return}
   const prim=(s,arr)=>{this.subSer=s;this.subMap=new Map();t.forEach((x,i)=>{if(arr[i]!=null&&isFinite(arr[i]))this.subMap.set(x,arr[i])})};
   const SL=(key,data,opt,lv,hist)=>{let s=this.subs[key];if(!s){s=this.subs[key]=hist?this.sc.addHistogramSeries({...LO,...opt}):this.sc.addLineSeries({...LO,lastValueVisible:true,...opt});

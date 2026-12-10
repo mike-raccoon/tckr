@@ -260,5 +260,51 @@
   }
   const chainName = id => ({ ethereum: 'Ethereum', solana: 'Solana', base: 'Base', arbitrum: 'Arbitrum', bsc: 'BSC' }[id] || id);
 
-  T.src = { FB, deepBooks, binanceBars, exBars, exLast, setQuotes, bn, extraVolume, tickers, books, okxCtVal, dexSearch, dexFind, matchPairs, dexStats, geckoBars, chainName, base, quote, isUsd, CH };
+  /* Фандінг: історія Binance + Bybit + OKX, зведена до 8-годинних вікон і зважена на відкритий інтерес (OI) кожної біржі.
+     Ставки з 1h/4h-інтервалами перераховуються на 8h. Останнє вікно — поточна (ще не виплачена) ставка. Кеш 5 хв. */
+  const FCACHE = new Map();
+  async function funding(base) {
+    const k = String(base).toUpperCase(), hit = FCACHE.get(k);
+    if (hit && Date.now() - hit.at < 300000) return hit.p;
+    const p = (async () => {
+      const sym = k + 'USDT', inst = k + '-USDT-SWAP', W8 = 28800;
+      const st = await Promise.allSettled([
+        j(`https://fapi.binance.com/fapi/v1/fundingRate?symbol=${sym}&limit=1000`),
+        j(`https://api.bybit.com/v5/market/funding/history?category=linear&symbol=${sym}&limit=200`),
+        j(`https://www.okx.com/api/v5/public/funding-rate-history?instId=${inst}&limit=100`),
+        j(`https://fapi.binance.com/fapi/v1/premiumIndex?symbol=${sym}`),
+        j(`https://api.bybit.com/v5/market/tickers?category=linear&symbol=${sym}`),
+        j(`https://www.okx.com/api/v5/public/funding-rate?instId=${inst}`),
+        j(`https://fapi.binance.com/fapi/v1/openInterest?symbol=${sym}`),
+        j(`https://www.okx.com/api/v5/public/open-interest?instType=SWAP&instId=${inst}`)]);
+      const v = i => st[i].status === 'fulfilled' ? st[i].value : null;
+      const lists = {
+        bn: (v(0) || []).map(x => [Math.floor(+x.fundingTime / 1000), +x.fundingRate]),
+        by: ((v(1) || {}).result || {}).list ? v(1).result.list.map(x => [Math.floor(+x.fundingRateTimestamp / 1000), +x.fundingRate]) : [],
+        ok: ((v(2) || {}).data || []).map(x => [Math.floor(+x.fundingTime / 1000), +x.realizedRate || +x.fundingRate])
+      };
+      const byT = (((v(4) || {}).result || {}).list || [])[0] || null, px = byT ? +byT.lastPrice : 0;
+      const oi = { bn: v(6) && px ? +v(6).openInterest * px : 0, by: byT ? +byT.openInterestValue : 0, ok: ((v(7) || {}).data || [])[0] ? +v(7).data[0].oiUsd : 0 };
+      const now = Math.floor(Date.now() / 1000), cur = Math.floor(now / W8) * W8;
+      const live = { bn: v(3) ? +v(3).lastFundingRate : null, by: byT ? +byT.fundingRate : null, ok: ((v(5) || {}).data || [])[0] ? +v(5).data[0].fundingRate : null };
+      const agg = new Map(), used = [];
+      for (const ex of ['bn', 'by', 'ok']) {
+        const L = lists[ex].filter(x => isFinite(x[0]) && isFinite(x[1])).sort((a, b) => a[0] - b[0]);
+        if (!L.length && live[ex] == null) continue;
+        let iv = W8; if (L.length > 3) { const d = []; for (let i = 1; i < L.length; i++) d.push(L[i][0] - L[i - 1][0]); d.sort((a, b) => a - b); iv = d[d.length >> 1] || W8; }
+        const sc = W8 / Math.max(3600, Math.min(W8, iv)), w = oi[ex] > 0 ? oi[ex] : 1;
+        const b = new Map(); for (const [t, r] of L) { const key = Math.floor((t - 1) / W8) * W8; const o = b.get(key) || [0, 0]; o[0] += r * sc; o[1]++; b.set(key, o); }
+        if (live[ex] != null && isFinite(live[ex])) b.set(cur, [live[ex] * sc, 1]);
+        for (const [key, o] of b) { const a = agg.get(key) || [0, 0]; a[0] += o[0] / o[1] * w; a[1] += w; agg.set(key, a); }
+        used.push(ex);
+      }
+      const data = [...agg.entries()].sort((a, b) => a[0] - b[0]).map(([t, a]) => [t, a[0] / a[1]]);
+      return { data, used, cur };
+    })();
+    FCACHE.set(k, { at: Date.now(), p });
+    p.catch(() => FCACHE.delete(k));
+    return p;
+  }
+
+  T.src = { funding, FB, deepBooks, binanceBars, exBars, exLast, setQuotes, bn, extraVolume, tickers, books, okxCtVal, dexSearch, dexFind, matchPairs, dexStats, geckoBars, chainName, base, quote, isUsd, CH };
 })();

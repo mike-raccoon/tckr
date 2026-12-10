@@ -23,7 +23,7 @@ try{if(localStorage.getItem('tckr_consent')==='granted'){gtag('consent','update'
 <meta name="apple-mobile-web-app-title" content="TCKR">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preload" href="/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/fonts/inter.css?v=20261209e">
+<link rel="stylesheet" href="/fonts/inter.css?v=20261210a">
 <title>tckr.trade — Free Crypto Trading Terminal &amp; Multi-Charting Tool</title>
 <meta name="description" content="Free multi-exchange crypto charting terminal and TradingView alternative: Binance, Bybit, OKX and DEX charts, Spot and Futures, up to 16 charts on one screen, market indices (TOTAL, BTC.D), price and RSI alerts, volume profile and liquidations.">
 <meta name="keywords" content="free crypto charting terminal, multi-exchange crypto charts, TradingView alternative, Binance Bybit OKX charts, crypto market indices, BTC dominance, fear and greed index, multi-chart layout, RSI alerts, price alerts, aggregated order book, liquidations feed, DEX charts, volume profile, crypto terminal">
@@ -111,6 +111,8 @@ header .seg button{height:28px}
 .main{position:relative;flex:1 1 auto;min-height:0}
 .sub{position:relative;flex:0 0 26%;border-top:1px solid var(--line);min-height:0}
 .cell.nosub .sub{flex-basis:0;border:0}
+.subF{position:relative;display:none;min-height:0;border-top:1px solid var(--line)}.cell.fr .subF{display:block;flex:0 0 15%}.cell.compact .subF{display:none}
+.fleg{position:absolute;left:8px;top:4px;z-index:3;font-size:11px;color:var(--ink);pointer-events:none;white-space:nowrap}.fleg .fm{color:var(--mute)}.fleg i{font-style:normal;font-weight:600;margin-left:4px}
 .sub2{position:relative;display:none;min-height:0;border-top:1px solid var(--line)}.cell.hr .sub2{display:block;flex:0 0 20%}.cell.compact .sub2{display:none}
 .hleg{position:absolute;left:8px;top:4px;z-index:3;font-size:11px;color:var(--mute);pointer-events:none;white-space:nowrap}.hleg i{font-style:normal;font-weight:600}
 .ov{position:absolute;left:0;top:0;pointer-events:none;z-index:3}
@@ -760,17 +762,17 @@ body.m-acct #mAcctSheet{display:block;position:fixed;left:0;right:0;bottom:var(-
 </div>
 <datalist id="syms"></datalist>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="/analytics.js?v=20261209e"></script>
-<script src="/translations.js?v=20261209e"></script>
+<script src="/analytics.js?v=20261210a"></script>
+<script src="/translations.js?v=20261210a"></script>
 <script src="/vendor/lightweight-charts-4.1.3.js"></script>
-<script src="/tf.js?v=20261209e"></script>
-<script src="/sources.js?v=20261209e"></script>
-<script src="/book.js?v=20261209e"></script>
-<script src="/draw.js?v=20261209e"></script>
-<script src="/indices.js?v=20261209e"></script>
-<script src="/bubbles.js?v=20261209e"></script>
-<script src="/app.js?v=20261209e"></script>
-<script src="/pwa.js?v=20261209e"></script>
-<script src="/account.js?v=20261209e"></script>
+<script src="/tf.js?v=20261210a"></script>
+<script src="/sources.js?v=20261210a"></script>
+<script src="/book.js?v=20261210a"></script>
+<script src="/draw.js?v=20261210a"></script>
+<script src="/indices.js?v=20261210a"></script>
+<script src="/bubbles.js?v=20261210a"></script>
+<script src="/app.js?v=20261210a"></script>
+<script src="/pwa.js?v=20261210a"></script>
+<script src="/account.js?v=20261210a"></script>
 </body>
 </html>
