@@ -169,7 +169,7 @@ class Cell{
    `<div class="main"><canvas class="ov"></canvas><div class="tl"><button class="cap" type="button"></button><span class="leg"></span></div><button class="rt" type="button" hidden>→</button><div class="cdn" aria-hidden="true"></div><button class="addH" type="button" hidden><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 1v8M1 5h8"/></svg></button><div class="msg"></div>`+
    `<div class="scl seg"><button type="button" data-sc="a">A</button><button type="button" data-sc="l">L</button></div></div><div class="split" role="separator" aria-orientation="horizontal"></div><div class="subF"><span class="fleg"></span></div><div class="sub"></div><div class="sub2"><span class="hleg"></span></div>`;
   const q=s=>hd.querySelector(s)||el.querySelector(s);this.capEl=q('.cap');
-  el.querySelector('.addH').addEventListener('click',e=>{e.stopPropagation();this.addH()});el.querySelector('.addH').addEventListener('mouseenter',()=>{this.plHi=true;this.draw()});el.querySelector('.addH').addEventListener('mouseleave',()=>{this.plHi=false;this.draw();this.plT=setTimeout(()=>{if(!this.hover)this.addEl.hidden=true},200)});
+  el.querySelector('.addH').addEventListener('click',e=>{e.stopPropagation();this.addH()});el.querySelector('.addH').addEventListener('mouseenter',()=>{/* тримаємо стандартний курсор (пунктир + мітка ціни) на рівні «+», щоб лінія не зникала й не стрибала */if(this.plP!=null&&this.plTm!=null)try{this.hz(this.ch,true);this.ch.setCrosshairPosition(this.plP,this.plTm,this.cs)}catch(e){}});el.querySelector('.addH').addEventListener('mouseleave',e=>{if(!(e.relatedTarget&&this.main.contains(e.relatedTarget)))try{this.ch.clearCrosshairPosition()}catch(_){}this.plT=setTimeout(()=>{if(!this.hover)this.addEl.hidden=true},200)});
   this.main=q('.main');this.addEl=q('.addH');this.cdEl=q('.cdn');this.cv=q('.ov');this.subEl=q('.sub');this.leg=el.querySelector('.tl .leg');this.msgEl=q('.msg');this.rtBtn=q('.rt');this.symBtn=q('.symb');this.oscSel=q('.osc');this.infoEl=q('.info');this.tfsEl=q('.tfs');
   el.addEventListener('pointerdown',()=>setActive(this.idx),true);
   this.symBtn.onclick=()=>openSearch(this);
@@ -216,7 +216,7 @@ class Cell{
   /* малюнки перемальовуються в тому ж кадрі, що й графік (після автоскейлу), тож не відстають при русі й масштабуванні */
   {let busy=false;const paint=()=>{if(busy)return;busy=true;try{this.draw()}catch(e){}busy=false};this.cs.attachPrimitive({paneViews:()=>[{zOrder:()=>'bottom',renderer:()=>({draw:paint})}]})}
   this.ch.subscribeCrosshairMove(p=>{if(!this.xsync&&this.over==='main'){this.hz(this.ch,true);this.xsync=true;if(this.osc!=='none')this.xTo(this.sc,this.subSer,this.subMap,p.time||null);this.xHr(p.time||null);this.xFr(p.time||null);this.xsync=false}
-   this.hover=p.point||null;if(p.point)HOV=this;this.plus(p.point);
+   this.hover=p.point||null;if(p.point)HOV=this;if(p.time)this.plTm=p.time;this.plus(p.point);
    if(S.tool==='cursor'&&this.b.length){const pp=p.point,c=!pp?'':(this.handleAt(pp)>=0?'move':(this.hit(pp)||(this.badge&&Math.hypot(pp.x-this.badge.x,pp.y-this.badge.y)<13))?'pointer':'');if(c!==this.cur){this.cur=c;this.main.querySelectorAll('canvas').forEach(x=>x.style.cursor=c)}}
    this.legend(p.time?p.seriesData.get(this.cs):null);const lh=this.hover&&(this.liqHits||[]).some(z=>Math.hypot(z.x-this.hover.x,z.y-this.hover.y)<=z.r+3);if(this.pending||(S.magnet&&this.hover&&DR.TOOLS[S.tool])||lh||this.lh){this.lh=lh;this.draw()}});
   this.main.addEventListener('mouseleave',()=>{this.hover=null;if(this.pending)this.draw()});
@@ -273,7 +273,7 @@ class Cell{
   if(ok){const p=this.cs.coordinateToPrice(pt.y);if(p==null)return;this.plP=p;const W=this.main.clientWidth-this.ch.priceScale('right').width(),sz=b.offsetWidth||18;
    b.style.left=(W-sz-4)+'px';b.style.top=(pt.y-sz/2)+'px';b.title=t('add_h',{p:pxS(p)});b.setAttribute('aria-label',b.title);b.hidden=false;return}
   this.plT=setTimeout(()=>{if(!b.matches(':hover'))b.hidden=true},TOUCH?4000:200)}
- addH(){const p=this.plP;if(p==null||!this.b.length)return;this.addEl.hidden=true;this.plHi=false;const pr=+p.toFixed(this.pr);
+ addH(){const p=this.plP;if(p==null||!this.b.length)return;this.addEl.hidden=true;const pr=+p.toFixed(this.pr);
   commitDraw(this,{type:'h',pts:[{t:this.b[this.b.length-1].t,p:pr}]});this.draw();track('quick_hline',{symbol:this.cfg.sym})}
  setTf(tf){if(tf===this.cfg.tf)return;this.cfg.tf=tf;save();track('select_timeframe',{timeframe:tf});this.load()}
  /* масштаб: A — автоскейл ціни, L — логарифмічна шкала */
@@ -518,9 +518,7 @@ class Cell{
  /* малювання на полотні */
  draw(){const cv=this.cv,w=this.main.clientWidth,h=this.main.clientHeight,dpr=window.devicePixelRatio||1;
   if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);cv.style.width=w+'px';cv.style.height=h+'px'}
-  this.updCd();const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
-  /* наведення на «+» — підсвічуємо пунктир майбутньої горизонтальної лінії */
-  if(this.plHi&&this.plP!=null&&!this.addEl.hidden){const y=this.Y(this.plP);if(y!=null){const pw=w-(this.ch.priceScale('right').width()||0);g.save();g.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()||'#111';g.lineWidth=1.5;g.setLineDash([5,4]);g.beginPath();g.moveTo(0,Math.round(y)+.5);g.lineTo(pw,Math.round(y)+.5);g.stroke();g.restore()}}const b=this.b,n=b.length,r=this.ch.timeScale().getVisibleLogicalRange();if(!n||!r)return;
+  this.updCd();const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);const b=this.b,n=b.length,r=this.ch.timeScale().getVisibleLogicalRange();if(!n||!r)return;
   const W=w-this.ch.priceScale('right').width(),H=h-(this.mainTs?this.ch.timeScale().height():0),X=i=>this.X(i)??-1e4,Y=p=>this.Y(p),f=v=>v.toFixed(this.pr);
   if(W<=0||H<=0)return;
   g.save();g.beginPath();g.rect(0,0,W,H);g.clip();g.font=FONT;
