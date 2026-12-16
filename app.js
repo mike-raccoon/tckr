@@ -282,7 +282,7 @@ class Cell{
  manual(){if(this.autoA||this.logL){this.autoA=false;this.logL=false;this.ch.priceScale('right').applyOptions({autoScale:false,mode:LC.PriceScaleMode.Normal});this.uiScale()}}
  uiScale(){const a=this.$q('.scl [data-sc=a]'),l=this.$q('.scl [data-sc=l]');a.classList.toggle('on',this.autoA);l.classList.toggle('on',this.logL);a.setAttribute('aria-pressed',this.autoA);l.setAttribute('aria-pressed',this.logL)}
  /* масштаб за замовчуванням: ~7 px на свічку і вільне місце праворуч ~12% ширини (як на референсі) */
- fit(){const ts=this.ch.timeScale(),bs=this.compact?5:8,pw=Math.max(100,this.main.clientWidth-(this.ch.priceScale('right').width()||60)),ro=Math.max(3,Math.round(pw*.15/bs));ts.applyOptions({barSpacing:bs});const n=(this.b||[]).length;
+ fit(){const ts=this.ch.timeScale(),bs=this.compact?4:4.5,pw=Math.max(100,this.main.clientWidth-(this.ch.priceScale('right').width()||60)),ro=Math.max(3,Math.round(pw*.11/bs));ts.applyOptions({barSpacing:bs});const n=(this.b||[]).length;
   if(n){const w=Math.max(20,pw/bs),go=()=>ts.setVisibleLogicalRange({from:n-1+ro-w,to:n-1+ro});go();requestAnimationFrame(go)}else ts.scrollToRealTime();this.setA(true)} // ~3× крупніше: остання сотня свічок
  relabel(){const c=this.cfg,dex=this.src==='dex'&&(c.dex||this.pair);
   this.symBtn.querySelector('b').textContent=dex?dex.base:c.sym;this.symBtn.querySelector('small').textContent=dex?SRC.chainName(dex.chainId):this.src==='dex'?'DEX':MK[c.mkt].tag;this.symBtn.title=t('sym_btn_title');
