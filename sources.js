@@ -117,9 +117,25 @@
     return (okCt = m);
   }
 
+  /* ---------- додаткові біржі через наш проксі /api/xt (тікер) і /api/xk (свічки) ---------- */
+  const XEX = ['bitget', 'mexc', 'bingx', 'whitebit', 'weex', 'upbit', 'kraken', 'coinbase'];
+  const XN = { bitget: 'Bitget', mexc: 'MEXC', bingx: 'BingX', whitebit: 'WhiteBIT', weex: 'WEEX', upbit: 'Upbit', kraken: 'Kraken', coinbase: 'Coinbase' };
+  const XSPOT = { upbit: 1, kraken: 1, coinbase: 1 };
+  const S9 = { '1m': 60, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '4h': 14400, '1D': 86400, '1W': 604800, '1M': 2592000 };
+  const XSUP = { coinbase: { '1m': 60, '5m': 300, '15m': 900, '1h': 3600, '1D': 86400 }, kraken: { '1m': 60, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '4h': 14400, '1D': 86400, '1W': 604800 }, weex: { '1m': 60, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '4h': 14400, '1D': 86400, '1W': 604800 } };
+  const xSup = ex => XSUP[ex] || S9;
+  const xOk = (ex, mkt) => !(mkt === 'futures' && XSPOT[ex]);
+  const xq = (ex, mkt, sym) => `ex=${ex}&mkt=${mkt}&b=${encodeURIComponent(base(sym).toUpperCase())}&q=${encodeURIComponent(mkt === 'futures' ? 'USDT' : quote(sym).toUpperCase())}`;
+  async function xBars(ex, mkt, sym, baseTf, n) {
+    const r = await fetch(`/api/xk?${xq(ex, mkt, sym)}&tf=${encodeURIComponent(baseTf)}&n=${n}`); if (!r.ok) throw new Error(XN[ex]);
+    const d = await r.json(); return (d.bars || []).map(k => ({ t: k[0], o: k[1], h: k[2], l: k[3], c: k[4], v: k[5] }));
+  }
+  async function xTick(ex, mkt, sym) { const r = await fetch(`/api/xt?${xq(ex, mkt, sym)}`); if (!r.ok) throw new Error(XN[ex]); const d = await r.json(); return { p: +d.p, v: +d.v || 0 }; }
+
   // повні свічки окремої біржі (Bybit / OKX): базові свічки + план ресемплінгу
   const okRow = (k, mkt) => ({ t: +k[0] / 1000, o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +(mkt === 'futures' ? k[6] : k[5]) });
   async function exBars(ex, mkt, sym, tfStr, need) {
+    if (XEX.includes(ex)) { const pl = TF.plan(tfStr, xSup(ex)); return { pl, bars: await xBars(ex, mkt, sym, pl.base, 1000) }; }
     const pl = TF.plan(tfStr, BYS);
     let out = [];
     if (ex === 'bybit') {
@@ -150,6 +166,7 @@
   }
   // останні базові свічки для оновлення в реальному часі
   async function exLast(ex, mkt, sym, base) {
+    if (XEX.includes(ex)) return xBars(ex, mkt, sym, base, 2);
     if (ex === 'bybit') {
       const d = await j(`https://api.bybit.com/v5/market/kline?category=${byCat(mkt)}&symbol=${encodeURIComponent(sym)}&interval=${BY[base]}&limit=2`);
       return (d.result.list || []).map(k => ({ t: +k[0] / 1000, o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5] })).reverse();
@@ -161,10 +178,14 @@
   // додатковий обсяг з Bybit і OKX: Map(час свічки → обсяг у базовій монеті)
   async function extraVolume(mkt, sym, tfStr) {
     const m = new Map(), used = [];
-    const rs = await Promise.allSettled([bybitVol(mkt, sym, tfStr), okxVol(mkt, sym, tfStr)]);
+    const xs = XEX.filter(e => xOk(e, mkt));
+    const xv = ex => { const pl = TF.plan(tfStr, xSup(ex)); return xBars(ex, mkt, sym, pl.base, 300).then(b => (pl.k === 1 ? b : TF.resample(b, tfStr))); };
+    const rs = await Promise.allSettled([bybitVol(mkt, sym, tfStr), okxVol(mkt, sym, tfStr), ...xs.map(xv)]), names = ['Bybit', 'OKX', ...xs.map(e => XN[e])];
+    const lastC = rs.map((r, i) => (i > 1 && r.status === 'fulfilled' && r.value && r.value.length ? r.value[r.value.length - 1].c : null)), cs = lastC.filter(Boolean).sort((x, y) => x - y), med = cs.length ? cs[cs.length >> 1] : null;
     rs.forEach((r, i) => {
       if (r.status !== 'fulfilled' || !r.value || !r.value.length) return;
-      used.push(i ? 'OKX' : 'Bybit');
+      if (i > 1 && med && Math.abs(lastC[i] / med - 1) > 0.05) return;
+      used.push(names[i]);
       for (const b of r.value) m.set(b.t, (m.get(b.t) || 0) + b.v);
     });
     return { map: m, used };
@@ -179,7 +200,10 @@
       j(`https://www.okx.com/api/v5/market/ticker?instId=${okInst(sym, mkt)}`).then(x => { const r = x.data[0]; return { p: +r.last, v: fut ? +r.volCcy24h * +r.last : +r.volCcy24h }; })
     ]);
     const ok = r => (r.status === 'fulfilled' && isFinite(r.value.p) && r.value.p > 0 ? r.value : null);
-    return { Binance: ok(b), Bybit: ok(y), OKX: ok(o) };
+    const out = { Binance: ok(b), Bybit: ok(y), OKX: ok(o) }, xs = XEX.filter(e => xOk(e, mkt)), xr = await Promise.allSettled(xs.map(e => xTick(e, mkt, sym)));
+    const ref = (out.Binance || out.Bybit || out.OKX || {}).p;
+    xs.forEach((e, i) => { const v = ok(xr[i]); out[XN[e]] = v && (!ref || Math.abs(v.p / ref - 1) < 0.05) ? v : null; }); // інша монета з тим самим тікером — відкидаємо
+    return out;
   }
 
   /* ---------- стакани ---------- */
@@ -306,5 +330,5 @@
     return p;
   }
 
-  T.src = { funding, FB, deepBooks, binanceBars, exBars, exLast, setQuotes, bn, extraVolume, tickers, books, okxCtVal, dexSearch, dexFind, matchPairs, dexStats, geckoBars, chainName, base, quote, isUsd, CH };
+  T.src = { XEX, XN, XSPOT, funding, FB, deepBooks, binanceBars, exBars, exLast, setQuotes, bn, extraVolume, tickers, books, okxCtVal, dexSearch, dexFind, matchPairs, dexStats, geckoBars, chainName, base, quote, isUsd, CH };
 })();

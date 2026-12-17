@@ -475,6 +475,105 @@ async function dexBook(ctx, base) {
   return res;
 }
 
+/* ---------- Додаткові біржі (BingX, Bitget, Upbit, WEEX, MEXC, Kraken, Coinbase) через проксі: тікер і свічки у спільному форматі ---------- */
+const XEX = ['bingx', 'bitget', 'upbit', 'weex', 'mexc', 'kraken', 'coinbase', 'whitebit'];
+const XSPOT_ONLY = { upbit: 1, kraken: 1, coinbase: 1 };
+const xj = async (u, h) => { const r = await fetch(u, { headers: { accept: 'application/json', 'User-Agent': 'tckr.trade/1.0', ...(h || {}) } }); if (!r.ok) throw new Error(u.split('/')[2] + ' ' + r.status); return r.json(); };
+const krk = b => (b === 'BTC' ? 'XBT' : b);
+let UPKRW = { at: 0, v: 0 };
+async function upbitUsd() { if (Date.now() - UPKRW.at < 60000 && UPKRW.v) return UPKRW.v; const d = await xj('https://api.upbit.com/v1/ticker?markets=KRW-USDT'); UPKRW = { at: Date.now(), v: +d[0].trade_price }; return UPKRW.v; }
+async function xTicker(ex, mkt, b, q) {
+  const fut = mkt === 'futures';
+  if (fut && XSPOT_ONLY[ex]) return null;
+  if (ex === 'bitget') {
+    if (fut) { const d = await xj(`https://api.bitget.com/api/v2/mix/market/ticker?symbol=${b}USDT&productType=USDT-FUTURES`); const x = d.data[0]; return { p: +x.lastPr, o: +x.open24h, v: +x.quoteVolume || +x.usdtVolume }; }
+    const d = await xj(`https://api.bitget.com/api/v2/spot/market/tickers?symbol=${b}${q}`); const x = d.data[0]; return { p: +x.lastPr, o: +x.open, v: +x.quoteVolume || +x.usdtVolume };
+  }
+  if (ex === 'mexc') {
+    if (fut) { const d = await xj(`https://contract.mexc.com/api/v1/contract/ticker?symbol=${b}_USDT`); const x = d.data; return { p: +x.lastPrice, o: +x.lastPrice / (1 + (+x.riseFallRate || 0)), v: +x.amount24 }; }
+    const x = await xj(`https://api.mexc.com/api/v3/ticker/24hr?symbol=${b}${q}`); return { p: +x.lastPrice, o: +x.openPrice, v: +x.quoteVolume };
+  }
+  if (ex === 'bingx') {
+    if (fut) { const d = await xj(`https://open-api.bingx.com/openApi/swap/v2/quote/ticker?symbol=${b}-USDT`); const x = d.data; return { p: +x.lastPrice, o: +x.openPrice, v: +x.quoteVolume }; }
+    const d = await xj(`https://open-api.bingx.com/openApi/spot/v1/ticker/24hr?symbol=${b}-${q}&timestamp=${Date.now()}`); const x = d.data[0]; return { p: +x.lastPrice, o: +x.openPrice, v: +x.quoteVolume };
+  }
+  if (ex === 'weex') {
+    if (fut) { const x = await xj(`https://api-contract.weex.com/capi/v2/market/ticker?symbol=cmt_${b.toLowerCase()}usdt`); const d = x.data || x; return { p: +d.last, o: +d.last / (1 + (+d.priceChangePercent || 0)), v: +d.volume_24h || +d.quote_volume || 0 }; }
+    const x = await xj(`https://api-spot.weex.com/api/v2/market/ticker?symbol=${b}${q}_SPBL`); const d = x.data || x; return { p: +d.close || +d.last, o: +d.openUtc0 || +d.open, v: +d.quoteVol || +d.usdtVol || 0 };
+  }
+  if (ex === 'upbit') {
+    if (b === 'USDT') return null; const k = await upbitUsd(); const d = await xj(`https://api.upbit.com/v1/ticker?markets=KRW-${b}`); const x = d[0];
+    return { p: x.trade_price / k, o: x.opening_price / k, v: x.acc_trade_price_24h / k };
+  }
+  if (ex === 'kraken') {
+    const d = await xj(`https://api.kraken.com/0/public/Ticker?pair=${krk(b)}USD`); if (d.error && d.error.length) throw new Error(d.error[0]); const x = Object.values(d.result)[0];
+    return { p: +x.c[0], o: +x.o, v: +x.v[1] * +x.c[0] };
+  }
+  if (ex === 'whitebit') {
+    const all = await xj('https://whitebit.com/api/v4/public/ticker'), x = all[fut ? `${b}_PERP` : `${b}_${q}`]; if (!x) return null;
+    const p = +x.last_price, ch = +x.change || 0; return { p, o: p / (1 + ch / 100), v: +x.quote_volume };
+  }
+  if (ex === 'coinbase') { const x = await xj(`https://api.exchange.coinbase.com/products/${b}-USD/stats`); return { p: +x.last, o: +x.open, v: +x.volume * +x.last }; }
+  return null;
+}
+const XTF = {
+  bitget: { s: { '1m': '1min', '5m': '5min', '15m': '15min', '30m': '30min', '1h': '1h', '4h': '4h', '1D': '1day', '1W': '1week', '1M': '1M' }, f: { '1m': '1m', '5m': '5m', '15m': '15m', '30m': '30m', '1h': '1H', '4h': '4H', '1D': '1D', '1W': '1W', '1M': '1M' } },
+  mexc: { s: { '1m': '1m', '5m': '5m', '15m': '15m', '30m': '30m', '1h': '60m', '4h': '4h', '1D': '1d', '1W': '1W', '1M': '1M' }, f: { '1m': 'Min1', '5m': 'Min5', '15m': 'Min15', '30m': 'Min30', '1h': 'Min60', '4h': 'Hour4', '1D': 'Day1', '1W': 'Week1', '1M': 'Month1' } },
+  bingx: { s: { '1m': '1m', '5m': '5m', '15m': '15m', '30m': '30m', '1h': '1h', '4h': '4h', '1D': '1d', '1W': '1w', '1M': '1M' }, f: { '1m': '1m', '5m': '5m', '15m': '15m', '30m': '30m', '1h': '1h', '4h': '4h', '1D': '1d', '1W': '1w', '1M': '1M' } },
+  weex: { s: { '1m': '1min', '5m': '5min', '15m': '15min', '30m': '30min', '1h': '1h', '4h': '4h', '1D': '1day', '1W': '1week' }, f: { '1m': '1m', '5m': '5m', '15m': '15m', '30m': '30m', '1h': '1h', '4h': '4h', '1D': '1d', '1W': '1w' } },
+  upbit: { s: { '1m': 'minutes/1', '5m': 'minutes/5', '15m': 'minutes/15', '30m': 'minutes/30', '1h': 'minutes/60', '4h': 'minutes/240', '1D': 'days', '1W': 'weeks', '1M': 'months' } },
+  kraken: { s: { '1m': 1, '5m': 5, '15m': 15, '30m': 30, '1h': 60, '4h': 240, '1D': 1440, '1W': 10080 } },
+  coinbase: { s: { '1m': 60, '5m': 300, '15m': 900, '1h': 3600, '1D': 86400 } },
+  whitebit: { s: { '1m': '1m', '5m': '5m', '15m': '15m', '30m': '30m', '1h': '1h', '4h': '4h', '1D': '1d', '1W': '1w', '1M': '1M' }, f: { '1m': '1m', '5m': '5m', '15m': '15m', '30m': '30m', '1h': '1h', '4h': '4h', '1D': '1d', '1W': '1w', '1M': '1M' } }
+};
+async function xKlines(ex, mkt, b, q, tf, n) {
+  const fut = mkt === 'futures', M = XTF[ex] && XTF[ex][fut ? 'f' : 's'], iv = M && M[tf];
+  if (!iv || (fut && XSPOT_ONLY[ex])) return null;
+  let rows = [];
+  if (ex === 'bitget') {
+    const d = fut ? await xj(`https://api.bitget.com/api/v2/mix/market/candles?symbol=${b}USDT&productType=USDT-FUTURES&granularity=${iv}&limit=${Math.min(n, 1000)}`) : await xj(`https://api.bitget.com/api/v2/spot/market/candles?symbol=${b}${q}&granularity=${iv}&limit=${Math.min(n, 1000)}`);
+    rows = (d.data || []).map(k => [+k[0] / 1000, +k[1], +k[2], +k[3], +k[4], +k[5]]);
+  } else if (ex === 'mexc') {
+    if (fut) { const d = (await xj(`https://contract.mexc.com/api/v1/contract/kline/${b}_USDT?interval=${iv}`)).data; rows = (d.time || []).map((t, i) => [+t, +d.open[i], +d.high[i], +d.low[i], +d.close[i], +d.amount[i] / (+d.close[i] || 1)]); }
+    else rows = (await xj(`https://api.mexc.com/api/v3/klines?symbol=${b}${q}&interval=${iv}&limit=${Math.min(n, 1000)}`)).map(k => [+k[0] / 1000, +k[1], +k[2], +k[3], +k[4], +k[5]]);
+  } else if (ex === 'bingx') {
+    if (fut) rows = ((await xj(`https://open-api.bingx.com/openApi/swap/v3/quote/klines?symbol=${b}-USDT&interval=${iv}&limit=${Math.min(n, 1000)}`)).data || []).map(k => [+k.time / 1000, +k.open, +k.high, +k.low, +k.close, +k.volume]);
+    else rows = ((await xj(`https://open-api.bingx.com/openApi/spot/v2/market/kline?symbol=${b}-${q}&interval=${iv}&limit=${Math.min(n, 1000)}&timestamp=${Date.now()}`)).data || []).map(k => [+k[0] / 1000, +k[1], +k[2], +k[3], +k[4], +k[5]]);
+  } else if (ex === 'weex') {
+    if (fut) { const x = await xj(`https://api-contract.weex.com/capi/v2/market/candles?symbol=cmt_${b.toLowerCase()}usdt&granularity=${iv}&limit=${Math.min(n, 1000)}`); rows = (x.data || x || []).map(k => [+k[0] / 1000, +k[1], +k[2], +k[3], +k[4], +k[5]]); }
+    else { const x = await xj(`https://api-spot.weex.com/api/v2/market/candles?symbol=${b}${q}_SPBL&period=${iv}&limit=${Math.min(n, 1000)}`); rows = (x.data || []).map(k => Array.isArray(k) ? [+k[0] / 1000, +k[1], +k[2], +k[3], +k[4], +k[5]] : [+k.ts / 1000, +k.open, +k.high, +k.low, +k.close, +k.baseVol]); }
+  } else if (ex === 'upbit') {
+    if (b === 'USDT') return null; const k = await upbitUsd();
+    rows = (await xj(`https://api.upbit.com/v1/candles/${iv}?market=KRW-${b}&count=${Math.min(n, 200)}`)).map(c => [Date.parse(c.candle_date_time_utc + 'Z') / 1000, c.opening_price / k, c.high_price / k, c.low_price / k, c.trade_price / k, +c.candle_acc_trade_volume]);
+  } else if (ex === 'kraken') {
+    const d = await xj(`https://api.kraken.com/0/public/OHLC?pair=${krk(b)}USD&interval=${iv}`); if (d.error && d.error.length) throw new Error(d.error[0]);
+    const key = Object.keys(d.result).find(x => x !== 'last'); rows = (d.result[key] || []).map(k => [+k[0], +k[1], +k[2], +k[3], +k[4], +k[6]]);
+  } else if (ex === 'whitebit') {
+    const d = await xj(`https://whitebit.com/api/v1/public/kline?market=${fut ? b + '_PERP' : b + '_' + q}&interval=${iv}&limit=${Math.min(n, 1440)}`);
+    rows = (d.result || []).map(k => [+k[0], +k[1], +k[3], +k[4], +k[2], +k[5]]);
+  } else if (ex === 'coinbase') {
+    rows = (await xj(`https://api.exchange.coinbase.com/products/${b}-USD/candles?granularity=${iv}`)).map(k => [+k[0], +k[3], +k[2], +k[1], +k[4], +k[5]]);
+  }
+  rows = rows.filter(r => r.every(v => isFinite(v))).sort((a, c) => a[0] - c[0]);
+  const out = []; for (const r of rows) { if (out.length && out[out.length - 1][0] === r[0]) out[out.length - 1] = r; else out.push(r); }
+  return out.slice(-n);
+}
+async function xRoute(ctx, kind) {
+  const u = ctx.url, ex = String(u.searchParams.get('ex') || '').toLowerCase(), mkt = u.searchParams.get('mkt') === 'futures' ? 'futures' : 'spot';
+  const b = String(u.searchParams.get('b') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 15), q = String(u.searchParams.get('q') || 'USDT').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+  if (!XEX.includes(ex) || !b) return json({ error: 'bad_request' }, 400);
+  const tf = String(u.searchParams.get('tf') || '1h'), n = Math.max(1, Math.min(1000, +u.searchParams.get('n') || 500));
+  const cache = caches.default, key = new Request(`https://cache.tckr.internal/x/${kind}/${ex}/${mkt}/${b}/${q}/${tf}/${n > 3 ? 'h' : 'l'}${n}`);
+  const hit = await cache.match(key); if (hit) return hit;
+  let data = null, err = null;
+  try { data = kind === 't' ? await xTicker(ex, mkt, b, q) : await xKlines(ex, mkt, b, q, tf, n); } catch (e) { err = String(e.message || e).slice(0, 120); }
+  if (!data) return json({ error: err || 'unsupported' }, err ? 502 : 404, { 'Cache-Control': 'public, max-age=60' });
+  const ttl = kind === 't' ? 10 : n <= 3 ? 4 : 30;
+  const res = json(kind === 't' ? data : { bars: data }, 200, { 'Cache-Control': 'public, max-age=' + ttl });
+  ctx.wait(cache.put(key, new Response(res.clone().body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=' + ttl } })));
+  return res;
+}
+
 export async function handle(context) {
   const { request: req, env } = context, url = new URL(req.url);
   const ctx = { req, env, url, kind: hostKind(url.host), wait: p => context.waitUntil(Promise.resolve(p).catch(e => console.log('bg error', e && e.message))) };
@@ -482,6 +581,8 @@ export async function handle(context) {
   try {
     if (path === '/fng' && m === 'GET') return await fearGreed(ctx);
     if (path === '/hashrate' && m === 'GET') return await hashRate(ctx);
+    if (path === '/xt' && m === 'GET') return await xRoute(ctx, 't');
+    if (path === '/xk' && m === 'GET') return await xRoute(ctx, 'k');
     { const mm = path.match(/^\/dexbook\/([A-Za-z0-9]{1,15})$/); if (mm && m === 'GET') return await dexBook(ctx, mm[1]); }
     if (path === '/liqstats' && m === 'GET') return await liqStats(ctx);
     { const cm = path.match(/^\/deepbook\/([A-Z0-9]{2,12})$/); if (cm && m === 'GET') return await deepBook(ctx, cm[1]); }

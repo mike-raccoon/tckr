@@ -72,7 +72,7 @@ if(![1,2,4,8,16].includes(S.layout))S.layout=1;
 if(S.bookCmp!=null){S.ind.cmp={on:!!S.bookCmp};delete S.bookCmp}
 if(S.indV!==2){for(const k in S.ind)if(S.ind[k]&&typeof S.ind[k]==='object')S.ind[k].on=k==='ema'||k==='ma';S.bookLive=false;S.indV=2;try{localStorage.setItem('myterm1',JSON.stringify(S))}catch(e){}}
 S.cells=DEF.cells.map((d,i)=>Object.assign({},d,(S.cells||[])[i]||{}));
-const SRCS=['all','binance','bybit','okx','dex'],SRCN={binance:'Binance',bybit:'Bybit',okx:'OKX',dex:'DEX'};
+const XEXS=['bitget','mexc','bingx','whitebit','weex','upbit','kraken','coinbase'],SRCS=['all','binance','bybit','okx',...XEXS,'dex'],SRCN={binance:'Binance',bybit:'Bybit',okx:'OKX',dex:'DEX',bitget:'Bitget',mexc:'MEXC',bingx:'BingX',whitebit:'WhiteBIT',weex:'WEEX',upbit:'Upbit',kraken:'Kraken',coinbase:'Coinbase'},SPOTONLY={upbit:1,kraken:1,coinbase:1},isExSrc=s=>s==='bybit'||s==='okx'||XEXS.includes(s);
 S.cells.forEach(c=>{c.mkt=mktOf(c.mkt);c.tf=TFM.norm(c.tf);if(!SRCS.includes(c.src))c.src=c.src==='dex'?'dex':'all'});
 S.alerts.forEach(a=>{a.mkt=mktOf(a.mkt);a.tf=TFM.norm(a.tf)});
 if(!Array.isArray(S.fav))S.fav=[];if(!Array.isArray(S.tfFav))S.tfFav=DEF.tfFav.slice();if(!Array.isArray(S.tfCustom))S.tfCustom=[];
@@ -162,7 +162,7 @@ class Cell{
   const hd=this.chEl=document.createElement('div');hd.className='ch';
   hd.innerHTML=`<button class="symb" type="button"><b></b><small></small></button>`+
    `<div class="seg mk" role="group"><button type="button" data-m="spot"></button><button type="button" data-m="futures"></button></div>`+
-   `<div class="seg srcs" role="group"><button type="button" data-s="all"></button><button type="button" data-s="binance"></button><button type="button" data-s="bybit"></button><button type="button" data-s="okx"></button></div><select class="srcSel"></select><label class="dexT"><input type="checkbox"><span>DEX</span></label>`+
+   `<div class="seg srcs" role="group"><button type="button" data-s="all"></button><button type="button" data-s="binance"></button><button type="button" data-s="bybit"></button><button type="button" data-s="okx"></button><select class="srcMore"></select></div><select class="srcSel"></select><label class="dexT"><input type="checkbox"><span>DEX</span></label>`+
    `<div class="tfs"></div><button type="button" class="tfm" aria-haspopup="menu">▾</button>`+
    `<select class="osc"></select>`;
   el.innerHTML=`<div class="info"></div>`+
@@ -176,7 +176,7 @@ class Cell{
   hd.querySelectorAll('.mk button').forEach(bt=>bt.onclick=()=>{const m=bt.dataset.m;if(m===this.cfg.mkt)return;this.cfg.mkt=m;save();
     track('select_symbol',{symbol:this.cfg.sym,market_type:m});this.load()});
   this.setSrc=s=>{if(s===this.cfg.src)return;this.cfg.src=s;if(s!=='dex')this.cfg.dex=null;save();track('select_source',{symbol:this.cfg.sym,source:s});this.load()};
-  hd.querySelectorAll('.srcs button').forEach(bt=>bt.onclick=()=>this.setSrc(bt.dataset.s));hd.querySelector('.srcSel').onchange=e=>this.setSrc(e.target.value);
+  hd.querySelectorAll('.srcs button').forEach(bt=>bt.onclick=()=>this.setSrc(bt.dataset.s));hd.querySelector('.srcSel').onchange=e=>this.setSrc(e.target.value);hd.querySelector('.srcMore').onchange=e=>{if(e.target.value)this.setSrc(e.target.value)};
   hd.querySelector('.dexT input').onchange=e=>{const on=e.target.checked;if(this.src==='dex'&&!on){this.cfg.src='all';this.cfg.dex=null}else this.cfg.dx=on;save();track('toggle_dex',{symbol:this.cfg.sym,on});this.load()};
   this.tfsEl.addEventListener('click',e=>{const b=e.target.closest('button[data-tf]');if(b)this.setTf(b.dataset.tf)});
   q('.tfm').onclick=e=>openTfMenu(this,e.currentTarget);
@@ -264,7 +264,7 @@ class Cell{
  setCompact(on){if(on===!!this.compact)return;this.compact=on;this.el.classList.toggle('compact',on);
   this.ch.applyOptions({layout:{fontSize:on?10:11},rightPriceScale:{minimumWidth:on?60:78}});this.sc.applyOptions({layout:{fontSize:on?10:11},rightPriceScale:{minimumWidth:on?60:78}});this.hc.applyOptions({layout:{fontSize:on?10:11},rightPriceScale:{minimumWidth:on?60:78}});this.fc.applyOptions({layout:{fontSize:on?10:11},rightPriceScale:{minimumWidth:on?60:78}});
   this.resetSub();if(this.b.length){this.compute();this.fit()}this.updRt();this.draw()}
- get src(){const c=this.cfg;if(c.mkt==='index')return 'all';if(c.src==='dex'&&(c.mkt!=='spot'||!SRC.isUsd(c.sym)))return 'all';return SRCS.includes(c.src)?c.src:'all'}
+ get src(){const c=this.cfg;if(c.mkt==='index')return 'all';if(c.src==='dex'&&(c.mkt!=='spot'||!SRC.isUsd(c.sym)))return 'all';if(SPOTONLY[c.src]&&c.mkt==='futures')return 'all';return SRCS.includes(c.src)?c.src:'all'}
  get dexOn(){const c=this.cfg;return this.src!=='dex'&&c.dx!==false&&c.mkt==='spot'&&SRC.isUsd(c.sym)}
  get tsec(){return TFM.sec(this.cfg.tf)}
  /* «+» біля ціни: горизонтальна лінія в один клік (на телефоні — після довгого тапу) */
@@ -287,9 +287,9 @@ class Cell{
  relabel(){const c=this.cfg,dex=this.src==='dex'&&(c.dex||this.pair);
   this.symBtn.querySelector('b').textContent=dex?dex.base:c.sym;this.symBtn.querySelector('small').textContent=dex?SRC.chainName(dex.chainId):this.src==='dex'?'DEX':MK[c.mkt].tag;this.symBtn.title=t('sym_btn_title');
   const mk=this.$q('.mk');mk.hidden=c.mkt==='index';mk.setAttribute('aria-label',t('mkt_aria'));mk.querySelectorAll('button').forEach(b=>{b.innerHTML=`<span class="mkl">${esc(t('mkt_'+b.dataset.m))}</span><span class="mks">${b.dataset.m==='spot'?'S':'F'}</span>`;b.title=t('mkt_'+b.dataset.m);b.classList.toggle('on',b.dataset.m===c.mkt)});
-  const sr=this.$q('.srcs'),dexOk=c.mkt==='spot'&&SRC.isUsd(c.sym);sr.hidden=c.mkt==='index';sr.setAttribute('aria-label',t('src_aria'));sr.querySelectorAll('button').forEach(b=>{const s=b.dataset.s;b.textContent=SRCN[s]||t('src_'+s);b.title=t('src_t_'+(s==='all'||s==='dex'?s:'ex'),{ex:SRCN[s]});b.hidden=s==='dex'&&!dexOk;b.classList.toggle('on',s===this.src)});
+  const sr=this.$q('.srcs'),dexOk=c.mkt==='spot'&&SRC.isUsd(c.sym);{const sm=sr.querySelector('.srcMore'),xs=XEXS.filter(s=>!(SPOTONLY[s]&&c.mkt==='futures')),on=XEXS.includes(this.src);sm.innerHTML=`<option value="">${esc(on?SRCN[this.src]:t('src_more'))}</option>`+xs.filter(s=>s!==this.src).map(s=>`<option value="${s}">${esc(SRCN[s])}</option>`).join('');sm.value='';sm.classList.toggle('on',on);sm.title=t('src_more_t')}sr.hidden=c.mkt==='index';sr.setAttribute('aria-label',t('src_aria'));sr.querySelectorAll('button').forEach(b=>{const s=b.dataset.s;b.textContent=SRCN[s]||t('src_'+s);b.title=t('src_t_'+(s==='all'||s==='dex'?s:'ex'),{ex:SRCN[s]});b.hidden=s==='dex'&&!dexOk;b.classList.toggle('on',s===this.src)});
   {const dt=this.$q('.dexT'),di=dt.querySelector('input');dt.hidden=!dexOk&&this.src!=='dex';di.checked=this.src==='dex'||c.dx!==false;dt.title=t('dex_toggle');
-   const ss=this.$q('.srcSel');ss.hidden=c.mkt==='index';ss.setAttribute('aria-label',t('src_aria'));ss.innerHTML=SRCS.filter(s=>s!=='dex'||this.src==='dex').map(s=>`<option value="${s}">${esc(SRCN[s]||t('src_'+s))}</option>`).join('');ss.value=this.src}
+   const ss=this.$q('.srcSel');ss.hidden=c.mkt==='index';ss.setAttribute('aria-label',t('src_aria'));ss.innerHTML=SRCS.filter(s=>(s!=='dex'||this.src==='dex')&&!(SPOTONLY[s]&&c.mkt==='futures')).map(s=>`<option value="${s}">${esc(SRCN[s]||t('src_'+s))}</option>`).join('');ss.value=this.src}
   this.renderTfs();this.$q('.tfm').title=t('tf_menu');this.$q('.tfm').setAttribute('aria-label',t('tf_menu'));
   this.oscSel.setAttribute('aria-label',t('osc_aria'));this.oscSel.innerHTML=OSC.map(k=>`<option value="${k}">${esc(OSCN[k]||t('osc_none'))}</option>`).join('');this.oscSel.value=c.osc;
   this.rtBtn.title=t('rt_btn');this.rtBtn.setAttribute('aria-label',t('rt_btn'));
@@ -307,7 +307,7 @@ class Cell{
   try{let bars;
    if(src==='dex'){const pair=await this.resolveDex();if(tok!==this.tok)return;this.pair=pair;this.relabel();bars=await SRC.geckoBars(pair,tf)}
    else if(mkt==='index'){const pl=TFM.plan(tf),need=pl.k===1?720:Math.min(1500,pl.k*400);this.pl=pl;this.idxQ=[pl.base,need];const raw=await IDX().bars(sym,pl.base,need);if(pl.k>1){this.base=raw;bars=TFM.resample(raw,tf)}else bars=raw}
-   else if(src==='bybit'||src==='okx'){const p0=TFM.plan(tf),need=p0.k===1?1000:Math.min(4000,p0.k*700);const r=await SRC.exBars(src,mkt,sym,tf,need);const pl=r.pl,raw=r.bars;this.pl=pl;
+   else if(isExSrc(src)){const p0=TFM.plan(tf),need=p0.k===1?1000:Math.min(4000,p0.k*700);const r=await SRC.exBars(src,mkt,sym,tf,need);const pl=r.pl,raw=r.bars;this.pl=pl;
     if(pl.k>1){this.base=raw;bars=TFM.resample(raw,tf)}else bars=raw}
    else{const pl=TFM.plan(tf),need=pl.k===1?1000:Math.min(6000,pl.k*700);const raw=await SRC.binanceBars(mkt,sym,pl.base,need);this.pl=pl;
     if(pl.k>1){this.base=raw;bars=TFM.resample(raw,tf)}else bars=raw}
@@ -318,7 +318,7 @@ class Cell{
    this.compute();this.fit();this.msg('');this.legend(null);
    if(src==='dex')this.timers.push(setInterval(()=>this.pollDex(tok),30000));
    else if(mkt==='index'){this.timers.push(setInterval(()=>this.pollIdx(tok),30000));this.info={idx:sym};this.renderInfo()}
-   else if(src==='bybit'||src==='okx'){this.xUsed=[];this.timers.push(setInterval(()=>this.pollEx(tok),3000))}
+   else if(isExSrc(src)){this.xUsed=[];this.timers.push(setInterval(()=>this.pollEx(tok),XEXS.includes(src)?5000:3000))}
    else{this.ws();if(src==='all'){this.refreshExtra(tok);this.timers.push(setInterval(()=>this.refreshExtra(tok),30000))}}
    if(this.dexOn){setTimeout(()=>this.refreshDexLine(tok),3000);this.timers.push(setInterval(()=>this.refreshDexLine(tok),60000))}
    if(mkt!=='index'){this.refreshInfo(tok);this.timers.push(setInterval(()=>this.refreshInfo(tok),20000))}
@@ -378,7 +378,7 @@ class Cell{
   if(inf.idx){p.push(`<b>${esc(inf.idx)}</b> ${esc(IDX().name(inf.idx,LANG))}`,`<span class="mute">${esc(t('idx_note'))}</span>`)}
   if(inf.pool){const x=inf.pool;p.push(`<b>${esc(x.baseToken.symbol)}/${esc(x.quoteToken.symbol)}</b> ${esc(SRC.chainName(x.chainId))} · ${esc(x.dexId)}`,`$${pxS(+x.priceUsd)}`,`${esc(t('info_liq'))} ${usdS((x.liquidity||{}).usd||0)}`,`${esc(t('info_vol24'))} ${usdS((x.volume||{}).h24||0)}`)}
   let cexV=0,ref=null;
-  if(inf.cex){for(const n of ['Binance','Bybit','OKX']){const v=inf.cex[n];if(!v)continue;if(!ref)ref=v.p;cexV+=v.v;p.push(`${n} <b>${pxS(v.p)}</b>`)}if(cexV)p.push(`CEX ${esc(t('info_vol24'))} ${usdS(cexV)}`)}
+  if(inf.cex){for(const n of Object.keys(inf.cex)){const v=inf.cex[n];if(!v)continue;if(!ref)ref=v.p;cexV+=v.v;p.push(`${n} <b>${pxS(v.p)}</b>`)}if(cexV)p.push(`CEX ${esc(t('info_vol24'))} ${usdS(cexV)}`)}
   if(inf.dex&&ref){const d=inf.dex,sp=(d.price-ref)/ref*100;p.push(`DEX <b>${pxS(d.price)}</b> (${esc(t('info_pools',{n:d.n}))})`,`${esc(t('info_spread'))} <b class="${sp>=0?'up':'dn'}">${sp>=0?'+':''}${sp.toFixed(2)}%</b>`,`DEX ${esc(t('info_vol24'))} ${usdS(d.vol)}`,`CEX+DEX ${usdS(cexV+d.vol)}`)}
   el.innerHTML=p.join('<span class="sep">·</span>');el.hidden=!p.length}
  stop(){this.pollT=0;this.wsFail=0;clearTimeout(this.retry);clearTimeout(this.pend);this.pend=0;(this.timers||[]).forEach(clearInterval);this.timers=[];if(this.sock){const s=this.sock;this.sock=null;try{s.close()}catch(e){}}}

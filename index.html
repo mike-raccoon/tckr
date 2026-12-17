@@ -23,7 +23,7 @@ try{if(localStorage.getItem('tckr_consent')==='granted'){gtag('consent','update'
 <meta name="apple-mobile-web-app-title" content="TCKR">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preload" href="/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/fonts/inter.css?v=20261217a">
+<link rel="stylesheet" href="/fonts/inter.css?v=20261217b">
 <title>tckr.trade — Free Crypto Trading Terminal &amp; Multi-Charting Tool</title>
 <meta name="description" content="Free multi-exchange crypto charting terminal and TradingView alternative: Binance, Bybit, OKX and DEX charts, Spot and Futures, up to 16 charts on one screen, market indices (TOTAL, BTC.D), price and RSI alerts, volume profile and liquidations.">
 <meta name="keywords" content="free crypto charting terminal, multi-exchange crypto charts, TradingView alternative, Binance Bybit OKX charts, crypto market indices, BTC dominance, fear and greed index, multi-chart layout, RSI alerts, price alerts, aggregated order book, liquidations feed, DEX charts, volume profile, crypto terminal">
@@ -79,7 +79,7 @@ h1.logo{margin:0 10px 0 2px;line-height:0}h1.logo a{display:flex;align-items:cen
 .vh{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .grp{display:flex}.grp button+button{margin-left:-1px}
 #hint{flex:1;color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.seg{display:inline-flex;flex:none}.seg button{height:24px;padding:2px 8px;font-size:12px}.seg button+button{margin-left:-1px}
+.seg{display:inline-flex;flex:none}.srcs .srcMore{height:24px;margin-left:-1px;padding:0 20px 0 8px;font-size:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:0;cursor:pointer;appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 10px) 50%,calc(100% - 6px) 50%;background-size:4px 4px;background-repeat:no-repeat}.srcs .srcMore.on{background-color:var(--acc);color:var(--acc-ink)}header .srcs .srcMore{height:28px}.seg button{height:24px;padding:2px 8px;font-size:12px}.seg button+button{margin-left:-1px}
 header .seg button{height:28px}
 .ib{width:28px;padding:0;display:inline-grid;place-items:center}.ib svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:square}
 #themeBtn .sun{display:none}#themeBtn.dark .sun{display:block}#themeBtn.dark .moon{display:none}
@@ -106,7 +106,7 @@ header .seg button{height:28px}
 .osc{height:24px;padding:0 4px;font-size:12px}
 .leg{color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-left:4px}
 .leg i{font-style:normal;color:var(--ink)}.leg em{font-style:normal;font-size:11px;margin-left:6px}
-.info{flex:none;font-size:11.5px;color:var(--mute);padding:3px 8px;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--panel)}
+.info{flex:none;font-size:11.5px;color:var(--mute);padding:3px 8px;border-bottom:1px solid var(--line);white-space:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;background:var(--panel)}
 .info b{color:var(--ink);font-weight:600}.info .sep{margin:0 6px;color:var(--line)}.up{color:var(--up)}.dn{color:var(--dn)}
 .main{position:relative;flex:1 1 auto;min-height:0}
 .sub{position:relative;flex:0 0 26%;border-top:1px solid var(--line);min-height:0}
@@ -762,17 +762,17 @@ body.m-acct #mAcctSheet{display:block;position:fixed;left:0;right:0;bottom:var(-
 </div>
 <datalist id="syms"></datalist>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="/analytics.js?v=20261217a"></script>
-<script src="/translations.js?v=20261217a"></script>
+<script src="/analytics.js?v=20261217b"></script>
+<script src="/translations.js?v=20261217b"></script>
 <script src="/vendor/lightweight-charts-4.1.3.js"></script>
-<script src="/tf.js?v=20261217a"></script>
-<script src="/sources.js?v=20261217a"></script>
-<script src="/book.js?v=20261217a"></script>
-<script src="/draw.js?v=20261217a"></script>
-<script src="/indices.js?v=20261217a"></script>
-<script src="/bubbles.js?v=20261217a"></script>
-<script src="/app.js?v=20261217a"></script>
-<script src="/pwa.js?v=20261217a"></script>
-<script src="/account.js?v=20261217a"></script>
+<script src="/tf.js?v=20261217b"></script>
+<script src="/sources.js?v=20261217b"></script>
+<script src="/book.js?v=20261217b"></script>
+<script src="/draw.js?v=20261217b"></script>
+<script src="/indices.js?v=20261217b"></script>
+<script src="/bubbles.js?v=20261217b"></script>
+<script src="/app.js?v=20261217b"></script>
+<script src="/pwa.js?v=20261217b"></script>
+<script src="/account.js?v=20261217b"></script>
 </body>
 </html>
