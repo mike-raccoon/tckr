@@ -499,7 +499,7 @@ async function xTicker(ex, mkt, b, q) {
   }
   if (ex === 'weex') {
     if (fut) { const x = await xj(`https://api-contract.weex.com/capi/v2/market/ticker?symbol=cmt_${b.toLowerCase()}usdt`); const d = x.data || x; return { p: +d.last, o: +d.last / (1 + (+d.priceChangePercent || 0)), v: +d.volume_24h || +d.quote_volume || 0 }; }
-    const x = await xj(`https://api-spot.weex.com/api/v2/market/ticker?symbol=${b}${q}_SPBL`); const d = x.data || x; return { p: +d.close || +d.last, o: +d.openUtc0 || +d.open, v: +d.quoteVol || +d.usdtVol || 0 };
+    const x = await xj(`https://api-spot.weex.com/api/v3/market/ticker/24hr?symbol=${b}${q}`), d = Array.isArray(x) ? x[0] : (x.data || x); return { p: +d.lastPrice, o: +d.openPrice, v: +d.quoteVolume || 0 };
   }
   if (ex === 'upbit') {
     if (b === 'USDT') return null; const k = await upbitUsd(); const d = await xj(`https://api.upbit.com/v1/ticker?markets=KRW-${b}`); const x = d[0];
@@ -520,7 +520,7 @@ const XTF = {
   bitget: { s: { '1m': '1min', '5m': '5min', '15m': '15min', '30m': '30min', '1h': '1h', '4h': '4h', '1D': '1day', '1W': '1week', '1M': '1M' }, f: { '1m': '1m', '5m': '5m', '15m': '15m', '30m': '30m', '1h': '1H', '4h': '4H', '1D': '1D', '1W': '1W', '1M': '1M' } },
   mexc: { s: { '1m': '1m', '5m': '5m', '15m': '15m', '30m': '30m', '1h': '60m', '4h': '4h', '1D': '1d', '1W': '1W', '1M': '1M' }, f: { '1m': 'Min1', '5m': 'Min5', '15m': 'Min15', '30m': 'Min30', '1h': 'Min60', '4h': 'Hour4', '1D': 'Day1', '1W': 'Week1', '1M': 'Month1' } },
   bingx: { s: { '1m': '1m', '5m': '5m', '15m': '15m', '30m': '30m', '1h': '1h', '4h': '4h', '1D': '1d', '1W': '1w', '1M': '1M' }, f: { '1m': '1m', '5m': '5m', '15m': '15m', '30m': '30m', '1h': '1h', '4h': '4h', '1D': '1d', '1W': '1w', '1M': '1M' } },
-  weex: { s: { '1m': '1min', '5m': '5min', '15m': '15min', '30m': '30min', '1h': '1h', '4h': '4h', '1D': '1day', '1W': '1week' }, f: { '1m': '1m', '5m': '5m', '15m': '15m', '30m': '30m', '1h': '1h', '4h': '4h', '1D': '1d', '1W': '1w' } },
+  weex: { s: { '1m': '1m', '5m': '5m', '15m': '15m', '30m': '30m', '1h': '1h', '4h': '4h', '1D': '1d', '1W': '1w' }, f: { '1m': '1m', '5m': '5m', '15m': '15m', '30m': '30m', '1h': '1h', '4h': '4h', '1D': '1d', '1W': '1w' } },
   upbit: { s: { '1m': 'minutes/1', '5m': 'minutes/5', '15m': 'minutes/15', '30m': 'minutes/30', '1h': 'minutes/60', '4h': 'minutes/240', '1D': 'days', '1W': 'weeks', '1M': 'months' } },
   kraken: { s: { '1m': 1, '5m': 5, '15m': 15, '30m': 30, '1h': 60, '4h': 240, '1D': 1440, '1W': 10080 } },
   coinbase: { s: { '1m': 60, '5m': 300, '15m': 900, '1h': 3600, '1D': 86400 } },
@@ -541,7 +541,7 @@ async function xKlines(ex, mkt, b, q, tf, n) {
     else rows = ((await xj(`https://open-api.bingx.com/openApi/spot/v2/market/kline?symbol=${b}-${q}&interval=${iv}&limit=${Math.min(n, 1000)}&timestamp=${Date.now()}`)).data || []).map(k => [+k[0] / 1000, +k[1], +k[2], +k[3], +k[4], +k[5]]);
   } else if (ex === 'weex') {
     if (fut) { const x = await xj(`https://api-contract.weex.com/capi/v2/market/candles?symbol=cmt_${b.toLowerCase()}usdt&granularity=${iv}&limit=${Math.min(n, 1000)}`); rows = (x.data || x || []).map(k => [+k[0] / 1000, +k[1], +k[2], +k[3], +k[4], +k[5]]); }
-    else { const x = await xj(`https://api-spot.weex.com/api/v2/market/candles?symbol=${b}${q}_SPBL&period=${iv}&limit=${Math.min(n, 1000)}`); rows = (x.data || []).map(k => Array.isArray(k) ? [+k[0] / 1000, +k[1], +k[2], +k[3], +k[4], +k[5]] : [+k.ts / 1000, +k.open, +k.high, +k.low, +k.close, +k.baseVol]); }
+    else { const x = await xj(`https://api-spot.weex.com/api/v3/market/klines?symbol=${b}${q}&interval=${iv}&limit=${Math.min(n, 1000)}`); rows = (x.data || x || []).map(k => [+k[0] / 1000, +k[1], +k[2], +k[3], +k[4], +k[5]]); }
   } else if (ex === 'upbit') {
     if (b === 'USDT') return null; const k = await upbitUsd();
     rows = (await xj(`https://api.upbit.com/v1/candles/${iv}?market=KRW-${b}&count=${Math.min(n, 200)}`)).map(c => [Date.parse(c.candle_date_time_utc + 'Z') / 1000, c.opening_price / k, c.high_price / k, c.low_price / k, c.trade_price / k, +c.candle_acc_trade_volume]);

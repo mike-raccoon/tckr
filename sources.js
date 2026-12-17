@@ -126,11 +126,33 @@
   const xSup = ex => XSUP[ex] || S9;
   const xOk = (ex, mkt) => !(mkt === 'futures' && XSPOT[ex]);
   const xq = (ex, mkt, sym) => `ex=${ex}&mkt=${mkt}&b=${encodeURIComponent(base(sym).toUpperCase())}&q=${encodeURIComponent(mkt === 'futures' ? 'USDT' : quote(sym).toUpperCase())}`;
+  /* Bitget і WEEX блокують запити з серверів Cloudflare — для них, якщо проксі не відповів, ходимо напряму з браузера */
+  const BG = { s: { '1m': '1min', '5m': '5min', '15m': '15min', '30m': '30min', '1h': '1h', '4h': '4h', '1D': '1day', '1W': '1week', '1M': '1M' }, f: { '1m': '1m', '5m': '5m', '15m': '15m', '30m': '30m', '1h': '1H', '4h': '4H', '1D': '1D', '1W': '1W', '1M': '1M' } };
+  const XD = {
+    bitget: {
+      t: async (mkt, b, q) => { const fut = mkt === 'futures', d = await j(fut ? `https://api.bitget.com/api/v2/mix/market/ticker?symbol=${b}USDT&productType=USDT-FUTURES` : `https://api.bitget.com/api/v2/spot/market/tickers?symbol=${b}${q}`), x = d.data[0]; return { p: +x.lastPr, v: +x.quoteVolume || +x.usdtVolume || 0 }; },
+      k: async (mkt, b, q, tf, n) => { const fut = mkt === 'futures', iv = BG[fut ? 'f' : 's'][tf]; if (!iv) return [];
+        const d = await j(fut ? `https://api.bitget.com/api/v2/mix/market/candles?symbol=${b}USDT&productType=USDT-FUTURES&granularity=${iv}&limit=${Math.min(n, 1000)}` : `https://api.bitget.com/api/v2/spot/market/candles?symbol=${b}${q}&granularity=${iv}&limit=${Math.min(n, 1000)}`);
+        return (d.data || []).map(k => ({ t: +k[0] / 1000, o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5] })).sort((a, c) => a.t - c.t); }
+    }
+    ,weex: {
+      t: async (mkt, b, q) => { if (mkt === 'futures') { const x = await j(`https://api-contract.weex.com/capi/v2/market/ticker?symbol=cmt_${b.toLowerCase()}usdt`); const d = x.data || x; return { p: +d.last, v: +d.volume_24h || 0 }; }
+        const x = await j(`https://api-spot.weex.com/api/v3/market/ticker/24hr?symbol=${b}${q}`), d = Array.isArray(x) ? x[0] : (x.data || x); return { p: +d.lastPrice, v: +d.quoteVolume || 0 }; },
+      k: async (mkt, b, q, tf, n) => { const iv = { '1m': '1m', '5m': '5m', '15m': '15m', '30m': '30m', '1h': '1h', '4h': '4h', '1D': '1d', '1W': '1w' }[tf]; if (!iv) return [];
+        if (mkt === 'futures') { const x = await j(`https://api-contract.weex.com/capi/v2/market/candles?symbol=cmt_${b.toLowerCase()}usdt&granularity=${iv}&limit=${Math.min(n, 1000)}`); return (x.data || x || []).map(k => ({ t: +k[0] / 1000, o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5] })).sort((a, c) => a.t - c.t); }
+        const x = await j(`https://api-spot.weex.com/api/v3/market/klines?symbol=${b}${q}&interval=${iv}&limit=${Math.min(n, 1000)}`); return (x.data || x || []).map(k => ({ t: +k[0] / 1000, o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5] })).sort((a, c) => a.t - c.t); }
+    }
+  };
   async function xBars(ex, mkt, sym, baseTf, n) {
-    const r = await fetch(`/api/xk?${xq(ex, mkt, sym)}&tf=${encodeURIComponent(baseTf)}&n=${n}`); if (!r.ok) throw new Error(XN[ex]);
-    const d = await r.json(); return (d.bars || []).map(k => ({ t: k[0], o: k[1], h: k[2], l: k[3], c: k[4], v: k[5] }));
+    try {
+      const r = await fetch(`/api/xk?${xq(ex, mkt, sym)}&tf=${encodeURIComponent(baseTf)}&n=${n}`); if (!r.ok) throw new Error(XN[ex]);
+      const d = await r.json(); return (d.bars || []).map(k => ({ t: k[0], o: k[1], h: k[2], l: k[3], c: k[4], v: k[5] }));
+    } catch (e) { if (XD[ex]) return XD[ex].k(mkt, base(sym).toUpperCase(), quote(sym).toUpperCase(), baseTf, n); throw e; }
   }
-  async function xTick(ex, mkt, sym) { const r = await fetch(`/api/xt?${xq(ex, mkt, sym)}`); if (!r.ok) throw new Error(XN[ex]); const d = await r.json(); return { p: +d.p, v: +d.v || 0 }; }
+  async function xTick(ex, mkt, sym) {
+    try { const r = await fetch(`/api/xt?${xq(ex, mkt, sym)}`); if (!r.ok) throw new Error(XN[ex]); const d = await r.json(); return { p: +d.p, v: +d.v || 0 }; }
+    catch (e) { if (XD[ex]) return XD[ex].t(mkt, base(sym).toUpperCase(), quote(sym).toUpperCase()); throw e; }
+  }
 
   // повні свічки окремої біржі (Bybit / OKX): базові свічки + план ресемплінгу
   const okRow = (k, mkt) => ({ t: +k[0] / 1000, o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +(mkt === 'futures' ? k[6] : k[5]) });
