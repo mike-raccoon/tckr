@@ -22,6 +22,7 @@
       tg = { ...tg, mkt: mktOverride, src: EX[tg.src] ? tg.src : 'all' };
     }
     if (CMP.on && tg && CMP.sym !== tg.sym) { CMP.d = null; CMP.sym = tg.sym; cmpPoll(); }
+    if (DXB.on && tg && DXB.sym !== tg.sym) { DXB.d = null; DXB.sym = tg.sym; dexPoll(); }
     const key = tg ? tg.sym + '|' + tg.mkt + '|' + tg.src : '';
     if (target && target.key === key) return;
     target = tg ? { ...tg, key } : null;
@@ -281,10 +282,47 @@
     onWalls();
   }
 
+  /* DEX-стакан на графіку: Hyperliquid (агрегований L2, два масштаби) + dYdX v4 (повний стакан індексатора), раз на 30 с.
+     Поблизу ціни (±5%) — топ-3 на бік, далі до ±20% — найбільші, разом до 10 на бік. */
+  const DXB = { on: false, d: null, timer: null, sym: null, busy: false };
+  async function dexPoll() {
+    if (!DXB.on || !lastTg || lastTg.idx || lastTg.src === 'dex' || document.hidden || DXB.busy) return;
+    const sym = lastTg.sym, base = T.src.base(sym).toUpperCase(); DXB.busy = true;
+    try {
+      const src = await fetch('/api/dexbook/' + encodeURIComponent(base)).then(r => r.ok ? r.json() : null).catch(() => null);
+      if (!DXB.on || !lastTg || lastTg.sym !== sym || !src) return;
+      DXB.d = dexBuild(src); DXB.sym = sym; onWalls();
+    } finally { DXB.busy = false; }
+  }
+  function dexBuild(src) {
+    const mid = midOf({ a: src.hl3 }) || midOf({ a: src.dy }) || midOf({ a: src.hl2 }); if (!mid) return null;
+    const step = niceS(mid * 0.002), lv = { bids: new Map(), asks: new Map() }, tot = { bids: 0, asks: 0 }, ex = new Set();
+    const add = (o, name, nearOnly, farOnly) => { for (const side of ['bids', 'asks']) for (const [p, q] of o[side]) {
+      const d = Math.abs(p - mid) / mid; if (d > 0.2 || (nearOnly && d > 0.05) || (farOnly && d <= 0.05) || !(q > 0)) continue;
+      const k = side === 'bids' ? Math.floor(p / step + 1e-9) * step : Math.ceil(p / step - 1e-9) * step;
+      let e = lv[side].get(k); if (!e) lv[side].set(k, (e = { p: k, v: 0, hl: 0, dy: 0 }));
+      e.v += p * q; e[name] += p * q; tot[side] += p * q; ex.add(name);
+    } };
+    // Hyperliquid: дрібний масштаб для ±5%, грубий — для 5–20% (щоб не рахувати двічі)
+    add(src.hl3, 'hl', true, false); add(src.hl2, 'hl', false, true); add(src.dy, 'dy', false, false);
+    const top = side => {
+      const all = [...lv[side].values()].sort((a, b) => b.v - a.v), near = o => Math.abs(o.p - mid) / mid <= 0.05;
+      const n3 = all.filter(near).slice(0, 3), far = all.filter(o => !near(o)).slice(0, 10 - n3.length);
+      return [...n3, ...far].map(o => ({ ...o, side: side === 'bids' ? 'bid' : 'ask' }));
+    };
+    return { mid, levels: [...top('asks'), ...top('bids')], tot, ex: [...ex] };
+  }
+  function setDex(on) {
+    DXB.on = !!on; clearInterval(DXB.timer); DXB.timer = null;
+    if (DXB.on) { DXB.sym = lastTg && lastTg.sym; dexPoll(); DXB.timer = setInterval(dexPoll, 30000); }
+    else DXB.d = null;
+    onWalls();
+  }
+
   T.book = {
     init(o) { t = o.t || t; onWalls = o.onWalls || onWalls; onLiq = o.onLiq || onLiq; onStep = o.onStep || onStep; track = o.track || track; if (o.step != null) stepIdx = Math.max(0, Math.min(4, +o.step)); bindUI(); bindLiq(); startLiq(); renderLiq(); },
     setStep, stepLabels, get step() { return stepIdx; },
-    setTarget, setVisible, setPaused, setMkt, setCompare, get cmp() { return CMP; }, get mktOverride() { return mktOverride; }, get paused() { return paused; }, setSymbols, liqFor, rerender() { render(); renderLiq(); },
+    setTarget, setVisible, setPaused, setMkt, setCompare, get cmp() { return CMP; }, setDex, get dex() { return DXB; }, get mktOverride() { return mktOverride; }, get paused() { return paused; }, setSymbols, liqFor, rerender() { render(); renderLiq(); },
     get walls() { return walls; }, get target() { return target; }, EXC
   };
 })();

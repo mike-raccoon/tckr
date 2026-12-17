@@ -460,6 +460,21 @@ async function hashRate(ctx) {
   return res;
 }
 
+/* ---------- DEX-стакан: Hyperliquid (L2, 2 масштаби) + dYdX v4, кеш 20 с ---------- */
+async function dexBook(ctx, base) {
+  base = String(base || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 15);
+  if (!base) return json({ error: 'bad_symbol' }, 400);
+  const cache = caches.default, key = new Request('https://cache.tckr.internal/dexbook/v1/' + base);
+  const hit = await cache.match(key); if (hit) return hit;
+  const hl = nsf => fetch('https://api.hyperliquid.xyz/info', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'l2Book', coin: base, nSigFigs: nsf }) }).then(r => r.ok ? r.json() : null).catch(() => null);
+  const [h3, h2, dy] = await Promise.all([hl(3), hl(2), fetch(`https://indexer.dydx.trade/v4/orderbooks/perpetualMarket/${base}-USD`, { headers: { accept: 'application/json' } }).then(r => r.ok ? r.json() : null).catch(() => null)]);
+  const lv = d => d && Array.isArray(d.levels) ? { bids: (d.levels[0] || []).map(x => [+x.px, +x.sz]), asks: (d.levels[1] || []).map(x => [+x.px, +x.sz]) } : { bids: [], asks: [] };
+  const out = { hl3: lv(h3), hl2: lv(h2), dy: dy && dy.bids ? { bids: dy.bids.map(x => [+x.price, +x.size]), asks: (dy.asks || []).map(x => [+x.price, +x.size]) } : { bids: [], asks: [] } };
+  const res = json(out, 200, { 'Cache-Control': 'public, max-age=15' });
+  ctx.wait(cache.put(key, new Response(res.clone().body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=20' } })));
+  return res;
+}
+
 export async function handle(context) {
   const { request: req, env } = context, url = new URL(req.url);
   const ctx = { req, env, url, kind: hostKind(url.host), wait: p => context.waitUntil(Promise.resolve(p).catch(e => console.log('bg error', e && e.message))) };
@@ -467,6 +482,7 @@ export async function handle(context) {
   try {
     if (path === '/fng' && m === 'GET') return await fearGreed(ctx);
     if (path === '/hashrate' && m === 'GET') return await hashRate(ctx);
+    { const mm = path.match(/^\/dexbook\/([A-Za-z0-9]{1,15})$/); if (mm && m === 'GET') return await dexBook(ctx, mm[1]); }
     if (path === '/liqstats' && m === 'GET') return await liqStats(ctx);
     { const cm = path.match(/^\/deepbook\/([A-Z0-9]{2,12})$/); if (cm && m === 'GET') return await deepBook(ctx, cm[1]); }
     { const lm = path.match(/^\/logo\/([A-Za-z0-9]{1,15})$/); if (lm && m === 'GET') return await coinLogo(ctx, lm[1].toUpperCase()); }
