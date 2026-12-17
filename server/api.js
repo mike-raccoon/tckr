@@ -478,7 +478,7 @@ async function dexBook(ctx, base) {
 /* ---------- Додаткові біржі (BingX, Bitget, Upbit, WEEX, MEXC, Kraken, Coinbase) через проксі: тікер і свічки у спільному форматі ---------- */
 const XEX = ['bingx', 'bitget', 'upbit', 'weex', 'mexc', 'kraken', 'coinbase', 'whitebit'];
 const XSPOT_ONLY = { upbit: 1, kraken: 1, coinbase: 1 };
-const xj = async (u, h) => { const r = await fetch(u, { headers: { accept: 'application/json', 'User-Agent': 'tckr.trade/1.0', ...(h || {}) } }); if (!r.ok) throw new Error(u.split('/')[2] + ' ' + r.status); return r.json(); };
+const xj = async (u, h) => { const r = await fetch(u, { headers: { accept: 'application/json', 'User-Agent': 'Mozilla/5.0 (compatible; tckr.trade/1.0)', ...(h || {}) } }); if (!r.ok) { const tx = await r.text().catch(() => ''); throw new Error(u.split('/')[2] + ' ' + r.status + ' ' + tx.slice(0, 80)); } return r.json(); };
 const krk = b => (b === 'BTC' ? 'XBT' : b);
 let UPKRW = { at: 0, v: 0 };
 async function upbitUsd() { if (Date.now() - UPKRW.at < 60000 && UPKRW.v) return UPKRW.v; const d = await xj('https://api.upbit.com/v1/ticker?markets=KRW-USDT'); UPKRW = { at: Date.now(), v: +d[0].trade_price }; return UPKRW.v; }
@@ -567,7 +567,7 @@ async function xRoute(ctx, kind) {
   const hit = await cache.match(key); if (hit) return hit;
   let data = null, err = null;
   try { data = kind === 't' ? await xTicker(ex, mkt, b, q) : await xKlines(ex, mkt, b, q, tf, n); } catch (e) { err = String(e.message || e).slice(0, 120); }
-  if (!data) return json({ error: err || 'unsupported' }, err ? 502 : 404, { 'Cache-Control': 'public, max-age=60' });
+  if (!data) return json({ error: err || 'unsupported' }, err ? 424 : 404, { 'Cache-Control': 'public, max-age=60' });
   const ttl = kind === 't' ? 10 : n <= 3 ? 4 : 30;
   const res = json(kind === 't' ? data : { bars: data }, 200, { 'Cache-Control': 'public, max-age=' + ttl });
   ctx.wait(cache.put(key, new Response(res.clone().body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=' + ttl } })));
