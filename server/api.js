@@ -574,6 +574,33 @@ async function xRoute(ctx, kind) {
   return res;
 }
 
+/* ---------- Індекс долара DXY (ICE, DX-Y.NYB) через Yahoo Finance; агрегація до потрібного таймфрейму, кеш ---------- */
+const DXT = { '1m': ['1m', '7d', 60], '3m': ['1m', '7d', 180], '5m': ['5m', '60d', 300], '15m': ['15m', '60d', 900], '30m': ['30m', '60d', 1800], '1h': ['60m', '730d', 3600], '2h': ['60m', '730d', 7200], '4h': ['60m', '730d', 14400], '6h': ['60m', '730d', 21600], '8h': ['60m', '730d', 28800], '12h': ['60m', '730d', 43200], '1D': ['1d', '20y', 86400], '3D': ['1d', '20y', 259200], '1W': ['1wk', 'max', 0], '1M': ['1mo', 'max', 0] };
+async function dxy(ctx) {
+  const tf = ctx.url.searchParams.get('tf') || '1h', d = DXT[tf]; if (!d) return json({ error: 'bad_tf' }, 400);
+  const cache = caches.default, key = new Request('https://cache.tckr.internal/dxy/v1/' + tf);
+  const hit = await cache.match(key); if (hit) return hit;
+  let r = null;
+  for (const host of ['query1.finance.yahoo.com', 'query2.finance.yahoo.com']) {
+    try { const x = await fetch(`https://${host}/v8/finance/chart/DX-Y.NYB?interval=${d[0]}&range=${d[1]}&includePrePost=false`, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36', accept: 'application/json' } }); if (x.ok) { r = await x.json(); break; } } catch (e) {}
+  }
+  const res0 = r && r.chart && r.chart.result && r.chart.result[0];
+  if (!res0 || !res0.timestamp) return json({ error: 'unavailable' }, 424, { 'Cache-Control': 'no-store' });
+  const q = res0.indicators.quote[0], ts = res0.timestamp, rows = [];
+  for (let i = 0; i < ts.length; i++) { const o = q.open[i], h = q.high[i], l = q.low[i], c = q.close[i]; if ([o, h, l, c].every(v => v != null && isFinite(v))) rows.push([ts[i], o, h, l, c]); }
+  let bars = rows;
+  if (d[2] && ['3m', '2h', '4h', '6h', '8h', '12h', '3D'].includes(tf)) {
+    const m = new Map(); for (const [t, o, h, l, c] of rows) { const k = Math.floor(t / d[2]) * d[2]; const b = m.get(k); if (!b) m.set(k, [k, o, h, l, c]); else { b[2] = Math.max(b[2], h); b[3] = Math.min(b[3], l); b[4] = c; } }
+    bars = [...m.values()].sort((a, b) => a[0] - b[0]);
+  } else if (['1D', '1W', '1M'].includes(tf)) bars = rows.map(r => [Math.floor(r[0] / 86400) * 86400, r[1], r[2], r[3], r[4]]);
+  const mt = res0.meta || {};
+  const out = { bars: bars.slice(-5000), p: +mt.regularMarketPrice || (bars.length ? bars[bars.length - 1][4] : null), prev: +mt.chartPreviousClose || +mt.previousClose || null };
+  const ttl = ['1m', '3m', '5m'].includes(tf) ? 30 : 120;
+  const res = json(out, 200, { 'Cache-Control': 'public, max-age=' + ttl });
+  ctx.wait(cache.put(key, new Response(res.clone().body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=' + ttl } })));
+  return res;
+}
+
 export async function handle(context) {
   const { request: req, env } = context, url = new URL(req.url);
   const ctx = { req, env, url, kind: hostKind(url.host), wait: p => context.waitUntil(Promise.resolve(p).catch(e => console.log('bg error', e && e.message))) };
@@ -581,6 +608,7 @@ export async function handle(context) {
   try {
     if (path === '/fng' && m === 'GET') return await fearGreed(ctx);
     if (path === '/hashrate' && m === 'GET') return await hashRate(ctx);
+    if (path === '/dxy' && m === 'GET') return await dxy(ctx);
     if (path === '/xt' && m === 'GET') return await xRoute(ctx, 't');
     if (path === '/xk' && m === 'GET') return await xRoute(ctx, 'k');
     { const mm = path.match(/^\/dexbook\/([A-Za-z0-9]{1,15})$/); if (mm && m === 'GET') return await dexBook(ctx, mm[1]); }
