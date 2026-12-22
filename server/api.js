@@ -578,7 +578,7 @@ async function xRoute(ctx, kind) {
 const DXT = { '1m': ['1m', '7d', 60], '3m': ['1m', '7d', 180], '5m': ['5m', '60d', 300], '15m': ['15m', '60d', 900], '30m': ['30m', '60d', 1800], '1h': ['60m', '730d', 3600], '2h': ['60m', '730d', 7200], '4h': ['60m', '730d', 14400], '6h': ['60m', '730d', 21600], '8h': ['60m', '730d', 28800], '12h': ['60m', '730d', 43200], '1D': ['1d', '20y', 86400], '3D': ['1d', '20y', 259200], '1W': ['1wk', '15y', 0], '1M': ['1mo', '30y', 0] };
 async function dxy(ctx) {
   const tf = ctx.url.searchParams.get('tf') || '1h', d = DXT[tf]; if (!d) return json({ error: 'bad_tf' }, 400);
-  const cache = caches.default, key = new Request('https://cache.tckr.internal/dxy/v2/' + tf);
+  const cache = caches.default, key = new Request('https://cache.tckr.internal/dxy/v3/' + tf);
   const hit = await cache.match(key); if (hit) return hit;
   let r = null;
   for (const host of ['query1.finance.yahoo.com', 'query2.finance.yahoo.com']) {
@@ -593,7 +593,12 @@ async function dxy(ctx) {
   if (d[2] && ['3m', '2h', '4h', '6h', '8h', '12h', '3D'].includes(tf)) {
     const m = new Map(); for (const [t, o, h, l, c] of rows) { const k = Math.floor(t / d[2]) * d[2]; const b = m.get(k); if (!b) m.set(k, [k, o, h, l, c]); else { b[2] = Math.max(b[2], h); b[3] = Math.min(b[3], l); b[4] = c; } }
     bars = [...m.values()].sort((a, b) => a[0] - b[0]);
-  } else if (['1D', '1W', '1M'].includes(tf)) bars = rows.map(r => [Math.floor(r[0] / 86400) * 86400, r[1], r[2], r[3], r[4]]);
+  } else if (['1D', '1W', '1M'].includes(tf)) {
+    bars = [];
+    for (const r of rows) { const b = [Math.floor(r[0] / 86400) * 86400, r[1], r[2], r[3], r[4]], pv = bars[bars.length - 1];
+      const same = pv && (tf === '1D' ? pv[0] === b[0] : tf === '1W' ? b[0] - pv[0] < 7 * 86400 : new Date(pv[0] * 1000).getUTCMonth() === new Date(b[0] * 1000).getUTCMonth() && b[0] - pv[0] < 32 * 86400);
+      if (same) { pv[2] = Math.max(pv[2], b[2]); pv[3] = Math.min(pv[3], b[3]); pv[4] = b[4]; } else bars.push(b); }
+  }
   const mt = res0.meta || {};
   const out = { bars: bars.slice(-5000), p: +mt.regularMarketPrice || (bars.length ? bars[bars.length - 1][4] : null), prev: +mt.chartPreviousClose || +mt.previousClose || null };
   const ttl = ['1m', '3m', '5m'].includes(tf) ? 30 : 120;
