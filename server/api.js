@@ -575,14 +575,15 @@ async function xRoute(ctx, kind) {
 }
 
 /* ---------- Індекс долара DXY (ICE, DX-Y.NYB) через Yahoo Finance; агрегація до потрібного таймфрейму, кеш ---------- */
-const DXT = { '1m': ['1m', '7d', 60], '3m': ['1m', '7d', 180], '5m': ['5m', '60d', 300], '15m': ['15m', '60d', 900], '30m': ['30m', '60d', 1800], '1h': ['60m', '730d', 3600], '2h': ['60m', '730d', 7200], '4h': ['60m', '730d', 14400], '6h': ['60m', '730d', 21600], '8h': ['60m', '730d', 28800], '12h': ['60m', '730d', 43200], '1D': ['1d', '20y', 86400], '3D': ['1d', '20y', 259200], '1W': ['1wk', 'max', 0], '1M': ['1mo', 'max', 0] };
+const DXT = { '1m': ['1m', '7d', 60], '3m': ['1m', '7d', 180], '5m': ['5m', '60d', 300], '15m': ['15m', '60d', 900], '30m': ['30m', '60d', 1800], '1h': ['60m', '730d', 3600], '2h': ['60m', '730d', 7200], '4h': ['60m', '730d', 14400], '6h': ['60m', '730d', 21600], '8h': ['60m', '730d', 28800], '12h': ['60m', '730d', 43200], '1D': ['1d', '20y', 86400], '3D': ['1d', '20y', 259200], '1W': ['1wk', '15y', 0], '1M': ['1mo', '30y', 0] };
 async function dxy(ctx) {
   const tf = ctx.url.searchParams.get('tf') || '1h', d = DXT[tf]; if (!d) return json({ error: 'bad_tf' }, 400);
-  const cache = caches.default, key = new Request('https://cache.tckr.internal/dxy/v1/' + tf);
+  const cache = caches.default, key = new Request('https://cache.tckr.internal/dxy/v2/' + tf);
   const hit = await cache.match(key); if (hit) return hit;
   let r = null;
   for (const host of ['query1.finance.yahoo.com', 'query2.finance.yahoo.com']) {
-    try { const x = await fetch(`https://${host}/v8/finance/chart/DX-Y.NYB?interval=${d[0]}&range=${d[1]}&includePrePost=false`, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36', accept: 'application/json' } }); if (x.ok) { r = await x.json(); break; } } catch (e) {}
+    const yrs = /^(\d+)y$/.exec(d[1]), span = yrs && ['1wk', '1mo'].includes(d[0]) ? `period1=${Math.floor(Date.now() / 1000) - +yrs[1] * 31557600}&period2=${Math.floor(Date.now() / 1000)}` : `range=${d[1]}`;
+    try { const x = await fetch(`https://${host}/v8/finance/chart/DX-Y.NYB?interval=${d[0]}&${span}&includePrePost=false`, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36', accept: 'application/json' } }); if (x.ok) { r = await x.json(); break; } } catch (e) {}
   }
   const res0 = r && r.chart && r.chart.result && r.chart.result[0];
   if (!res0 || !res0.timestamp) return json({ error: 'unavailable' }, 424, { 'Cache-Control': 'no-store' });
