@@ -375,7 +375,7 @@ class Cell{
    else{inf.cex=await SRC.tickers(c.mkt,c.sym);if(this.dexOn){const ref=(inf.cex.Binance||inf.cex.Bybit||inf.cex.OKX||{}).p;inf.dex=await SRC.dexStats(c.sym,ref)}}}catch(e){}
   if(tok!==this.tok)return;this.info=inf;this.renderInfo()}
  renderInfo(){const inf=this.info,el=this.infoEl;if(!inf){el.textContent='';el.hidden=true;return}el.hidden=false;const p=[];
-  if(inf.idx){p.push(`<b>${esc(inf.idx)}</b> ${esc(IDX().name(inf.idx,LANG))}`,`<span class="mute">${esc(t('idx_note'))}</span>`)}
+  if(inf.idx){p.push(`<b>${esc(inf.idx)}</b> ${esc(IDX().name(inf.idx,LANG))}`,`<span class="mute">${esc(t(inf.idx==='DXY'?'dxy_note':'idx_note'))}</span>`)}
   if(inf.pool){const x=inf.pool;p.push(`<b>${esc(x.baseToken.symbol)}/${esc(x.quoteToken.symbol)}</b> ${esc(SRC.chainName(x.chainId))} · ${esc(x.dexId)}`,`$${pxS(+x.priceUsd)}`,`${esc(t('info_liq'))} ${usdS((x.liquidity||{}).usd||0)}`,`${esc(t('info_vol24'))} ${usdS((x.volume||{}).h24||0)}`)}
   let cexV=0,ref=null;
   if(inf.cex){for(const n of Object.keys(inf.cex)){const v=inf.cex[n];if(!v)continue;if(!ref)ref=v.p;cexV+=v.v;p.push(`${n} <b>${pxS(v.p)}</b>`)}if(cexV)p.push(`CEX ${esc(t('info_vol24'))} ${usdS(cexV)}`)}

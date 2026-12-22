@@ -587,7 +587,7 @@ async function dxy(ctx) {
   const res0 = r && r.chart && r.chart.result && r.chart.result[0];
   if (!res0 || !res0.timestamp) return json({ error: 'unavailable' }, 424, { 'Cache-Control': 'no-store' });
   const q = res0.indicators.quote[0], ts = res0.timestamp, rows = [];
-  for (let i = 0; i < ts.length; i++) { const o = q.open[i], h = q.high[i], l = q.low[i], c = q.close[i]; if ([o, h, l, c].every(v => v != null && isFinite(v))) rows.push([ts[i], o, h, l, c]); }
+  for (let i = 0; i < ts.length; i++) { const o = q.open[i], h = q.high[i], l = q.low[i], c = q.close[i]; if ([o, h, l, c].every(v => v != null && isFinite(v))) rows.push([ts[i], +o.toFixed(3), +h.toFixed(3), +l.toFixed(3), +c.toFixed(3)]); }
   let bars = rows;
   if (d[2] && ['3m', '2h', '4h', '6h', '8h', '12h', '3D'].includes(tf)) {
     const m = new Map(); for (const [t, o, h, l, c] of rows) { const k = Math.floor(t / d[2]) * d[2]; const b = m.get(k); if (!b) m.set(k, [k, o, h, l, c]); else { b[2] = Math.max(b[2], h); b[3] = Math.min(b[3], l); b[4] = c; } }

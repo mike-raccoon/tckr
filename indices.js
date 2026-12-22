@@ -18,6 +18,7 @@
     { id: 'ETH.D', kind: 'dom', of: ['eth'], en: 'Ethereum dominance, %', uk: 'Домінація Ethereum, %' },
     { id: 'USDT.D', kind: 'dom', of: ['usdt'], en: 'Tether dominance, %', uk: 'Домінація USDT, %' },
     { id: 'OTHERS.D', kind: 'dom', top10: true, en: 'Others dominance, %', uk: 'Домінація решти ринку, %' },
+    { id: 'DXY', kind: 'ext', en: 'US Dollar Index (ICE DXY)', uk: 'Індекс долара США (ICE DXY)' },
   ];
   const BY = Object.fromEntries(LIST.map(x => [x.id, x]));
   const isIndex = s => !!BY[s];
@@ -93,8 +94,11 @@
   const inSet = (def, c) => def.ex ? !def.ex.includes(c.s) : def.top10 ? c.rank >= 10 : true;
   const ofSet = (def, c) => def.of ? def.of.includes(c.s) : def.top10 ? c.rank >= 10 : false;
 
+  /* DXY — зовнішній ряд через наш сервер (ICE, дані Yahoo Finance) */
+  async function dxyBars(interval) { const d = await j('/api/dxy?tf=' + encodeURIComponent(interval)); return { bars: (d.bars || []).map(k => ({ t: k[0], o: k[1], h: k[2], l: k[3], c: k[4], v: 0 })), p: d.p }; }
   async function bars(id, interval, need) {
     const def = BY[id]; if (!def) throw new Error('unknown index');
+    if (def.kind === 'ext') return (await dxyBars(interval)).bars.slice(-Math.max(need || 0, 300));
     const { comps, times, rest } = await components(interval, need);
     const last = {}, out = [];
     // «решта альтів» рухається пропорційно OTHERS
@@ -121,6 +125,7 @@
 
   /* поточне значення: ціни Binance одним запитом */
   async function live(id, interval, need) {
+    if ((BY[id] || {}).kind === 'ext') { const b = (await dxyBars(interval)).bars; return b[b.length - 1]; }
     const { comps } = await components(interval, need);
     const syms = comps.filter(c => c.bars).map(c => c.sym);
     const px = await T.src.bn('spot', '/ticker/price?symbols=' + encodeURIComponent(JSON.stringify(syms)));
@@ -149,6 +154,7 @@
       'TOTAL': totP, 'TOTAL2': totP - capP('btc'), 'TOTAL3': totP - capP('btc') - capP('eth'), 'OTHERS': totP - top10P,
       'BTC.D': capP('btc') / totP * 100, 'ETH.D': capP('eth') / totP * 100, 'USDT.D': capP('usdt') / totP * 100, 'OTHERS.D': (totP - top10P) / totP * 100,
     };
+    try { const d = (await dxyBars('1D')).bars; if (d.length > 1) { v.DXY = d[d.length - 1].c; p0.DXY = d[d.length - 2].c; } } catch (e) {}
     return Object.fromEntries(LIST.map(x => { const p = v[x.id], o = p0[x.id]; return [x.id, { p, o: o > 0 ? o : null, c: o > 0 && p != null ? (p / o - 1) * 100 : null }]; }));
   }
 
