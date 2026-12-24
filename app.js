@@ -282,7 +282,7 @@ class Cell{
  manual(){if(this.autoA||this.logL){this.autoA=false;this.logL=false;this.ch.priceScale('right').applyOptions({autoScale:false,mode:LC.PriceScaleMode.Normal});this.uiScale()}}
  uiScale(){const a=this.$q('.scl [data-sc=a]'),l=this.$q('.scl [data-sc=l]');a.classList.toggle('on',this.autoA);l.classList.toggle('on',this.logL);a.setAttribute('aria-pressed',this.autoA);l.setAttribute('aria-pressed',this.logL)}
  /* масштаб за замовчуванням: ~7 px на свічку і вільне місце праворуч ~12% ширини (як на референсі) */
- fit(){const ts=this.ch.timeScale(),bs=this.compact?4:4.5,pw=Math.max(100,this.main.clientWidth-(this.ch.priceScale('right').width()||60)),ro=Math.max(3,Math.round(pw*.11/bs));ts.applyOptions({barSpacing:bs});const n=(this.b||[]).length;
+ fit(){const ts=this.ch.timeScale(),pw=Math.max(100,this.main.clientWidth-(this.ch.priceScale('right').width()||60)),n=(this.b||[]).length,b0=this.compact?4:4.5,bs=n&&n*b0<pw*.8?Math.min(40,pw*.85/n):b0,ro=Math.max(3,Math.round(pw*.11/bs));ts.applyOptions({barSpacing:bs});/* мало свічок (1M, 1Y, нові монети) — розтягуємо на ширину */
   if(n){const w=Math.max(20,pw/bs),go=()=>ts.setVisibleLogicalRange({from:n-1+ro-w,to:n-1+ro});go();requestAnimationFrame(go)}else ts.scrollToRealTime();this.setA(true)} // ~3× крупніше: остання сотня свічок
  relabel(){const c=this.cfg,dex=this.src==='dex'&&(c.dex||this.pair);
   this.symBtn.querySelector('b').textContent=dex?dex.base:c.sym;this.symBtn.querySelector('small').textContent=dex?SRC.chainName(dex.chainId):this.src==='dex'?'DEX':MK[c.mkt].tag;this.symBtn.title=t('sym_btn_title');
@@ -350,14 +350,14 @@ class Cell{
  updCd(){const e=this.cdEl;if(!e)return;const b=this.b,n=b&&b.length;if(!n){e.hidden=true;return}
   const L=b[n-1],y=this.Y(L.c),H=this.main.clientHeight-(this.mainTs?this.ch.timeScale().height():0);
   if(y==null||y<-8||y>H+8){e.hidden=true;return}
-  let cd='';if(this.cfg.mkt!=='index'&&!this.compact){const tf=String(this.cfg.tf);let end;if(/M$/.test(tf)){const d=new Date(L.t*1000);end=Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+(parseInt(tf)||1),1)/1000}else end=L.t+(this.tsec||60);
+  let cd='';if(this.cfg.mkt!=='index'&&!this.compact){const tf=String(this.cfg.tf);let end;if(/Y$/.test(tf)){const y=new Date(L.t*1000).getUTCFullYear();end=Date.UTC(y+(parseInt(tf)||1),0,1)/1000}else if(/M$/.test(tf)){const d=new Date(L.t*1000);end=Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+(parseInt(tf)||1),1)/1000}else end=L.t+(this.tsec||60);
    const r=Math.floor(end-Date.now()/1000);if(r>=0){const D=Math.floor(r/86400),h=Math.floor(r%86400/3600),m=Math.floor(r%3600/60),sec=r%60,z=v=>String(v).padStart(2,'0');cd=D?`${D}d ${z(h)}h`:h?`${z(h)}:${z(m)}:${z(sec)}`:`${z(m)}:${z(sec)}`}}
   let px;try{px=this.cs.priceFormatter().format(L.c)}catch(_){px=String(L.c)}
   const k=px+'|'+cd;if(e._k!==k){e._k=k;e.innerHTML=`<b>${esc(px)}</b>`+(cd?`<i>${cd}</i>`:'')}
   const W=this.ch.priceScale('right').width(),top=Math.max(0,Math.min(H-(cd?34:18),Math.round(y-9)));
   e.hidden=false;e.style.width=(W-2)+'px';e.style.top=top+'px';e.style.background=L.c>=L.o?UP:DN}
  padFuture(){const b=this.b;if(!b||!b.length){this.padK=null;this.padM.setData([]);this.padS.setData([]);this.padH.setData([]);this.padF.setData([]);return}const last=b[b.length-1].t,s=this.tsec||3600,tf=String(this.cfg.tf),key=last+'|'+s+'|'+tf;if(this.padK===key)return;this.padK=key;
-  const out=[];if(/M$/.test(tf)){const d=new Date(last*1000),k=parseInt(tf)||1;for(let i=1;i<=60;i++)out.push({time:Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+i*k,1)/1000})}else for(let i=1;i<=500;i++)out.push({time:last+i*s});
+  const out=[];if(/Y$/.test(tf)){const y=new Date(last*1000).getUTCFullYear(),k=parseInt(tf)||1;for(let i=1;i<=20;i++)out.push({time:Date.UTC(y+i*k,0,1)/1000})}else if(/M$/.test(tf)){const d=new Date(last*1000),k=parseInt(tf)||1;for(let i=1;i<=60;i++)out.push({time:Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+i*k,1)/1000})}else for(let i=1;i<=500;i++)out.push({time:last+i*s});
   try{this.padM.setData(out);this.padS.setData(out);this.padH.setData(out);this.padF.setData(out)}catch(e){}}
  apply(x){const b=this.b,last=b[b.length-1];if(!last||x.t<last.t)return;const prev=last.c;if(x.t===last.t)b[b.length-1]=x;else{b.push(x);this.padFuture()}
   this.cs.update({time:x.t,open:x.o,high:x.h,low:x.l,close:x.c});this.vs.update(this.vb(x));checkAlerts(this,prev,x.c);
@@ -1102,7 +1102,7 @@ $('#mAcctSheet').addEventListener('click',e=>{const b=e.target.closest('[data-a]
  if(a==='tz'){renderTzMenu();const m=$('#tzMenu');m.hidden=false;m.style.bottom=(innerHeight-$('#mAcctSheet').getBoundingClientRect().top+6)+'px';m.style.right='8px';e.stopPropagation();return}
  mOpen(null);
  if(a==='login')A&&A.openAuth('button');else if(a==='settings')A.openSettings();else if(a==='admin')A.admin();else if(a==='bubbles')TK.bubbles&&TK.bubbles.open();else if(a==='app')A&&A.app();else if(a==='logout')A.logout();else if(a==='about')$('#aboutBtn').click();else if(a==='cookie')showCookie(true)});
-const MTF=['5m','15m','1h','4h','1W','1M'];
+const MTF=['5m','15m','1h','4h','1W','1M','1Y'];
 function mTfMenu(on){const m=$('#mTfMenu');if(on===undefined)on=m.hidden;if(!on){m.hidden=true;$('#mTf').classList.remove('on');return}mOpen(null);const c=cells[S.active];
  m.innerHTML=`<div class="tzh">${esc(t('m_tf'))}</div>`+MTF.map(x=>`<button type="button" data-tf="${x}" class="${c&&c.cfg.tf===x?'on':''}">${esc(x)}</button>`).join('');m.hidden=false;$('#mTf').classList.add('on')}
 $('#mTfMenu').addEventListener('click',e=>{const b=e.target.closest('[data-tf]');if(!b)return;mTfMenu(false);const c=cells[S.active];c&&c.setTf(b.dataset.tf);mSync()});
