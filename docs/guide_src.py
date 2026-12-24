@@ -378,7 +378,7 @@ main{padding:32px 40px 80px;max-width:820px}
 h1{font-size:32px;line-height:1.2;margin:0 0 6px}h2{font-size:24px;margin:44px 0 10px;padding-top:4px;border-top:1px solid var(--line);padding-top:28px}h3{font-size:17px;margin:24px 0 6px}
 h2:first-of-type{border-top:0;padding-top:0}
 a{color:inherit}ul{padding-left:20px}li{margin:4px 0}.note{color:var(--mute);font-size:14px}
-table{border-collapse:collapse;width:100%;font-size:15px}td{border-bottom:1px solid var(--line);padding:7px 10px 7px 0;vertical-align:top}td:first-child{white-space:nowrap;width:1%;padding-right:20px}
+table{border-collapse:collapse;width:100%;font-size:15px}td{border-bottom:1px solid var(--line);padding:7px 10px 7px 0;vertical-align:top}td:first-child{white-space:nowrap;width:210px;padding-right:20px}
 kbd{font:600 12px Inter,system-ui,sans-serif;border:1px solid var(--line);background:var(--soft);padding:1px 6px}
 @media(max-width:860px){.wrap{display:block}aside{position:fixed;top:57px;left:0;bottom:0;width:280px;height:auto;background:var(--bg);z-index:6;transform:translateX(-100%);transition:transform .2s}aside.open{transform:none;box-shadow:0 0 0 100vmax rgba(0,0,0,.35)}
 #mnav{display:inline-block}main{padding:24px 18px 64px}h1{font-size:26px}}
@@ -443,10 +443,10 @@ function spy(){{var hs=[].slice.call(document.querySelectorAll('article:not([hid
  for(var i=0;i<hs.length;i++){{if(hs[i].getBoundingClientRect().top<120)cur=hs[i].id;else break}}
  if(!cur&&hs[0])cur=hs[0].id;
  document.querySelectorAll('aside .L:not([hidden]) a').forEach(function(a){{a.classList.toggle('on',a.getAttribute('href')==='#'+cur)}});
- var on=document.querySelector('aside .L:not([hidden]) a.on');if(on&&on.scrollIntoViewIfNeeded)on.scrollIntoViewIfNeeded(false)}}
+ var on=document.querySelector('aside .L:not([hidden]) a.on');if(on){{var r=on.getBoundingClientRect(),sr=side.getBoundingClientRect();if(r.top<sr.top+20||r.bottom>sr.bottom-20)side.scrollTop+=r.top-sr.top-sr.height/3}}}}
 addEventListener('scroll',spy,{{passive:true}});
 set(l);
-if(location.hash.length>1){{var el=document.querySelector('article:not([hidden]) [id="'+decodeURIComponent(location.hash.slice(1))+'"]');el&&setTimeout(function(){{el.scrollIntoView()}},50)}}
+if(location.hash.length>1){{var el=document.querySelector('article:not([hidden]) [id="'+decodeURIComponent(location.hash.slice(1))+'"]');el&&setTimeout(function(){{el.scrollIntoView({{behavior:'instant'}})}},50)}}
 }})();
 </script>
 </body>
